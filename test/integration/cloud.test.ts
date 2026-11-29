@@ -257,7 +257,7 @@ describe("cloud onboarding wizard (fake GitHub and Anthropic endpoints; real ser
     expect(st.connection.triggerId).toBe("trig_01ABCDEFGHJKLMNOPQRSTUVW");
     expect(JSON.stringify(st)).not.toContain("sk-ant-oat01");
     expect(fs.readFileSync(dataFile, "utf8")).not.toContain("sk-ant-oat01");
-    expect(st.repos[0].checks.claude).toBe("not-connected"); // no cloud setup for the repo yet
+    expect(st.repos[0].checks.claude).toBe("connected-untested"); // the user's task, before the repo is set up
     expect(st.repos[0].ready).toBe(false);
   });
 

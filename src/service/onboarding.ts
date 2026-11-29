@@ -186,7 +186,11 @@ export class Onboarding {
   }
 
   private async installationPermissions(installationId: number): Promise<Record<string, string>> {
-    return this.cached(`perm:${installationId}`, 60_000, async () => (await this.svc.app.asApp<{ permissions: Record<string, string> }>("GET", `/app/installations/${installationId}`)).permissions ?? {});
+    // Cached only once it includes what the cloud path needs, so a permission accepted on
+    // GitHub shows up as soon as the user returns to the page.
+    const hit = this.cache.get(`perm:${installationId}`)?.value as Record<string, string> | undefined;
+    if (hit?.workflows === "write") return hit;
+    return this.cached(`perm:${installationId}`, 0, async () => (await this.svc.app.asApp<{ permissions: Record<string, string> }>("GET", `/app/installations/${installationId}`)).permissions ?? {});
   }
 
   private async workflowOnDefault(installationId: number, repo: string): Promise<boolean> {
@@ -230,7 +234,8 @@ export class Onboarding {
       errors.push(`could not read the workflow state: ${(e as Error).message}`);
     }
     if (!setupPr && cloud?.setupPr) setupPr = { number: cloud.setupPr.number, url: cloud.setupPr.url, state: "unknown" };
-    const claudeFor = cloud?.connectionId && conn && cloud.connectionId === conn.id ? conn : cloud?.connectionId ? this.store.connection(cloud.connectionId) : null;
+    // Before setup the repository has no connection yet; it will use the signed-in user's.
+    const claudeFor = cloud?.connectionId ? (conn && cloud.connectionId === conn.id ? conn : this.store.connection(cloud.connectionId)) : conn;
     const claude = !claudeFor ? "not-connected" : claudeFor.test?.handoffVerifiedAt ? "handoff-verified" : claudeFor.test?.launched ? "launched" : "connected-untested";
     const checks = {
       installed: true,
@@ -243,7 +248,7 @@ export class Onboarding {
     const ready = checks.cloudEnabled && checks.inspected !== "unsupported" && workflow === "on-default-branch" && checks.execution === "verified" && claude === "handoff-verified";
     let next: string;
     if (inspection && !inspection.supported) next = `Not supported yet: ${inspection.blockers[0] ?? "see blockers"}.`;
-    else if (!conn) next = "Connect your Claude cloud task (step 4).";
+    else if (!conn) next = "Connect your Claude cloud task (step 5).";
     else if (!cloud?.enabled || workflow === "missing") next = workflowsPermission !== "write" ? "The Crashpad App needs the \"Workflows: Read and write\" permission before it can open the setup pull request (see below)." : "Set up cloud checks: Crashpad opens a setup pull request for you to review.";
     else if (workflow === "setup-pr-open" && checks.execution !== "verified") next = `Wait for the setup pull request's Crashpad check to finish, then merge #${setupPr?.number}.`;
     else if (workflow === "setup-pr-open") next = `Cloud checks run. Review and merge the setup pull request #${setupPr?.number}.`;

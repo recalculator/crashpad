@@ -351,7 +351,7 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     const branch = `${HANDOFF_BRANCH_PREFIX}${nonce}`;
     const r = await fireRoutine({ triggerId: conn.triggerId, token, text: handoffPayload({ repository: repo, branch, commit: ref.object.sha, nonce }), ...(this.o.anthropicApi ? { apiBase: this.o.anthropicApi } : {}), ...(this.o.fetchImpl ? { fetchImpl: this.o.fetchImpl } : {}) });
     const test: NonNullable<Connection["test"]> = r.ok
-      ? { at: new Date().toISOString(), repo, branch, commit: ref.object.sha, nonce, launched: true, ...(r.sessionUrl ? { sessionUrl: r.sessionUrl } : {}), message: "Task launched. Waiting for it to push the test branch (usually a few minutes)." }
+      ? { at: new Date().toISOString(), repo, branch, commit: ref.object.sha, nonce, launched: true, ...(r.sessionUrl ? { sessionUrl: r.sessionUrl } : {}), message: "Waiting for it to push the test branch (usually a few minutes)." }
       : { at: new Date().toISOString(), repo, branch, commit: ref.object.sha, nonce, launched: false, message: r.message };
     this.store.putConnection({ ...conn, test, ...(r.ok ? {} : { lastError: { at: test.at, failure: r.failure, message: r.message } }) });
     return test;

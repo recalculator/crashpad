@@ -137,6 +137,8 @@ Open `https://<service>/setup`. The page keeps all progress on the server, so yo
 6. **Set up cloud checks.** Crashpad opens a setup pull request that adds the workflow. Its own Crashpad check is the first cloud run. Merge it when you're satisfied.
 7. **Test the connection.** This **starts a real session of your task and uses some of your usage.** The task pushes an empty `claude/crashpad-handoff-<id>` commit. Crashpad reads it from GitHub, checks it, and deletes it.
 
+Screenshots from a local preview, using the real service with a faked GitHub: [sign-in](images/cloud-setup/01-sign-in.png), [detection](images/cloud-setup/02-repositories-detected.png), [task connection](images/cloud-setup/03-connect-claude-task.png), [missing permission](images/cloud-setup/04-permission-needed.png), [launched but not verified](images/cloud-setup/05-task-launched-not-verified.png), [ready](images/cloud-setup/06-ready.png), [dark](images/cloud-setup/07-ready-dark.png), [mobile](images/cloud-setup/08-ready-mobile.png).
+
 **Readiness** is shown per repository, as three separate states:
 
 - the App is installed;

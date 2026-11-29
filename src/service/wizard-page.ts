@@ -61,7 +61,8 @@ code,kbd{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:va
 .step.done::before{content:"✓";border-color:var(--ok);color:var(--ok)}
 .step.current::before{border-color:var(--pad);color:var(--pad)}
 .step.blocked::before{content:"!";border-color:var(--bad);color:var(--bad)}
-.step .head{display:flex;align-items:baseline;gap:12px;min-height:30px}
+.step .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-height:30px}
+.step .sum{overflow-wrap:anywhere}
 .step .sum{color:var(--muted);font-size:14px}
 .body{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
 .step.done .body,.step.later .body{display:none}
@@ -116,7 +117,7 @@ function h(tag, attrs, ...kids) {
     if (v === false || v == null) continue;
     if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "text") e.textContent = v; else e.setAttribute(k, v === true ? "" : v);
   }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return e;
 }
 async function api(method, path, body) {
