@@ -9,6 +9,7 @@ import { explainFailure, fireRoutine, fireUrl, MAX_FIRE_TEXT, parseTriggerUrl, r
 import { SecretBox } from "../../src/cloud/secrets.ts";
 import { gitBlobSha, workflowYaml } from "../../src/cloud/workflow.ts";
 import { WIZARD_JS } from "../../src/service/wizard-page.ts";
+import { verifiedHandoff, type Connection } from "../../src/service/store.ts";
 import vm from "node:vm";
 
 describe("Claude task trigger (documented endpoint only)", () => {
@@ -155,5 +156,17 @@ describe("generated workflow", () => {
 describe("setup page script", () => {
   it("compiles (a syntax error would leave the page blank)", () => {
     expect(() => new vm.Script(WIZARD_JS)).not.toThrow();
+  });
+});
+
+describe("verified handoffs", () => {
+  const base = { id: "c", ownerId: 1, ownerLogin: "o", triggerId: "trig_01ABCDEFGH", token: { v: 1, kid: "k", iv: "", ct: "", tag: "" }, createdAt: "", updatedAt: "" } as Connection;
+  it("are kept per repository, and read a handoff recorded before that", () => {
+    const legacy = { ...base, test: { at: "t", repo: "a/one", branch: "claude/crashpad-handoff-x", commit: "c", nonce: "n", launched: true, message: "", handoffVerifiedAt: "2026-11-29T07:23:14Z", handoffSha: "s" } };
+    expect(verifiedHandoff(legacy, "a/one")?.at).toBe("2026-11-29T07:23:14Z");
+    expect(verifiedHandoff(legacy, "a/two")).toBeNull();
+    const both = { ...legacy, test: { ...legacy.test, repo: "a/two", handoffVerifiedAt: undefined }, verified: { "a/one": { at: "1", sha: "s", branch: "b" } } };
+    expect(verifiedHandoff(both, "a/one")?.at).toBe("1");
+    expect(verifiedHandoff(both, "a/two")).toBeNull();
   });
 });

@@ -118,6 +118,17 @@ export interface Connection {
   /** The last "Test connection": a launch is recorded apart from a verified handoff. */
   test?: { at: string; repo: string; branch: string; commit: string; nonce: string; launched: boolean; sessionUrl?: string; message: string; handoffVerifiedAt?: string; handoffSha?: string };
   lastError?: { at: string; failure: string; message: string };
+  /** Repositories whose handoff this task has proven (kept per repository; cleared when the task is replaced). */
+  verified?: Record<string, { at: string; sha: string; branch: string }>;
+}
+
+/** The verified handoff for one repository, including one recorded before handoffs were kept per repository. */
+export function verifiedHandoff(c: Connection | null | undefined, repo: string): { at: string; sha: string; branch: string } | null {
+  if (!c) return null;
+  const v = c.verified?.[repo.toLowerCase()];
+  if (v) return v;
+  const t = c.test;
+  return t && t.repo.toLowerCase() === repo.toLowerCase() && t.handoffVerifiedAt ? { at: t.handoffVerifiedAt, sha: t.handoffSha ?? "", branch: t.branch } : null;
 }
 
 export interface CloudRepo {
