@@ -63,22 +63,25 @@ Requirements:
 
 Crashpad is **not published to npm**. Install it from the package archive.
 
-**From a GitHub release** (once a release is published; v0.3.0 is still a draft), download `crashpad-0.3.0.tgz` from the release page, then:
+**From a GitHub release.** No release is published yet. The private beta's draft is `v0.4.0-beta.1`, and its release page names the exact commit the archive was built from. The older v0.3.0 draft predates the cloud path. Download `crashpad-0.4.0-beta.1.tgz` from the release page, then:
 
 ```sh
-npm install -g ./crashpad-0.3.0.tgz
-crashpad --version                    # 0.3.0
+npm install -g ./crashpad-0.4.0-beta.1.tgz
+crashpad --version                    # 0.4.0-beta.1
 ```
+
+The cloud path (GitHub Actions checks and Claude cloud task repairs) needs no local install at all. See [docs/cloud.md](docs/cloud.md).
 
 **From source:**
 
 ```sh
 git clone https://github.com/recalculator/crashpad.git && cd crashpad
-npm ci && npm pack                    # → crashpad-0.3.0.tgz (runs the build)
-npm install -g ./crashpad-0.3.0.tgz   # or add it to one project: npm i -D /path/to/crashpad-0.3.0.tgz
+git checkout <tested commit>          # for example the commit named on the release page
+npm ci && npm pack                    # → crashpad-0.4.0-beta.1.tgz (runs the build)
+npm install -g ./crashpad-0.4.0-beta.1.tgz   # or add it to one project: npm i -D /path/to/crashpad-0.4.0-beta.1.tgz
 ```
 
-Installing from this archive into an empty directory outside the source checkout is covered by an automated test. The archive also contains the service's deployment package (`deploy/`). A Git dependency also works: `npm install -D github:recalculator/crashpad#<commit>`.
+Installing from this archive into an empty directory outside the source checkout is covered by an automated test. The archive also contains the service's deployment package (`deploy/`). Installing straight from Git (`npm install github:recalculator/crashpad#<commit>`) is not supported: on GitHub's Ubuntu runners npm's Git preparation failed (`tsc: not found`). Use the archive, or `npm ci` in a clone, as the cloud workflow does.
 
 ## Running checks
 

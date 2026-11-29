@@ -31,7 +31,7 @@ The systemd units, `install.sh`, and the Caddyfile have **not** been run on a re
 - A Linux host with systemd and a public IP address: Ubuntu 24.04 or Debian 12, 1 vCPU, 512 MB–1 GB RAM, a few GB of disk.
 - A DNS name pointing at it, for example `crashpad.example.com`.
 - On the host: Node.js 22.18 or later, installed system-wide so it is on systemd's default `PATH` (for example from NodeSource; not nvm), and Caddy.
-- On your computer: Crashpad 0.3.0 installed, and a browser signed in to GitHub.
+- On your computer: Crashpad 0.4.0-beta.1 (or 0.3.0) installed, and a browser signed in to GitHub.
 
 ## Steps
 
@@ -47,15 +47,15 @@ Replace `crashpad.example.com` with your host name throughout.
 2. In the App's settings on GitHub, turn on **Enable Device Flow** and save. The manifest cannot set this, and companions pair through it.
 3. Copy the package and the credentials to the host:
    ```sh
-   scp crashpad-0.3.0.tgz crashpad-app-credentials/service.env crashpad-app-credentials/app.private-key.pem crashpad.example.com:
+   scp crashpad-0.4.0-beta.1.tgz crashpad-app-credentials/service.env crashpad-app-credentials/app.private-key.pem crashpad.example.com:
    ```
 
 **On the host**
 
 4. Install and start:
    ```sh
-   tar -xzf crashpad-0.3.0.tgz package/deploy
-   sudo sh package/deploy/install.sh ./crashpad-0.3.0.tgz ./service.env ./app.private-key.pem
+   tar -xzf crashpad-0.4.0-beta.1.tgz package/deploy
+   sudo sh package/deploy/install.sh ./crashpad-0.4.0-beta.1.tgz ./service.env ./app.private-key.pem
    rm ./service.env ./app.private-key.pem        # the installed copies are in /etc/crashpad
    ```
 5. Put Caddy in front:

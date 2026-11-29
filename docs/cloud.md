@@ -127,15 +127,23 @@ Open `https://<service>/setup`. The page keeps all progress on the server, so yo
 2. **Install the Crashpad App** and choose the repositories it may check.
 3. **Choose repositories.** Crashpad downloads each default branch's files and runs its discovery on them, without executing anything. It shows what it detected, which areas it can't check, and any blockers. For example, only Node.js/TypeScript projects are supported.
 4. **Choose "Use my Claude subscription."**
-5. **Create the task** at claude.ai:
-   - Copy Crashpad's instruction and paste it as the task's prompt.
-   - Add the repositories.
-   - Keep the default environment, which uses limited network access with package managers allowed.
-   - Remove connectors.
-   - Add an API trigger and generate a token.
-   - Paste the trigger URL and token into the page. The service accepts only the documented URL structure, and stores the token encrypted. It is never shown again or kept in the browser.
-6. **Set up cloud checks.** Crashpad opens a setup pull request that adds the workflow. Its own Crashpad check is the first cloud run. Merge it when you're satisfied.
-7. **Test the connection.** This **starts a real session of your task and uses some of your usage.** The task pushes an empty `claude/crashpad-handoff-<id>` commit. Crashpad reads it from GitHub, checks it, and deletes it.
+5. **Create the task** at claude.ai. The page lists the same steps with your repository names filled in.
+   1. On the setup page, click **Copy instructions**.
+   2. Open https://claude.ai/code/routines and click **New task** (on some accounts, **New routine**).
+   3. Give it a name, and paste the instructions into the prompt box.
+   4. Under **Repositories**, add the repositories you chose. If one is missing from Claude's list, first give Claude's GitHub app access to it.
+   5. Keep the default **environment**: Limited network, with package managers allowed. Don't change the branch setting, because Claude pushes only `claude/` branches.
+   6. Remove every **connector** from the task.
+   7. Skip the schedule and save the task.
+   8. Open the task again, click **Edit**, then under **Triggers** click **Add another trigger** (or **+**), choose **API**, and click **Generate token**.
+   9. Copy the trigger URL (`https://api.anthropic.com/…/fire`) and the token (`sk-ant-oat01-…`) into the setup page. The token is shown only once; if you lose it, click **Regenerate** on the trigger.
+   10. Click **Connect task**.
+
+   The service accepts only the documented trigger URL structure. It stores the token encrypted, and never shows it again or keeps it in the browser. Values you've typed but not saved survive switching tabs.
+6. **Set up cloud checks.** Click **Open setup pull request**. Crashpad opens a pull request that adds the workflow. Its own Crashpad check is the first cloud run. Merge it when you're satisfied.
+7. **Test the connection.** This **starts a real session of your task and uses some of your usage.** The task pushes an empty `claude/crashpad-handoff-<id>` commit. Crashpad reads it from GitHub, checks it, and deletes it. Test once, and look at the session if it doesn't arrive, before testing again.
+
+**Adding repositories later.** Add them to the App's installation on GitHub. The setup page and the service read the installation's current repository access from GitHub, so a repository shows up even if GitHub's notification to the service was missed. Removed repositories stop being served.
 
 Screenshots from a local preview, using the real service with a faked GitHub: [sign-in](images/cloud-setup/01-sign-in.png), [detection](images/cloud-setup/02-repositories-detected.png), [task connection](images/cloud-setup/03-connect-claude-task.png), [missing permission](images/cloud-setup/04-permission-needed.png), [launched but not verified](images/cloud-setup/05-task-launched-not-verified.png), [ready](images/cloud-setup/06-ready.png), [dark](images/cloud-setup/07-ready-dark.png), [mobile](images/cloud-setup/08-ready-mobile.png).
 
@@ -155,6 +163,27 @@ Screenshots from a local preview, using the real service with a faked GitHub: [s
 - Rate limits show the retry time.
 - A paused task, a deleted task or trigger, an outage, and a missing proposal each get their own message.
 
+## The workflow's pinned Crashpad version
+
+The setup pull request writes the deployed service's commit into the workflow. The workflow clones Crashpad at exactly that commit and installs it with `npm ci` from its lockfile, and the run log prints `Crashpad commit: <sha>`. A repository keeps that version until its owner changes it. Updating the service doesn't change existing workflows.
+
+**Updating the runner in a repository:**
+
+1. Read the service's current commit from `https://<service>/healthz` (the `commit` field).
+2. In a pull request, edit `.github/workflows/crashpad.yml`: replace the 40-character SHA in the install step's `checkout --quiet --detach` command with that commit, and update its 12-character short form in the step name.
+3. Review and merge it. That pull request's own Crashpad check reports **"Not checked: this pull request changes the Crashpad workflow"**. That's deliberate: a result from a changed workflow is never trusted. Later pull requests are checked by the new version.
+
+Mixed versions are expected. The runner and the service talk through a small, stable interface, so a repository pinned to an older runner keeps working after a service update.
+
+## Making it available to other GitHub accounts (beta)
+
+- **App visibility.** `crashpad-checks` is currently a **private** GitHub App, so only its owner's account can install it. For testers on other accounts, its owner must change it under the App's settings → **Advanced** → **Make public**. A public App can be installed by **anyone** who has its link. The service has no allowlist of accounts, so anyone who installs it can use the service to coordinate checks in their own repositories, on their own Actions minutes and their own Claude subscription.
+- **What each tester needs:**
+  - a GitHub account that can install the App on their repositories;
+  - a Claude plan that includes Claude Code on the web (Pro, Max, Team or Enterprise) and Claude's GitHub access to those repositories;
+  - GitHub Actions enabled on those repositories.
+- **What stays with the owner:** the service, its Render instance and disk, the App's credentials and the encryption key. Each tester's task token is stored encrypted on that service.
+
 ## Service deployment changes
 
 The service is the same process. The cloud path needs:
@@ -173,6 +202,13 @@ Changes on GitHub, in the App settings:
 - Optionally, **Setup URL** `https://<service>/setup` with "Redirect on update", so that GitHub returns to the page after you install.
 
 After a permission change, the installation owner must accept the new permission on GitHub. No new events are needed: the service uses `pull_request` and `check_run` as before.
+
+## Supported stack and coverage
+
+- **Projects.** Node.js and TypeScript, run with `ubuntu-latest`, Node 22, and PostgreSQL 16 when a database is detected.
+- **Discovery.** It finds package scripts, OpenAPI documents, SQL migrations and Drizzle schemas, the environment example, the start command and readiness, and in-repository scenarios (`crashpad.http.json`).
+- **Not covered.** Areas Crashpad can't set up are reported as **not configured** or **partial** in every check, never as passed. That applies to permissions and workflows without scenarios (business rules are never invented), and to API contracts without an OpenAPI document. The setup page lists them under "What Crashpad found and what it cannot check".
+- **Settings on a computer.** Scenarios and settings saved with Crashpad on a computer (`crashpad scenarios`, `crashpad settings`) are **not available to cloud runs**. Put scenarios in the repository to use them in the cloud.
 
 ## Limits
 
