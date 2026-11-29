@@ -487,7 +487,7 @@ export class CrashpadService {
     let conclusion: string;
     if (job.kind === "check") conclusion = body.exitCode === 0 ? "success" : "failure";
     else conclusion = body.exitCode === 0 ? "success" : "neutral";
-    const actions = job.kind === "check" && body.exitCode === 1 && job.repairable ? [{ label: "Repair with Claude", identifier: "repair", description: job.runner === "cloud" ? "Launch your Claude task (uses your usage)" : "Repair on the owner's companion" }] : [];
+    const actions = job.kind === "check" && body.exitCode === 1 && job.repairable ? [{ label: "Repair with Claude", identifier: "repair", description: job.runner === "cloud" ? "Starts your Claude task (uses usage)" : "Repair on the owner's companion" }] : [];
     await this.updateCheckRun(job, { status: "completed", conclusion, completed_at: new Date().toISOString(), output: { title, summary, annotations: ann.slice(0, 50) }, ...(actions.length ? { actions } : {}) });
     for (let i = 50; i < ann.length; i += 50) await this.updateCheckRun(job, { output: { title, summary, annotations: ann.slice(i, i + 50) } });
     this.store.update(job, { status: "completed", result: { exitCode: body.exitCode, headline: body.headline, ...(body.message ? { message: body.message } : {}) } });

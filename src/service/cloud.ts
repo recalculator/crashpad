@@ -223,15 +223,20 @@ export class CloudCoordinator {
     if (![0, 1, 2].includes(exitCode)) throw new CloudHttpError(400, "exitCode must be 0, 1 or 2");
     const headline = String(body.headline ?? "").slice(0, 250) || "Crashpad";
     const markdown = String(body.markdown ?? "");
-    // The secret works once.
+    // The secret works once; it is restored only if publishing fails, so the run can still report that.
+    const secretHash = job.cloud?.runSecretHash;
     this.store.update(job, { cloud: { ...job.cloud, runSecretHash: undefined } });
+    const restore = (err: unknown) => {
+      if (job.status === "leased") this.store.update(job, { cloud: { ...job.cloud, runSecretHash: secretHash } });
+      throw err;
+    };
     const pol = this.store.policy(job.repo);
     if (pol?.cloud && !pol.cloud.firstReport) this.store.setCloud(job.repo, { ...pol.cloud, firstReport: { at: new Date().toISOString(), actionsRunId: job.cloud?.actionsRunId ?? "", sha: job.headSha } }, pol.repair);
     if (job.kind === "check") {
       this.store.update(job, { cloud: { ...job.cloud, reportMarkdown: markdown.slice(0, 60_000), testCommands: (body.testCommands ?? []).map(String).slice(0, 20) } });
-      return this.svc.completeJob(job, { exitCode, headline, markdown, annotations: body.annotations ?? [] });
+      return this.svc.completeJob(job, { exitCode, headline, markdown, annotations: body.annotations ?? [] }).catch(restore);
     }
-    return this.finishVerification(job, { exitCode, headline, markdown, verified: body.verified === true && exitCode === 0, reason: String(body.reason ?? headline) });
+    return this.finishVerification(job, { exitCode, headline, markdown, verified: body.verified === true && exitCode === 0, reason: String(body.reason ?? headline) }).catch(restore);
   }
 
   private async finishVerification(job: Job, r: { exitCode: number; headline: string; markdown: string; verified: boolean; reason: string }): Promise<object> {

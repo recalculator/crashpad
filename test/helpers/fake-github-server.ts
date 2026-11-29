@@ -152,6 +152,10 @@ export class FakeGitHubServer {
     const repo = `${m[1]}/${m[2]}`;
     const rest = m[3]!;
     if (tok.repositories && !tok.repositories.includes(m[2]!)) return [403, { message: "Resource not accessible by integration (token scoped to other repositories)" }];
+    // GitHub's documented limits for check run actions (label 20, description 40, identifier 20 characters).
+    for (const a of (body?.actions ?? []) as Array<{ label: string; description: string; identifier: string }>) {
+      if (a.label.length > 20 || a.description.length > 40 || a.identifier.length > 20) return [422, { message: `Invalid request: action ${a.identifier} exceeds GitHub's length limits` }];
+    }
     if (req.method === "POST" && rest === "/check-runs") {
       const run: FakeCheckRun = { id: this.checkRuns.length + 1, repo, name: body.name, head_sha: body.head_sha, status: body.status ?? "queued", ...(body.conclusion ? { conclusion: body.conclusion } : {}), ...(body.output ? { output: body.output } : {}), ...(body.actions ? { actions: body.actions } : {}), annotations: body.output?.annotations ?? [], history: [body] };
       this.checkRuns.push(run);
