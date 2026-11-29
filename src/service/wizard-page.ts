@@ -152,7 +152,27 @@ function step(state, title, summary, body, key) {
   return li;
 }
 
+// Re-rendering (for example when the tab regains focus after copying something from Claude)
+// must not lose what the user typed or which sections they opened. Kept in memory only.
+function keepUiState() {
+  const values = {}, open = {};
+  document.querySelectorAll("input[id]").forEach((i) => { if (i.type !== "checkbox") values[i.id] = i.value; });
+  document.querySelectorAll("details").forEach((d) => { const k = d.querySelector("summary")?.textContent + "|" + (d.closest(".repo")?.querySelector(".name")?.textContent || ""); open[k] = d.open; });
+  const focus = document.activeElement && document.activeElement.id;
+  return () => {
+    for (const [id, v] of Object.entries(values)) { const i = document.getElementById(id); if (i && v) i.value = v; }
+    document.querySelectorAll("details").forEach((d) => { const k = d.querySelector("summary")?.textContent + "|" + (d.closest(".repo")?.querySelector(".name")?.textContent || ""); if (k in open) d.open = open[k]; });
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  };
+}
+
 function render() {
+  const restore = keepUiState();
+  renderPage();
+  restore();
+}
+
+function renderPage() {
   const who = $("who"); who.replaceChildren();
   if (S.signedIn) who.append(h("span", { text: "Signed in as " + S.user.login }), h("button", { class: "link", onclick: () => act(async () => { await api("POST", "/api/onboarding/signout", {}); }), text: "Sign out" }));
   renderReady();
@@ -263,13 +283,18 @@ function taskBody() {
   const copy = h("button", { class: "quiet", onclick: async () => { try { await navigator.clipboard.writeText(S.taskInstruction); copy.textContent = "Copied"; } catch { showError(new Error("Copy failed; select the text and copy it.")); } }, text: "Copy instructions" });
   const guide = [
     h("p", { text: "You create the task in Claude yourself. Anthropic has no API for creating tasks, so Crashpad can't do this step for you." }),
+    h("p", { class: "hint", text: "This page keeps what you type while you switch tabs, so you can copy values back and forth." }),
     h("ol", { class: "plain" },
-      h("li", {}, "Copy Crashpad's task instructions. ", copy),
-      h("li", {}, h("a", { href: S.routinesPage, target: "_blank", rel: "noopener", text: "Open Claude's tasks page" }), " and choose New task. Paste the instructions as the task's prompt."),
-      h("li", { text: "Repositories: add " + (selectedRepos().map((r) => r.repo).join(", ") || "your selected repositories") + ". Claude needs its own GitHub access to these repositories." }),
-      h("li", { text: "Environment: the default one works (Limited network with package managers allowed). Keep the default branch rule: Claude pushes only claude/ branches." }),
-      h("li", { text: "Connectors: remove them. The task doesn't need them, and pull request text comes from contributors." }),
-      h("li", { text: "Trigger: add an API trigger and generate a token. Copy the trigger URL and the token; Claude shows the token only once." })),
+      h("li", {}, "Click ", copy, "."),
+      h("li", {}, h("a", { href: S.routinesPage, target: "_blank", rel: "noopener", text: "Open Claude's tasks page" }), " (claude.ai/code/routines) and click New task (on some accounts, New routine)."),
+      h("li", { text: "Name it, for example “Crashpad repairs”. In the prompt box, paste the instructions you copied." }),
+      h("li", { text: "Repositories: add " + (selectedRepos().map((r) => r.repo).join(", ") || "your selected repositories") + ". If a repository is missing from Claude's list, give Claude's GitHub app access to it first." }),
+      h("li", { text: "Environment: keep the default (Limited network, with package managers allowed). Don't change the branch setting: Claude pushes only claude/ branches." }),
+      h("li", { text: "Connectors: remove every connector from this task. It doesn't need them." }),
+      h("li", { text: "Skip the schedule and save the task." }),
+      h("li", { text: "Open the task again and click Edit. Under Triggers, click Add another trigger (or +), choose API, then click Generate token." }),
+      h("li", { text: "Copy the trigger URL (https://api.anthropic.com/…/fire) into Trigger URL below. Then copy the token (sk-ant-oat01-…) into Trigger token. Claude shows the token only once; if you lose it, click Regenerate on the trigger." }),
+      h("li", { text: "Click Connect task, then Test connection in the next step." })),
     h("div", { class: "instr", text: S.taskInstruction }),
   ];
   const form = h("form", { onsubmit: (e) => { e.preventDefault(); const f = new FormData(e.target); act(async () => { await api("POST", "/api/onboarding/connection", { triggerUrl: f.get("url"), token: f.get("token") }); e.target.reset(); }); } },
