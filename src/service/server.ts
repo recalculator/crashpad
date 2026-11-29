@@ -7,6 +7,14 @@ import { DEFAULT_REPAIR_POLICY, evaluatePullRequest, FIX_BRANCH_PREFIX, mayStart
 import { isActive, ServiceStore, type Companion, type Installation, type Job } from "./store.ts";
 import { VERSION } from "../version.ts";
 
+/** The deployed commit, when the host provides it (Render sets RENDER_GIT_COMMIT); never guessed. */
+export function buildCommit(env: NodeJS.ProcessEnv = process.env): string | null {
+  const c = env.CRASHPAD_BUILD_COMMIT ?? env.RENDER_GIT_COMMIT;
+  return c && /^[0-9a-f]{7,40}$/i.test(c) ? c.toLowerCase() : null;
+}
+const BUILD_COMMIT = buildCommit();
+const STARTED_AT = new Date().toISOString();
+
 /**
  * The Crashpad GitHub App service. It is the always-on half of the account-wide
  * integration: it receives the App's webhooks, decides what may run, keeps the job
@@ -514,8 +522,9 @@ export class CrashpadService {
     const p = url.pathname;
     if (req.method === "GET" && p === "/healthz") {
       // Healthy = configured and able to persist state. No secrets or repository names.
+      // commit and startedAt let an operator confirm which build is live and when it last restarted.
       const storage = this.store.writable();
-      return { status: storage ? 200 : 503, body: { ok: storage, version: VERSION, storage: storage ? "ok" : "not writable", companionsOnline: this.store.companions().filter((c) => !c.revoked && c.lastSeen && Date.now() - Date.parse(c.lastSeen) < this.cfg.onlineWindowMs).length } };
+      return { status: storage ? 200 : 503, body: { ok: storage, version: VERSION, commit: BUILD_COMMIT, startedAt: STARTED_AT, storage: storage ? "ok" : "not writable", companionsOnline: this.store.companions().filter((c) => !c.revoked && c.lastSeen && Date.now() - Date.parse(c.lastSeen) < this.cfg.onlineWindowMs).length } };
     }
     if (req.method === "GET" && p === "/api/app") return { status: 200, body: { appId: this.cfg.appId, clientId: this.cfg.clientId ?? null, slug: this.cfg.appSlug ?? null, installUrl: this.cfg.appSlug ? `${this.cfg.webUrl}/apps/${this.cfg.appSlug}/installations/new` : null } };
     if (req.method === "POST" && p === "/github/webhook") {

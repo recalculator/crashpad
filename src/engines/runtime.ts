@@ -321,6 +321,11 @@ export async function runRuntime(input: RuntimeInput): Promise<RuntimeResult> {
       if (bStart.outcome.status === "not-run") verdict = { classification: "inconclusive", reason: "baseline-not-prepared", message: `Baseline could not be prepared: ${bStart.outcome.summary}` };
       else if (cStart.outcome.status === "not-run" && cand.buildFailed && bStart.ok) verdict = { classification: "regression", reason: "build-failed", message: `Built and started before this change; now ${cStart.outcome.summary}` };
       else if (cStart.outcome.status === "not-run") verdict = { classification: "inconclusive", reason: "candidate-not-prepared", message: `Candidate could not be prepared: ${cStart.outcome.summary}` };
+      // Startup's expectation (the app starts and becomes ready) is fixed by Crashpad, not
+      // written by the change, so a candidate that starts passes it even when the baseline
+      // did not (for example a fix PR whose base is the broken branch). Scenario checks keep
+      // the stricter rule, because their expectations can come from the change itself.
+      else if (bStart.outcome.status === "fail" && cStart.outcome.status === "pass") verdict = { classification: "pass", reason: "fixed-by-change", message: `Did not start before this change; starts now: ${cStart.outcome.summary}` };
       else if (verdict.reason === "expectation-failed") verdict = { classification: "regression", reason: cStart.outcome.summary.startsWith("not ready") ? "readiness-timeout" : "startup-failed", message: `Started before this change; now ${cStart.outcome.summary}` };
       // When it fails on both versions because of how Crashpad started it, say what to check.
       if (verdict.classification === "baseline-failure") {

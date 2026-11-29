@@ -70,3 +70,15 @@ describe("configuration loading", () => {
     await expect(loadProject(write({ "crashpad.config.json": cfg, "checks.json": manifest }), ".")).rejects.toThrow(ConfigError);
   });
 });
+
+describe("test isolation", () => {
+  // Before test/setup.ts, files that did not set CRASHPAD_HOME wrote discovery caches into
+  // the developer's real ~/.crashpad (next to the companion pairing).
+  it("never uses the real ~/.crashpad during tests", async () => {
+    const os = await import("node:os");
+    const { crashpadHome } = await import("../../src/discovery/store.ts");
+    const real = path.join(os.homedir(), ".crashpad");
+    expect(path.resolve(crashpadHome()).startsWith(real)).toBe(false);
+    expect(fs.existsSync(crashpadHome())).toBe(true);
+  });
+});

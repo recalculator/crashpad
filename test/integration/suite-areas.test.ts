@@ -128,4 +128,34 @@ describe("onboarding defects found in the real-project trial (regression coverag
     expect(f.evidence.map((e) => e.detail).join("\n")).toContain("does not provide an export named 'greet'");
     expect(report.exitCode).toBe(1);
   });
+
+  // Found in the live GitHub App acceptance test: the verified fix PR targets the broken
+  // branch, so its baseline does not start. Startup was reported "existing baseline
+  // failure" (undecided, exit 2), which GitHub showed as a failing check on a correct fix.
+  it("passes startup for a change that fixes a baseline that did not start", async () => {
+    const repo = buildScenarioRepo(scenario({ replace: [{ file: "lib.js", find: "export function greet(", with: "export function sayHello(" }] }), tempDir(), OPTIONAL_ENV_APP);
+    execFileSync("git", ["switch", "-q", "-c", "fixed"], { cwd: repo });
+    const lib = path.join(repo, "lib.js");
+    fs.writeFileSync(lib, fs.readFileSync(lib, "utf8").replace("export function sayHello(", "export function greet("));
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", "Fix the rename"], { cwd: repo });
+    const ctx = await resolveContext({ cwd: repo, base: "change", head: "fixed" });
+    const { report } = await runSuite({ ...suiteInputFrom(ctx, "postgres://127.0.0.1:1/none"), discover: discoverer() });
+    const md = renderSuiteMarkdown(report);
+    const f = report.findings.find((x) => x.id === "config:startup")!;
+    expect(f.classification, md).toBe("pass");
+    expect(f.reason).toBe("fixed-by-change");
+    expect(f.baseline.status).toBe("fail");
+    expect(report.exitCode, md).toBe(0);
+  });
+
+  it("still does not blame a change when startup fails on both versions", async () => {
+    const repo = buildScenarioRepo(scenario({ replace: [{ file: "lib.js", find: "export function greet(", with: "export function sayHello(" }] }), tempDir(), OPTIONAL_ENV_APP);
+    execFileSync("git", ["switch", "-q", "-c", "still-broken"], { cwd: repo });
+    fs.appendFileSync(path.join(repo, "lib.js"), "\n// unrelated edit\n");
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", "Unrelated edit"], { cwd: repo });
+    const ctx = await resolveContext({ cwd: repo, base: "change", head: "still-broken" });
+    const { report } = await runSuite({ ...suiteInputFrom(ctx, "postgres://127.0.0.1:1/none"), discover: discoverer() });
+    expect(report.findings.find((x) => x.id === "config:startup")?.classification).toBe("baseline-failure");
+    expect(report.exitCode).toBe(2);
+  });
 });
