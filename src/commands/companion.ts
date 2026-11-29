@@ -107,7 +107,13 @@ export async function cmdService(v: Values): Promise<number> {
     return 2;
   }
   for (const i of checked.items.filter((x) => x.level === "warn")) log(`warning: ${i.message}`);
-  const svc = new CrashpadService({ ...checked.config!, log });
+  const svc = new CrashpadService({
+    ...checked.config!,
+    log,
+    ...(env.CRASHPAD_PUBLIC_URL ? { publicUrl: env.CRASHPAD_PUBLIC_URL.replace(/\/$/, "") } : {}),
+    ...(env.CRASHPAD_GITHUB_CLIENT_SECRET ? { clientSecret: env.CRASHPAD_GITHUB_CLIENT_SECRET } : {}),
+    ...(env.CRASHPAD_ENCRYPTION_KEY ? { encryptionKey: env.CRASHPAD_ENCRYPTION_KEY } : {}),
+  });
   const port = await svc.listen(Number(v.port ?? env.PORT ?? 8787), v.host ?? env.HOST ?? "127.0.0.1");
   log(`service listening on port ${port}`);
   await new Promise<void>((resolve) => {

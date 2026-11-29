@@ -6,6 +6,10 @@ import { asUser, GitHubApp } from "./github-app.ts";
 import { DEFAULT_REPAIR_POLICY, evaluatePullRequest, FIX_BRANCH_PREFIX, mayStartRepair, WRITE_PERMISSIONS, type RepairPolicy } from "./policy.ts";
 import { isActive, ServiceStore, type Companion, type Installation, type Job } from "./store.ts";
 import { VERSION } from "../version.ts";
+import { SecretBox } from "../cloud/secrets.ts";
+import type { OidcVerifier } from "../cloud/oidc.ts";
+import { CloudCoordinator, CloudHttpError } from "./cloud.ts";
+import { Onboarding } from "./onboarding.ts";
 
 /** The deployed commit, when the host provides it (Render sets RENDER_GIT_COMMIT); never guessed. */
 export function buildCommit(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -19,8 +23,10 @@ const STARTED_AT = new Date().toISOString();
  * The Crashpad GitHub App service. It is the always-on half of the account-wide
  * integration: it receives the App's webhooks, decides what may run, keeps the job
  * queue, publishes check runs, and opens verified fix PRs. It never runs a
- * repository's code and never talks to Claude: the paired companion on the
- * owner's machine does that, with the owner's own Claude Code sign-in.
+ * repository's code. Work runs either on the owner's paired companion (their own
+ * machine and Claude Code sign-in) or, for repositories set up for the cloud path,
+ * on the repository's GitHub Actions with repairs proposed by the owner's Claude
+ * cloud task (see cloud.ts). The browser setup wizard is in onboarding.ts.
  */
 
 export interface ServiceConfig {
@@ -41,6 +47,18 @@ export interface ServiceConfig {
   /** A leased job without progress for this long is handed out again. */
   leaseMs?: number;
   log?: (msg: string) => void;
+  /** Public https origin of the service (OIDC audience, workflow, OAuth callback). */
+  publicUrl?: string;
+  /** OAuth client secret of the App: enables the browser sign-in redirect (otherwise the device flow is used). */
+  clientSecret?: string;
+  /** 32-byte key for credentials at rest; derived from the App private key when absent. */
+  encryptionKey?: string;
+  /** Crashpad commit generated workflows install (defaults to the deployed commit). */
+  crashpadCommit?: string | null;
+  /** Tests only. */
+  oidc?: OidcVerifier;
+  anthropicApi?: string;
+  fetchImpl?: typeof fetch;
 }
 
 export const CHECK_NAME = "Crashpad";
@@ -56,7 +74,17 @@ interface Annotation {
   message: string;
 }
 
-class HttpError extends Error {
+export interface RouteResult {
+  status: number;
+  body?: unknown;
+  /** An HTML page instead of JSON. */
+  html?: string;
+  /** A raw body (with its content type in headers). */
+  raw?: string;
+  headers?: Record<string, string | string[]>;
+}
+
+export class HttpError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
     super(message);
@@ -71,7 +99,7 @@ function verifySignature(secret: string, body: Buffer, header: string | undefine
   return expected.length === got.length && timingSafeEqual(expected, got);
 }
 
-async function readBody(req: http.IncomingMessage, limit = 5 * 1024 * 1024): Promise<Buffer> {
+export async function readBody(req: http.IncomingMessage, limit = 5 * 1024 * 1024): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
@@ -90,6 +118,8 @@ export class CrashpadService {
   private server: http.Server | null = null;
   private sweeper: NodeJS.Timeout | null = null;
   private log: (m: string) => void;
+  readonly cloud: CloudCoordinator;
+  readonly onboarding: Onboarding;
 
   constructor(cfg: ServiceConfig) {
     this.cfg = { onlineWindowMs: 60_000, leaseMs: 10 * 60_000, ...cfg };
@@ -97,6 +127,26 @@ export class CrashpadService {
     this.app = new GitHubApp({ appId: cfg.appId, privateKeyPem: cfg.privateKeyPem, apiUrl: cfg.apiUrl });
     this.log = cfg.log ?? (() => {});
     this.events.setMaxListeners(1000);
+    const box = SecretBox.fromEnv(cfg.encryptionKey ? { CRASHPAD_ENCRYPTION_KEY: cfg.encryptionKey } : {}, cfg.privateKeyPem);
+    const publicUrl = cfg.publicUrl ? cfg.publicUrl.replace(/\/$/, "") : null;
+    this.cloud = new CloudCoordinator(this, {
+      audience: publicUrl ?? "crashpad",
+      publicUrl,
+      crashpadCommit: cfg.crashpadCommit === undefined ? (BUILD_COMMIT && BUILD_COMMIT.length === 40 ? BUILD_COMMIT : null) : cfg.crashpadCommit,
+      box,
+      ...(cfg.oidc ? { oidc: cfg.oidc } : {}),
+      ...(cfg.anthropicApi ? { anthropicApi: cfg.anthropicApi } : {}),
+      ...(cfg.fetchImpl ? { fetchImpl: cfg.fetchImpl } : {}),
+    });
+    this.onboarding = new Onboarding(this, box);
+  }
+
+  logLine(m: string): void {
+    this.log(m);
+  }
+
+  installations(): Installation[] {
+    return this.store.installationList();
   }
 
   get botLogin(): string | null {
@@ -110,7 +160,8 @@ export class CrashpadService {
     return this.store.companions().filter((c) => !c.revoked && c.installations.includes(installationId) && c.lastSeen && now - Date.parse(c.lastSeen) < this.cfg.onlineWindowMs);
   }
 
-  private presenceText(installationId: number): { title: string; summary: string } {
+  private presenceText(installationId: number, repo?: string): { title: string; summary: string } {
+    if (repo && this.cloud.isCloud(repo)) return this.cloud.queuedText();
     const on = this.online(installationId);
     if (on.length) return { title: "Queued on your Crashpad companion", summary: `Waiting for ${on.map((c) => `\`${c.name}\``).join(", ")} to pick this up. Crashpad runs checks on the owner's computer.` };
     const paired = this.store.companions().filter((c) => !c.revoked && c.installations.includes(installationId));
@@ -138,6 +189,10 @@ export class CrashpadService {
     await this.gh(job, "PATCH", `/repos/${job.repo}/check-runs/${job.checkRunId}`, fields);
   }
 
+  updateCheckRunFor(job: Job, fields: Record<string, unknown>): Promise<void> {
+    return this.updateCheckRun(job, fields);
+  }
+
   // ---------------------------------------------------------------- jobs
 
   private newJob(base: Omit<Job, "id" | "status" | "checkRunId" | "leasedBy" | "leaseExpires" | "attempts" | "createdAt" | "updatedAt">, status: Job["status"]): Job {
@@ -145,7 +200,7 @@ export class CrashpadService {
     return { ...base, id: randomBytes(8).toString("hex"), status, checkRunId: null, leasedBy: null, leaseExpires: null, attempts: 0, createdAt: now, updatedAt: now };
   }
 
-  private async enqueueCheck(p: { installationId: number; repo: string; pr: any; rerun?: boolean }): Promise<Job | null> {
+  async enqueueCheck(p: { installationId: number; repo: string; pr: any; rerun?: boolean }): Promise<Job | null> {
     const pr = p.pr;
     const headSha: string = pr.head.sha;
     const decision = evaluatePullRequest(
@@ -165,13 +220,24 @@ export class CrashpadService {
       this.log(`dedupe: ${dedupeKey} already ${existing.status}`);
       return null;
     }
+    const cloud = this.cloud.isCloud(p.repo);
+    // A Crashpad fix PR targets the broken branch. It is checked against the ORIGINAL
+    // baseline it was verified against, so the result shows whether the fix holds rather
+    // than comparing with the broken version.
+    const origin = pr.head.ref.startsWith(FIX_BRANCH_PREFIX) ? this.store.jobs().find((j) => j.kind === "repair" && j.repo === p.repo && j.fixBranch === pr.head.ref && j.headSha === pr.base.sha) : undefined;
     const job = this.newJob(
-      { kind: "check", installationId: p.installationId, repo: p.repo, prNumber: pr.number, headSha, baseSha: pr.base.sha, headRef: pr.head.ref, baseRef: pr.base.ref, trusted: decision.trusted, repairable: decision.repairable, policyReason: decision.reason, dedupeKey },
-      decision.trusted ? "queued" : "awaiting-approval",
+      { kind: "check", installationId: p.installationId, repo: p.repo, prNumber: pr.number, headSha, baseSha: origin?.baseSha ?? pr.base.sha, headRef: pr.head.ref, baseRef: origin?.baseRef ?? pr.base.ref, trusted: decision.trusted, repairable: decision.repairable, policyReason: decision.reason, dedupeKey, ...(cloud ? { runner: "cloud" as const } : {}) },
+      decision.trusted ? "queued" : cloud ? "completed" : "awaiting-approval",
     );
     this.store.addJob(job);
+    if (!decision.trusted && cloud) {
+      // The cloud path runs only what GitHub Actions runs with an OIDC token: never forks.
+      job.checkRunId = await this.createCheckRun(job, CHECK_NAME, { status: "completed", conclusion: "neutral", output: { title: "Not checked: cloud checks do not run this pull request", summary: `Crashpad's cloud checks run only same-repository pull requests by collaborators (${decision.reason}). Nothing was verified.` } });
+      this.store.update(job, { result: { exitCode: 2, headline: "Not checked (untrusted pull request)" } });
+      return job;
+    }
     if (decision.trusted) {
-      job.checkRunId = await this.createCheckRun(job, CHECK_NAME, { status: "queued", output: this.presenceText(job.installationId) });
+      job.checkRunId = await this.createCheckRun(job, CHECK_NAME, { status: "queued", output: this.presenceText(job.installationId, job.repo) });
       this.events.emit("job");
     } else {
       job.checkRunId = await this.createCheckRun(job, CHECK_NAME, {
@@ -187,14 +253,21 @@ export class CrashpadService {
 
   private async enqueueRepair(check: Job, trigger: "auto" | "requested", requestedBy?: string): Promise<{ job: Job | null; reason: string }> {
     const policy = this.repoPolicy(check.repo);
-    const prior = this.store.jobs().filter((j) => j.kind === "repair" && j.repo === check.repo && j.prNumber === check.prNumber);
+    // A cloud launch Anthropic refused never started a session, so it does not count.
+    const prior = this.store.jobs().filter((j) => j.kind === "repair" && j.repo === check.repo && j.prNumber === check.prNumber && !j.cloud?.launchFailed);
     const decision = mayStartRepair({ trusted: check.trusted, repairable: check.repairable, reason: check.policyReason }, policy, prior.length, prior.filter((j) => j.headSha === check.headSha).length, trigger);
     if (!decision.ok) return { job: null, reason: decision.reason };
     const job = this.newJob(
-      { kind: "repair", installationId: check.installationId, repo: check.repo, prNumber: check.prNumber, headSha: check.headSha, baseSha: check.baseSha, headRef: check.headRef, baseRef: check.baseRef, trusted: check.trusted, repairable: check.repairable, policyReason: check.policyReason, dedupeKey: `repair:${check.repo}#${check.prNumber}:${check.headSha}`, trigger, ...(requestedBy ? { requestedBy } : {}) },
+      { kind: "repair", installationId: check.installationId, repo: check.repo, prNumber: check.prNumber, headSha: check.headSha, baseSha: check.baseSha, headRef: check.headRef, baseRef: check.baseRef, trusted: check.trusted, repairable: check.repairable, policyReason: check.policyReason, dedupeKey: `repair:${check.repo}#${check.prNumber}:${check.headSha}`, trigger, ...(requestedBy ? { requestedBy } : {}), ...(check.runner === "cloud" ? { runner: "cloud" as const } : {}) },
       "queued",
     );
     this.store.addJob(job);
+    if (job.runner === "cloud") {
+      job.checkRunId = await this.createCheckRun(job, REPAIR_CHECK_NAME, { status: "queued", output: { title: "Launching your Claude cloud task", summary: "Crashpad is asking your Claude cloud task to propose a repair." } });
+      this.store.update(job, {});
+      await this.cloud.launchRepair(job, check);
+      return { job, reason: decision.reason };
+    }
     job.checkRunId = await this.createCheckRun(job, REPAIR_CHECK_NAME, { status: "queued", output: this.presenceText(job.installationId) });
     this.store.update(job, {});
     this.events.emit("job");
@@ -205,7 +278,7 @@ export class CrashpadService {
     return this.store.policy(repo)?.repair ?? DEFAULT_REPAIR_POLICY;
   }
 
-  private async hasWriteAccess(installationId: number, repo: string, login: string): Promise<boolean> {
+  async hasWriteAccess(installationId: number, repo: string, login: string): Promise<boolean> {
     try {
       const r = await this.app.asInstallation<{ permission: string }>(installationId, "GET", `/repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`);
       return WRITE_PERMISSIONS.has(r.permission);
@@ -351,7 +424,7 @@ export class CrashpadService {
   private takeJob(c: Companion): Job | null {
     const now = Date.now();
     for (const j of this.store.jobs()) {
-      if (j.status === "leased" && j.leaseExpires !== null && j.leaseExpires < now) {
+      if (j.status === "leased" && j.runner !== "cloud" && j.leaseExpires !== null && j.leaseExpires < now) {
         // The companion holding it stopped reporting: hand it out again, a bounded number of times.
         if (j.attempts >= 3) {
           this.store.update(j, { status: "failed", result: { exitCode: 2, headline: "The companion stopped responding" } });
@@ -361,7 +434,7 @@ export class CrashpadService {
     }
     const candidates = this.store
       .jobs()
-      .filter((j) => j.status === "queued" && c.installations.includes(j.installationId) && this.store.repoAllowed(j.installationId, j.repo))
+      .filter((j) => j.status === "queued" && j.runner !== "cloud" && c.installations.includes(j.installationId) && this.store.repoAllowed(j.installationId, j.repo))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return candidates[0] ?? null;
   }
@@ -400,13 +473,18 @@ export class CrashpadService {
   async complete(c: Companion, id: string, body: { exitCode: number; headline: string; markdown: string; annotations?: Annotation[]; message?: string }): Promise<object> {
     const job = this.owned(c, id);
     if (job.status !== "leased") throw new HttpError(409, `job is ${job.status}${job.supersededBy ? ` (superseded by ${job.supersededBy.slice(0, 8)})` : ""}; result discarded`);
+    return this.completeJob(job, body);
+  }
+
+  /** Publish a finished check or repair result (from a companion or a cloud workflow run). */
+  async completeJob(job: Job, body: { exitCode: number; headline: string; markdown: string; annotations?: Annotation[]; message?: string }): Promise<object> {
     const ann = (body.annotations ?? []).slice(0, 500);
     const summary = body.markdown.length > MAX_SUMMARY ? `${body.markdown.slice(0, MAX_SUMMARY - 100)}\n\n…truncated` : body.markdown;
     const title = body.headline.slice(0, 250);
     let conclusion: string;
     if (job.kind === "check") conclusion = body.exitCode === 0 ? "success" : "failure";
     else conclusion = body.exitCode === 0 ? "success" : "neutral";
-    const actions = job.kind === "check" && body.exitCode === 1 && job.repairable ? [{ label: "Repair with Claude", identifier: "repair", description: "Repair on the owner's companion" }] : [];
+    const actions = job.kind === "check" && body.exitCode === 1 && job.repairable ? [{ label: "Repair with Claude", identifier: "repair", description: job.runner === "cloud" ? "Launch your Claude task (uses your usage)" : "Repair on the owner's companion" }] : [];
     await this.updateCheckRun(job, { status: "completed", conclusion, completed_at: new Date().toISOString(), output: { title, summary, annotations: ann.slice(0, 50) }, ...(actions.length ? { actions } : {}) });
     for (let i = 50; i < ann.length; i += 50) await this.updateCheckRun(job, { output: { title, summary, annotations: ann.slice(i, i + 50) } });
     this.store.update(job, { status: "completed", result: { exitCode: body.exitCode, headline: body.headline, ...(body.message ? { message: body.message } : {}) } });
@@ -465,6 +543,7 @@ export class CrashpadService {
     } catch (err) {
       message = `branch ${branch} was created (commit ${commit.sha.slice(0, 12)}) but opening the pull request failed: ${(err as Error).message}`;
     }
+    this.store.update(job, { fixBranch: branch });
     this.log(`repair ${job.id}: ${message}`);
     return { branch, commit: commit.sha, prUrl, message };
   }
@@ -479,7 +558,7 @@ export class CrashpadService {
   /** Update queued check runs so their text matches the companion's real presence. */
   async refreshQueued(): Promise<void> {
     for (const j of this.store.jobs()) {
-      if (j.status !== "queued") continue;
+      if (j.status !== "queued" || j.runner === "cloud") continue;
       await this.updateCheckRun(j, { status: "queued", output: this.presenceText(j.installationId) }).catch(() => {});
     }
   }
@@ -502,9 +581,15 @@ export class CrashpadService {
   setPolicy(c: Companion, repo: string, p: Partial<RepairPolicy>): object {
     const id = c.installations.find((i) => this.store.repoAllowed(i, repo));
     if (id === undefined) throw new HttpError(403, `${repo} is not in an installation this companion can access`);
+    return { repo: repo.toLowerCase(), repair: this.updateRepairPolicy(repo, p) };
+  }
+
+  /** Change the repair policy, keeping the repository's cloud settings. */
+  updateRepairPolicy(repo: string, p: Partial<RepairPolicy>): RepairPolicy {
     const next = { ...this.repoPolicy(repo), ...(p.autoRepair !== undefined ? { autoRepair: !!p.autoRepair } : {}), ...(p.maxRepairsPerPr !== undefined ? { maxRepairsPerPr: Math.max(0, Math.min(10, Number(p.maxRepairsPerPr))) } : {}) };
-    this.store.setPolicy(repo, { repair: next });
-    return { repo: repo.toLowerCase(), repair: next };
+    const cloud = this.store.policy(repo)?.cloud;
+    this.store.setPolicy(repo, { repair: next, ...(cloud ? { cloud } : {}) });
+    return next;
   }
 
   status(c: Companion): object {
@@ -517,7 +602,7 @@ export class CrashpadService {
 
   // ---------------------------------------------------------------- HTTP
 
-  async route(req: http.IncomingMessage): Promise<{ status: number; body: unknown }> {
+  async route(req: http.IncomingMessage): Promise<RouteResult> {
     const url = new URL(req.url ?? "/", "http://service");
     const p = url.pathname;
     if (req.method === "GET" && p === "/healthz") {
@@ -533,6 +618,9 @@ export class CrashpadService {
       if (this.store.seenDelivery(req.headers["x-github-delivery"] as string | undefined)) return { status: 200, body: { duplicate: true } };
       return this.handleWebhook(String(req.headers["x-github-event"] ?? ""), JSON.parse(raw.toString("utf8")));
     }
+    if (p === "/api/cloud/plan" && req.method === "POST") return { status: 200, body: await this.cloud.plan(JSON.parse((await readBody(req, 64 * 1024)).toString("utf8") || "{}")) };
+    if (p === "/api/cloud/report" && req.method === "POST") return { status: 200, body: await this.cloud.report(JSON.parse((await readBody(req)).toString("utf8") || "{}")) };
+    if (p === "/" || p === "/setup" || p.startsWith("/setup/") || p.startsWith("/auth/") || p.startsWith("/api/onboarding/")) return this.onboarding.route(req, url);
     if (req.method === "POST" && p === "/api/companions/register") return { status: 200, body: await this.register(JSON.parse((await readBody(req, 64 * 1024)).toString("utf8") || "{}")) };
     if (!p.startsWith("/api/companion/")) return { status: 404, body: { error: "not found" } };
     const auth = String(req.headers.authorization ?? "");
@@ -560,17 +648,31 @@ export class CrashpadService {
     this.server = http.createServer((req, res) => {
       this.route(req)
         .then((r) => {
-          res.writeHead(r.status, { "content-type": "application/json" });
+          const security = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store" };
+          if (r.html !== undefined) {
+            res.writeHead(r.status, { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self' https://github.com; frame-ancestors 'none'; base-uri 'none'", "x-frame-options": "DENY", ...security, ...r.headers });
+            res.end(r.html);
+            return;
+          }
+          if (r.raw !== undefined) {
+            res.writeHead(r.status, { ...security, ...r.headers });
+            res.end(r.raw);
+            return;
+          }
+          res.writeHead(r.status, { "content-type": "application/json", ...security, ...r.headers });
           res.end(r.body === null ? "" : JSON.stringify(r.body));
         })
         .catch((err) => {
-          const status = err instanceof HttpError ? err.status : 500;
+          const status = err instanceof HttpError || err instanceof CloudHttpError ? err.status : 500;
           if (status === 500) this.log(`error: ${(err as Error).stack ?? err}`);
           res.writeHead(status, { "content-type": "application/json" });
           res.end(JSON.stringify({ error: status === 500 ? "internal error" : (err as Error).message }));
         });
     });
-    this.sweeper = setInterval(() => void this.refreshQueued(), 30_000);
+    this.sweeper = setInterval(() => {
+      void this.refreshQueued();
+      void this.cloud.sweep().catch((e) => this.log(`cloud sweep: ${(e as Error).message}`));
+    }, 30_000);
     this.sweeper.unref();
     return new Promise((resolve) => this.server!.listen(port, host, () => resolve((this.server!.address() as { port: number }).port)));
   }

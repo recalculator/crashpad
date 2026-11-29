@@ -24,6 +24,7 @@ Usage:
   crashpad connect --service <url> [--name <n>]     pair this computer with the Crashpad GitHub App (GitHub device flow)
   crashpad companion [status] [--once] [--enable-repair|--disable-repair]   run the local companion
   crashpad policy  --repo <owner/name> [--auto-repair on|off] [--max-repairs <n>]
+  crashpad cloud run                                run inside the Crashpad GitHub Actions workflow (cloud checks and repair verification)
   crashpad service                                  run the GitHub App service (configuration from CRASHPAD_* variables)
   crashpad service check [--online]                 validate the service configuration (--online also asks GitHub)
   crashpad service manifest --url <https url>       print the App manifest (permissions and events)
@@ -180,6 +181,12 @@ export async function main(argv: string[], cwd = process.cwd()): Promise<number>
         return await (await import("./commands/setup.ts")).cmdScenarios(values, cwd);
       case "setup":
         return await (await import("./commands/setup.ts")).cmdSetup(values, cwd);
+      case "cloud": {
+        if (values._sub !== "run") throw new UsageError("usage: crashpad cloud run (inside the Crashpad GitHub Actions workflow)");
+        const service = values.service ?? process.env.CRASHPAD_SERVICE;
+        if (!service) throw new UsageError("CRASHPAD_SERVICE (or --service) must name the Crashpad service");
+        return await (await import("./cloud/runner.ts")).cloudRun({ service });
+      }
       default:
         throw new UsageError(`unknown command: ${cmd}`);
     }

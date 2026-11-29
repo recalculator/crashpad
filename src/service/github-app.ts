@@ -71,6 +71,11 @@ export class GitHubApp {
     return call(this.creds.apiUrl, `Bearer ${appJwt(this.creds)}`, "GET", "/app");
   }
 
+  /** A call authenticated as the App itself (App JWT). */
+  asApp<T>(method: string, path: string): Promise<T> {
+    return call<T>(this.creds.apiUrl, `Bearer ${appJwt(this.creds)}`, method, path);
+  }
+
   /** An installation token, optionally narrowed to repositories and permissions. */
   async installationToken(installationId: number, scope?: { repositories?: string[]; permissions?: Record<string, "read" | "write"> }): Promise<InstallationToken> {
     const key = `${installationId}:${JSON.stringify(scope ?? {})}`;

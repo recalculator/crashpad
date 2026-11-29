@@ -49,6 +49,11 @@ export class FakeGitHubServer {
   bareRepos = new Map<string, string>();
   deviceApproved = new Map<string, string>();
   requests: string[] = [];
+  /** OAuth web flow: one-time codes → user login. */
+  oauthCodes = new Map<string, string>();
+  /** Permissions reported for GET /app/installations/:id. */
+  installationPermissions: Record<string, string> = { checks: "write", contents: "write", pull_requests: "write", metadata: "read" };
+  installationRepos = new Map<number, string[]>();
 
   constructor(publicKeyPem: string) {
     this.publicKey = publicKeyPem;
@@ -62,6 +67,16 @@ export class FakeGitHubServer {
     const claims = JSON.parse(Buffer.from(p, "base64url").toString());
     const now = Math.floor(Date.now() / 1000);
     return claims.iss === this.appId && claims.exp > now && claims.iat <= now && claims.exp - claims.iat <= 600;
+  }
+
+  deletedRefs: string[] = [];
+
+  private tryGit(repo: string, args: string[]): string | null {
+    try {
+      return this.git(repo, args) || null;
+    } catch {
+      return null;
+    }
   }
 
   private git(repo: string, args: string[], input?: string | Buffer, env: NodeJS.ProcessEnv = {}): string {
@@ -94,6 +109,18 @@ export class FakeGitHubServer {
       const device_code = randomBytes(8).toString("hex");
       return [200, { device_code, user_code: "ABCD-1234", verification_uri: `${this.url}/login/device`, expires_in: 900, interval: 0.05 }];
     }
+    if (req.method === "GET" && (m = p.match(/^\/app\/installations\/(\d+)$/))) {
+      if (!this.verifyJwt(auth)) return [401, { message: "Bad credentials" }];
+      return [200, { id: Number(m[1]), permissions: this.installationPermissions }];
+    }
+    if (req.method === "POST" && p === "/login/oauth/access_token" && body.code) {
+      const login = this.oauthCodes.get(body.code);
+      if (!login || body.client_secret !== "fake-client-secret") return [200, { error: "bad_verification_code" }];
+      this.oauthCodes.delete(body.code);
+      const token = `ghu_fake_${randomBytes(8).toString("hex")}`;
+      this.users.set(token, this.users.get(login)!);
+      return [200, { access_token: token, token_type: "bearer", expires_in: 28800 }];
+    }
     if (req.method === "POST" && p === "/login/oauth/access_token") {
       const login = this.deviceApproved.get("next");
       if (!login) return [200, { error: "authorization_pending" }];
@@ -111,6 +138,8 @@ export class FakeGitHubServer {
     // ---- Installation-token endpoints
     const tok = this.tokens.get(auth?.replace(/^Bearer /, "") ?? "");
     if (!tok) return [401, { message: "Bad credentials" }];
+    if (req.method === "GET" && p === "/installation/repositories") return [200, { repositories: (this.installationRepos.get(tok.installationId) ?? []).map((full_name) => ({ full_name })) }];
+    if (req.method === "GET" && (m = p.match(/^\/repos\/([^/]+)\/([^/]+)$/))) return this.bareRepos.has(`${m[1]}/${m[2]}`) ? [200, { full_name: `${m[1]}/${m[2]}`, default_branch: "main" }] : [404, { message: "Not Found" }];
     m = p.match(/^\/repos\/([^/]+)\/([^/]+)(\/.*)$/);
     if (!m) return [404, { message: "Not Found" }];
     const repo = `${m[1]}/${m[2]}`;
@@ -141,11 +170,66 @@ export class FakeGitHubServer {
     if (req.method === "POST" && rest === "/pulls") {
       const n = 100 + this.pulls.length;
       this.pulls.push({ repo, number: n, title: body.title, body: body.body, head: body.head, base: body.base, draft: body.draft });
+      this.prState.set(`${repo}#${n}`, { head: { sha: this.git(repo, ["rev-parse", `refs/heads/${body.head}`]), ref: body.head, repo: { full_name: repo } }, base: { sha: this.git(repo, ["rev-parse", `refs/heads/${body.base}`]), ref: body.base, repo: { full_name: repo } }, state: "open" });
       return [201, { number: n, html_url: `https://github.example/${repo}/pull/${n}` }];
     }
     if (req.method === "GET" && (m = rest.match(/^\/collaborators\/([^/]+)\/permission$/))) return [200, { permission: this.permissions.get(decodeURIComponent(m[1]!)) ?? "none" }];
     if (rest.startsWith("/git/") && !tok.permissions.contents && tok.repositories) return [403, { message: "Resource not accessible by integration" }];
-    if (req.method === "GET" && (m = rest.match(/^\/git\/commits\/([0-9a-f]{40})$/))) return [200, { sha: m[1], tree: { sha: this.git(repo, ["rev-parse", `${m[1]}^{tree}`]) } }];
+    if (req.method === "GET" && (m = rest.match(/^\/git\/commits\/([0-9a-f]{40})$/))) {
+      const parents = this.git(repo, ["rev-list", "--parents", "-n", "1", m[1]!]).split(" ").slice(1);
+      return [200, { sha: m[1], tree: { sha: this.git(repo, ["rev-parse", `${m[1]}^{tree}`]) }, message: this.git(repo, ["log", "-1", "--format=%B", m[1]!]), parents: parents.map((sha) => ({ sha })) }];
+    }
+    if (req.method === "GET" && (m = rest.match(/^\/git\/ref\/heads\/(.+)$/))) {
+      const sha = this.tryGit(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${decodeURIComponent(m[1]!)}`]);
+      return sha ? [200, { ref: `refs/heads/${m[1]}`, object: { sha } }] : [404, { message: "Not Found" }];
+    }
+    if (req.method === "DELETE" && (m = rest.match(/^\/git\/refs\/heads\/(.+)$/))) {
+      const ref = `refs/heads/${decodeURIComponent(m[1]!)}`;
+      if (!this.tryGit(repo, ["rev-parse", "--verify", "--quiet", ref])) return [422, { message: "Reference does not exist" }];
+      this.git(repo, ["update-ref", "-d", ref]);
+      this.deletedRefs.push(ref);
+      return [204, null];
+    }
+    if (req.method === "GET" && (m = rest.match(/^\/pulls\/(\d+)\/files$/))) {
+      const st = this.prState.get(`${repo}#${m[1]}`);
+      if (!st) return [404, { message: "Not Found" }];
+      if (url.searchParams.get("page") !== "1" && url.searchParams.get("page") !== null) return [200, []];
+      return [200, this.git(repo, ["diff", "--name-only", `${st.base.sha}...${st.head.sha}`]).split("\n").filter(Boolean).map((filename) => ({ filename }))];
+    }
+    if (req.method === "GET" && (m = rest.match(/^\/compare\/([0-9a-f]{40})\.\.\.([0-9a-f]{40})$/))) {
+      const [a, b] = [m[1]!, m[2]!];
+      const ahead = Number(this.git(repo, ["rev-list", "--count", `${a}..${b}`]));
+      const behind = Number(this.git(repo, ["rev-list", "--count", `${b}..${a}`]));
+      const status = ahead && behind ? "diverged" : ahead ? "ahead" : behind ? "behind" : "identical";
+      const commits = ahead ? this.git(repo, ["rev-list", "--reverse", `${a}..${b}`]).split("\n").map((sha) => ({ sha, commit: { message: this.git(repo, ["log", "-1", "--format=%B", sha]) } })) : [];
+      return [200, { status, ahead_by: ahead, behind_by: behind, commits, files: this.git(repo, ["diff", "--name-only", `${a}...${b}`]).split("\n").filter(Boolean).map((filename) => ({ filename })) }];
+    }
+    if ((m = rest.match(/^\/contents\/(.+)$/))) {
+      const file = decodeURIComponent(m[1]!);
+      if (req.method === "GET") {
+        const ref = url.searchParams.get("ref") ?? "main";
+        const sha = this.tryGit(repo, ["rev-parse", "--verify", "--quiet", `${ref}:${file}`]);
+        return sha ? [200, { path: file, sha }] : [404, { message: "Not Found" }];
+      }
+      if (req.method === "PUT") {
+        if (file.startsWith(".github/workflows/") && this.installationPermissions.workflows !== "write") return [403, { message: `refusing to allow a GitHub App to create or update workflow \`${file}\` without \`workflows\` permission` }];
+        const branch = `refs/heads/${body.branch}`;
+        const parent = this.git(repo, ["rev-parse", branch]);
+        const blob = this.git(repo, ["hash-object", "-w", "--stdin"], Buffer.from(body.content, "base64"));
+        const index = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fakegh-")), "index");
+        const env = { GIT_INDEX_FILE: index };
+        this.git(repo, ["read-tree", parent], undefined, env);
+        this.git(repo, ["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`], undefined, env);
+        const tree = this.git(repo, ["write-tree"], undefined, env);
+        const commit = this.git(repo, ["commit-tree", tree, "-p", parent, "-m", body.message]);
+        this.git(repo, ["update-ref", branch, commit]);
+        return [200, { content: { sha: blob }, commit: { sha: commit } }];
+      }
+    }
+    if (req.method === "GET" && (m = rest.match(/^\/tarball\/([0-9a-f]{40})$/))) {
+      const [o, r] = repo.split("/");
+      return [200, execFileSync("git", ["archive", "--format=tar.gz", `--prefix=${o}-${r}-${m[1]!.slice(0, 7)}/`, m[1]!], { cwd: this.bareRepos.get(repo)! })];
+    }
     if (req.method === "POST" && rest === "/git/blobs") return [201, { sha: this.git(repo, ["hash-object", "-w", "--stdin"], Buffer.from(body.content, "base64")) }];
     if (req.method === "POST" && rest === "/git/trees") {
       const index = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fakegh-")), "index");
@@ -186,8 +270,13 @@ export class FakeGitHubServer {
       }
       try {
         const [status, out] = await this.handle(req, body);
+        if (Buffer.isBuffer(out)) {
+          res.writeHead(status, { "content-type": "application/x-gzip" });
+          res.end(out);
+          return;
+        }
         res.writeHead(status, { "content-type": "application/json" });
-        res.end(JSON.stringify(out));
+        res.end(status === 204 ? "" : JSON.stringify(out));
       } catch (err) {
         res.writeHead(500, { "content-type": "application/json" });
         res.end(JSON.stringify({ message: (err as Error).message }));
