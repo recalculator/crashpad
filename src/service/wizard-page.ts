@@ -234,6 +234,7 @@ function devicePoll() {
 function installBody() {
   const out = [h("p", { text: "Install the App on your account or organization and choose the repositories Crashpad may check. You can change the selection later on GitHub." })];
   if (S.app && S.app.installUrl) out.push(h("div", { class: "row" }, h("a", { class: "btn", href: S.app.installUrl, target: "_blank", rel: "noopener", text: "Install on GitHub" }), h("button", { class: "quiet", onclick: () => act(async () => {}), text: "I've installed it" })));
+  for (const e of S.syncErrors || []) out.push(h("p", { class: "note bad", text: "Repository list may be out of date: " + e + "." }));
   if (S.signedIn && !S.tokenFresh) out.push(h("p", { class: "note" }, "Your GitHub sign-in has expired, so new installations are not visible. ", h("a", { href: "/auth/github/start", text: "Sign in again" })));
   return out;
 }
@@ -250,7 +251,7 @@ function reposBody() {
     if (r.selected) item.append(inspection(r));
     list.append(item);
   }
-  return [h("p", { text: "Crashpad reads each selected repository's files to find what it can check. Nothing is run here." }), list];
+  return [h("p", { text: "Crashpad reads each selected repository's files to find what it can check. Nothing is run here." }), (S.syncErrors || []).map((e) => h("p", { class: "note bad", text: "Repository list may be out of date: " + e + "." })), list];
 }
 
 const AREA_NAMES = { database: "Database", api: "API contracts", config: "Startup and configuration", permissions: "Permissions", workflows: "Workflows" };

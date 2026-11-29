@@ -55,6 +55,8 @@ export interface ServiceConfig {
   encryptionKey?: string;
   /** Crashpad commit generated workflows install (defaults to the deployed commit). */
   crashpadCommit?: string | null;
+  /** Minimum time between reconciliations of one installation with GitHub (default 60 s). */
+  reconcileIntervalMs?: number;
   /** Tests only. */
   oidc?: OidcVerifier;
   anthropicApi?: string;
@@ -147,6 +149,66 @@ export class CrashpadService {
 
   installations(): Installation[] {
     return this.store.installationList();
+  }
+
+  private reconciledAt = new Map<number, number>();
+  private reconcileErrors = new Map<number, string>();
+
+  /** The last reconciliation error for an installation (shown on the setup page), if any. */
+  reconcileError(installationId: number): string | null {
+    return this.reconcileErrors.get(installationId) ?? null;
+  }
+
+  /**
+   * Bring an installation's repository access in line with GitHub, in case an
+   * installation or installation_repositories webhook was missed (for example during a
+   * deploy). GitHub is the source of truth: added repositories appear, removed ones stop
+   * being served (their active jobs are cancelled), a suspended or deleted installation is
+   * recorded as such. On a transient error or rate limit the last known state is kept and
+   * the error is reported. Calls are throttled per installation.
+   */
+  async reconcileInstallation(installationId: number, opts: { force?: boolean; minIntervalMs?: number } = {}): Promise<{ ok: boolean; changed: boolean; error?: string }> {
+    const last = this.reconciledAt.get(installationId);
+    if (!opts.force && last !== undefined && Date.now() - last < (opts.minIntervalMs ?? this.cfg.reconcileIntervalMs ?? 60_000)) return { ok: !this.reconcileErrors.has(installationId), changed: false, ...(this.reconcileErrors.has(installationId) ? { error: this.reconcileErrors.get(installationId)! } : {}) };
+    this.reconciledAt.set(installationId, Date.now());
+    const prev = this.store.installation(installationId);
+    try {
+      const info = await this.app.asApp<{ account?: { login?: string }; repository_selection?: string; suspended_at?: string | null }>("GET", `/app/installations/${installationId}`);
+      const base = { id: installationId, account: info.account?.login ?? prev?.account ?? "", repositorySelection: (info.repository_selection === "all" ? "all" : "selected") as Installation["repositorySelection"] };
+      if (info.suspended_at) {
+        this.store.putInstallation({ ...base, repositories: prev?.repositories ?? [], suspended: true });
+        this.reconcileErrors.delete(installationId);
+        return { ok: true, changed: !prev?.suspended };
+      }
+      const repos: string[] = [];
+      for (let page = 1; page <= 100; page++) {
+        const b = await this.app.asInstallation<{ total_count?: number; repositories: Array<{ full_name: string }> }>(installationId, "GET", `/installation/repositories?per_page=100&page=${page}`);
+        repos.push(...b.repositories.map((r) => r.full_name.toLowerCase()));
+        if (b.repositories.length < 100 || (b.total_count !== undefined && repos.length >= b.total_count)) break;
+      }
+      const next = [...new Set(repos)].sort();
+      const removed = (prev?.repositories ?? []).filter((r) => !next.includes(r));
+      const changed = !prev || prev.suspended || removed.length > 0 || next.some((r) => !prev.repositories.includes(r)) || prev.repositorySelection !== base.repositorySelection;
+      this.store.putInstallation({ ...base, repositories: next, suspended: false });
+      for (const r of removed) {
+        for (const j of this.store.jobs()) if (j.repo.toLowerCase() === r && j.installationId === installationId && isActive(j)) this.store.update(j, { status: "cancelled" });
+      }
+      if (changed) this.log(`installation ${installationId} reconciled with GitHub: ${next.length} repositories${removed.length ? `, ${removed.length} removed` : ""}`);
+      this.reconcileErrors.delete(installationId);
+      return { ok: true, changed };
+    } catch (err) {
+      if (err instanceof GitHubHttpError && err.status === 404) {
+        // The installation no longer exists (uninstalled while a webhook was missed).
+        if (prev) this.store.deleteInstallation(installationId);
+        this.reconcileErrors.delete(installationId);
+        return { ok: true, changed: !!prev };
+      }
+      const msg = err instanceof GitHubHttpError && (err.status === 429 || (err.status === 403 && /rate limit/i.test(err.message))) ? "GitHub's rate limit was reached; showing the last known repositories and retrying shortly" : `could not refresh repository access from GitHub (${(err as Error).message}); showing the last known repositories`;
+      this.reconcileErrors.set(installationId, msg);
+      // Retry sooner than the normal interval, but not on every request.
+      this.reconciledAt.set(installationId, Date.now() - Math.max(0, (this.cfg.reconcileIntervalMs ?? 60_000) - 15_000));
+      return { ok: false, changed: false, error: msg };
+    }
   }
 
   get botLogin(): string | null {
@@ -334,6 +396,8 @@ export class CrashpadService {
       }
       case "pull_request": {
         const repo: string = payload.repository.full_name;
+        // A repository added while an installation_repositories webhook was missed is picked up here.
+        if (installationId && !this.store.repoAllowed(installationId, repo)) await this.reconcileInstallation(installationId, { minIntervalMs: Math.min(10_000, this.cfg.reconcileIntervalMs ?? 10_000) });
         if (!installationId || !this.store.repoAllowed(installationId, repo)) return { status: 202, body: { ignored: "repository is not in this installation's selection" } };
         if (payload.action === "closed") {
           for (const j of this.store.jobs()) {

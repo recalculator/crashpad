@@ -133,7 +133,12 @@ export class CloudCoordinator {
   async plan(body: { oidc?: string; prNumber?: number }): Promise<Plan> {
     const c = await this.claims(body.oidc);
     const repo = c.repository;
-    const installationId = this.installationFor(repo);
+    let installationId = this.installationFor(repo);
+    if (installationId === null) {
+      // Possibly a repository added while a webhook was missed: refresh this owner's installations.
+      for (const i of this.svc.installations()) if (i.account.toLowerCase() === c.repository_owner.toLowerCase()) await this.svc.reconcileInstallation(i.id, { minIntervalMs: 10_000 });
+      installationId = this.installationFor(repo);
+    }
     if (installationId === null) return { kind: "none", message: `${repo} is not in the Crashpad App's repository selection; nothing to do` };
     if (!this.isCloud(repo)) return { kind: "none", message: `cloud checks are not turned on for ${repo} in Crashpad; nothing to do` };
     if (c.event_name === "pull_request") return this.planCheck(c, installationId, Number(body.prNumber));
