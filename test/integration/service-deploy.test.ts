@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { main } from "../../src/cli.ts";
 import { appManifest } from "../../src/commands/companion.ts";
 import { checkServiceConfig, convertManifestCode, REQUIRED_EVENTS, REQUIRED_PERMISSIONS } from "../../src/service/config.ts";
-import { CrashpadService } from "../../src/service/server.ts";
+import { buildCommit, CrashpadService } from "../../src/service/server.ts";
 import { VERSION } from "../../src/version.ts";
 import { tempDir } from "../helpers/project.ts";
 import { FakeGitHubServer } from "../helpers/fake-github-server.ts";
@@ -155,13 +155,22 @@ describe("App manifest and registration", () => {
 });
 
 describe("health check and persistence", () => {
+  it("reports the deployed commit only from the host environment, never guessed", () => {
+    expect(buildCommit({ RENDER_GIT_COMMIT: "BF377C5714F43B07A79B906518D3037AECDA5984" })).toBe("bf377c5714f43b07a79b906518d3037aecda5984");
+    expect(buildCommit({ CRASHPAD_BUILD_COMMIT: "abc1234", RENDER_GIT_COMMIT: "def5678" })).toBe("abc1234");
+    expect(buildCommit({ RENDER_GIT_COMMIT: "not a sha; rm" })).toBeNull();
+    expect(buildCommit({})).toBeNull();
+  });
+
   it("/healthz reports version and storage; state survives a restart", async () => {
     const dataFile = path.join(tempDir(), "state.json");
     const cfg = { appId: gh.appId, privateKeyPem: privateKey, webhookSecret: "s".repeat(40), apiUrl: gh.url, webUrl: "https://github.com", clientId: gh.clientId, appSlug: gh.slug, dataFile };
     const svc = new CrashpadService(cfg);
     const port = await svc.listen(0, "127.0.0.1");
-    const h = await (await fetch(`http://127.0.0.1:${port}/healthz`)).json();
-    expect(h).toEqual({ ok: true, version: VERSION, storage: "ok", companionsOnline: 0 });
+    const h = (await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()) as Record<string, string>;
+    expect(h).toMatchObject({ ok: true, version: VERSION, storage: "ok", companionsOnline: 0 });
+    expect(Object.keys(h).sort()).toEqual(["commit", "companionsOnline", "ok", "startedAt", "storage", "version"]);
+    expect(Number.isNaN(Date.parse(String(h.startedAt)))).toBe(false);
     // A signed installation webhook is persisted.
     const body = JSON.stringify({ action: "created", installation: { id: 77, account: { login: "acme" }, repository_selection: "selected" }, repositories: [{ full_name: "acme/app" }] });
     const sig = `sha256=${createHmac("sha256", cfg.webhookSecret).update(body).digest("hex")}`;
