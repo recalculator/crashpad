@@ -86,6 +86,8 @@ beforeAll(async () => {
   gh.permissions.set("maintainer", "admin");
   gh.permissions.set("reader", "read");
   gh.users.set("maintainer", { id: 1, login: "maintainer", installations: [7] });
+  // What GitHub reports as the installation's repositories (the service reconciles with it).
+  gh.installationRepos.set(7, [REPO]);
   gh.users.set("outsider", { id: 2, login: "outsider", installations: [] });
   // Clones of https://github.example/acme/notes.git resolve to the bare repository.
   process.env.GIT_CONFIG_COUNT = "1";
@@ -270,9 +272,11 @@ describe("GitHub App service + local companion (fake GitHub, real service/compan
   });
 
   it("stops serving a repository removed from the installation", async () => {
+    gh.installationRepos.set(7, []);
     await hook("installation_repositories", { action: "removed", installation: { id: 7, account: { login: "acme" } }, repository_selection: "selected", repositories_removed: [{ full_name: REPO }] });
     expect((await hook("pull_request", pr(3, headSha))).body.ignored).toMatch(/selection/);
     await expect(new ServiceClient(comp.service, comp.token).call("POST", "/api/companion/token", { repo: REPO })).rejects.toThrow(/not in an installation/);
+    gh.installationRepos.set(7, [REPO]);
     await hook("installation_repositories", { action: "added", installation: { id: 7, account: { login: "acme" } }, repository_selection: "selected", repositories_added: [{ full_name: REPO }] });
   });
 

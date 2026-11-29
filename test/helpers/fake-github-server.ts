@@ -55,6 +55,10 @@ export class FakeGitHubServer {
   /** Permissions reported for GET /app/installations/:id. */
   installationPermissions: Record<string, string> = { checks: "write", contents: "write", pull_requests: "write", metadata: "read" };
   installationRepos = new Map<number, string[]>();
+  /** What GET /app/installations/:id reports beyond permissions. */
+  installationInfo = new Map<number, { account: string; selection: "all" | "selected"; suspended?: boolean; deleted?: boolean }>();
+  /** Fail the next requests whose path matches, in order (transient errors, rate limits). */
+  failNext: Array<{ path: RegExp; status: number; message: string }> = [];
 
   constructor(publicKeyPem: string) {
     this.publicKey = publicKeyPem;
@@ -88,7 +92,12 @@ export class FakeGitHubServer {
     const url = new URL(req.url!, "http://fake");
     const p = url.pathname;
     const auth = req.headers.authorization;
-    this.requests.push(`${req.method} ${p}`);
+    this.requests.push(`${req.method} ${p}${url.search}`);
+    const fail = this.failNext.findIndex((f) => f.path.test(p));
+    if (fail >= 0) {
+      const f = this.failNext.splice(fail, 1)[0]!;
+      return [f.status, { message: f.message }];
+    }
     let m: RegExpMatchArray | null;
 
     // App manifest registration: a one-time code becomes the App's credentials.
@@ -118,7 +127,9 @@ export class FakeGitHubServer {
     }
     if (req.method === "GET" && (m = p.match(/^\/app\/installations\/(\d+)$/))) {
       if (!this.verifyJwt(auth)) return [401, { message: "Bad credentials" }];
-      return [200, { id: Number(m[1]), permissions: this.installationPermissions }];
+      const info = this.installationInfo.get(Number(m[1]));
+      if (info?.deleted) return [404, { message: "Not Found" }];
+      return [200, { id: Number(m[1]), permissions: this.installationPermissions, account: { login: info?.account ?? "acme" }, repository_selection: info?.selection ?? "selected", suspended_at: info?.suspended ? "2026-11-29T00:00:00Z" : null }];
     }
     if (req.method === "POST" && p === "/login/oauth/access_token" && body.code) {
       const login = this.oauthCodes.get(body.code);
@@ -145,7 +156,12 @@ export class FakeGitHubServer {
     // ---- Installation-token endpoints
     const tok = this.tokens.get(auth?.replace(/^Bearer /, "") ?? "");
     if (!tok) return [401, { message: "Bad credentials" }];
-    if (req.method === "GET" && p === "/installation/repositories") return [200, { repositories: (this.installationRepos.get(tok.installationId) ?? []).map((full_name) => ({ full_name })) }];
+    if (req.method === "GET" && p === "/installation/repositories") {
+      const all = this.installationRepos.get(tok.installationId) ?? [];
+      const per = Number(url.searchParams.get("per_page") ?? 30);
+      const page = Number(url.searchParams.get("page") ?? 1);
+      return [200, { total_count: all.length, repositories: all.slice((page - 1) * per, page * per).map((full_name) => ({ full_name })) }];
+    }
     if (req.method === "GET" && (m = p.match(/^\/repos\/([^/]+)\/([^/]+)$/))) return this.bareRepos.has(`${m[1]}/${m[2]}`) ? [200, { full_name: `${m[1]}/${m[2]}`, default_branch: "main" }] : [404, { message: "Not Found" }];
     m = p.match(/^\/repos\/([^/]+)\/([^/]+)(\/.*)$/);
     if (!m) return [404, { message: "Not Found" }];

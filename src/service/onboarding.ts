@@ -140,23 +140,27 @@ export class Onboarding {
     return fresh.id;
   }
 
-  /** Installations of this App the user can access, from GitHub; unknown ones are loaded (in case a webhook was missed). */
+  /**
+   * Installations of this App the user can access, and each one's repositories, reconciled
+   * with GitHub, so a missed installation or installation_repositories webhook never leaves
+   * the page stale. Without a fresh user token, the installations already known for the
+   * user are still reconciled through the App.
+   */
   private async refreshInstallations(u: User): Promise<void> {
     const token = this.userToken(u);
-    if (!token) return;
-    const r = await asUser<{ installations: Array<{ id: number; app_id?: number; account?: { login: string }; repository_selection?: string }> }>(this.cfg.apiUrl, token, "GET", "/user/installations?per_page=100");
-    const mine = r.installations.filter((i) => !i.app_id || String(i.app_id) === this.cfg.appId);
-    for (const i of mine) {
-      if (this.store.installation(i.id)) continue;
-      const repos: string[] = [];
+    let ids = u.installations;
+    if (token) {
+      const mine: Array<{ id: number; app_id?: number }> = [];
       for (let page = 1; page <= 10; page++) {
-        const b = await this.svc.app.asInstallation<{ repositories: Array<{ full_name: string }> }>(i.id, "GET", `/installation/repositories?per_page=100&page=${page}`);
-        repos.push(...b.repositories.map((x) => x.full_name.toLowerCase()));
-        if (b.repositories.length < 100) break;
+        const r = await asUser<{ total_count?: number; installations: Array<{ id: number; app_id?: number }> }>(this.cfg.apiUrl, token, "GET", `/user/installations?per_page=100&page=${page}`);
+        mine.push(...r.installations.filter((i) => !i.app_id || String(i.app_id) === this.cfg.appId));
+        if (r.installations.length < 100) break;
       }
-      this.store.putInstallation({ id: i.id, account: i.account?.login ?? "", repositorySelection: i.repository_selection === "all" ? "all" : "selected", repositories: repos.sort(), suspended: false });
+      ids = mine.map((i) => i.id);
+      // Installations the user can no longer access drop out of their view.
+      this.store.putUser({ ...u, installations: ids });
     }
-    this.store.putUser({ ...u, installations: mine.map((i) => i.id) });
+    for (const id of ids) await this.svc.reconcileInstallation(id, { force: !this.store.installation(id) });
   }
 
   // ---------------------------------------------------------------- what the user can see
@@ -280,7 +284,8 @@ export class Onboarding {
     const app = { slug: this.cfg.appSlug ?? null, installUrl: this.cfg.appSlug ? `${this.cfg.webUrl.replace(/\/$/, "")}/apps/${this.cfg.appSlug}/installations/new` : null };
     const base = { csrf: s.csrf, signInMethod: this.cfg.clientSecret ? "redirect" : "device", app, routinesPage: ROUTINES_PAGE, taskInstruction: TASK_INSTRUCTION, serviceReady: { publicUrl: !!this.cfg.publicUrl, commit: !!this.svc.cloud.o.crashpadCommit } };
     if (!u) return { ...base, signedIn: false, device: s.device ? { userCode: s.device.userCode, verificationUri: s.device.verificationUri } : null };
-    if (this.userToken(u)) await this.cached(`inst:${u.id}`, 15_000, () => this.refreshInstallations(u)).catch(() => {});
+    let syncError: string | null = null;
+    await this.cached(`inst:${u.id}`, Math.min(15_000, this.cfg.reconcileIntervalMs ?? 15_000), () => this.refreshInstallations(u)).catch((e) => (syncError = `could not list your installations on GitHub: ${(e as Error).message}`));
     const fresh = this.store.user(u.id)!;
     let conn = this.myConnection(fresh);
     if (conn?.test?.launched && !conn.test.handoffVerifiedAt) {
@@ -288,7 +293,8 @@ export class Onboarding {
       conn = this.store.connection(conn.id);
     }
     const repos = await Promise.all(this.reposFor(fresh).map((r) => this.repoState(fresh, r, conn)));
-    return { ...base, signedIn: true, user: { login: fresh.login }, tokenFresh: !!this.userToken(fresh), choice: fresh.wizard.choice ?? null, installations: fresh.installations.length, repos, connection: this.publicConnection(conn) };
+    const syncErrors = [...(syncError ? [syncError] : []), ...fresh.installations.map((id) => this.svc.reconcileError(id)).filter((e): e is string => !!e)];
+    return { ...base, signedIn: true, syncErrors, user: { login: fresh.login }, tokenFresh: !!this.userToken(fresh), choice: fresh.wizard.choice ?? null, installations: fresh.installations.length, repos, connection: this.publicConnection(conn) };
   }
 
   // ---------------------------------------------------------------- inspection
