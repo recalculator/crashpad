@@ -182,4 +182,4 @@ After a permission change, the installation owner must accept the new permission
 - **Fork PRs** aren't checked by the cloud path.
 - **No proposal arriving.** If no branch arrives within 90 minutes of a launch, the repair is closed as "no proposal arrived" and links to the session. The session may have hit a usage limit or lacked repository access.
 
-What ran live and what was mocked: [validation.md](validation.md#cloud-path-2026-11-28).
+What ran live (end to end on 2026-11-29, with a real Claude subscription task) and what is covered only by mocked tests: [validation.md](validation.md#cloud-path-2026-11-28).
