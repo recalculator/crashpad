@@ -273,7 +273,7 @@ describe("cloud onboarding wizard (fake GitHub and Anthropic endpoints; real ser
     expect(setup.body).toContain("stores no secrets");
     expect(await gitOut(bare, ["rev-parse", "main"])).toBe(main);
     const yml = await gitOut(bare, ["show", `${SETUP_BRANCH}:${WORKFLOW_PATH}`]);
-    expect(yml).toContain(`github:recalculator/crashpad#${"c".repeat(40)}`);
+    expect(yml).toContain(`checkout --quiet --detach ${"c".repeat(40)}`);
     expect(yml).toContain("id-token: write");
     expect(yml).toContain("image: postgres:16");
     expect(yml).toContain(`CRASHPAD_SERVICE: ${PUBLIC}`);

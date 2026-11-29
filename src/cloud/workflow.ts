@@ -13,7 +13,8 @@ export const WORKFLOW_PATH = ".github/workflows/crashpad.yml";
 export const SETUP_BRANCH = "crashpad/setup-cloud-checks";
 const CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"; // v7.0.1
 const SETUP_NODE = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1"; // v7.1.0
-export const CRASHPAD_SOURCE = "github:recalculator/crashpad";
+/** Crashpad's public repository; the workflow installs the pinned commit from its lockfile. */
+export const CRASHPAD_REPO_URL = "https://github.com/recalculator/crashpad.git";
 
 export interface WorkflowOptions {
   serviceUrl: string;
@@ -67,8 +68,14 @@ ${pg}    steps:
       - uses: ${SETUP_NODE}
         with:
           node-version: "${o.nodeVersion ?? "22"}"
+      - name: Install Crashpad ${o.crashpadCommit.slice(0, 12)}
+        run: |
+          git clone --quiet --filter=blob:none ${CRASHPAD_REPO_URL} "$RUNNER_TEMP/crashpad"
+          git -C "$RUNNER_TEMP/crashpad" checkout --quiet --detach ${o.crashpadCommit}
+          npm ci --prefix "$RUNNER_TEMP/crashpad" --no-audit --no-fund
+          npm run --prefix "$RUNNER_TEMP/crashpad" build
       - name: Crashpad
-        run: npx --yes "${CRASHPAD_SOURCE}#${o.crashpadCommit}" cloud run
+        run: node "$RUNNER_TEMP/crashpad/bin/crashpad.js" cloud run
         env:
           CRASHPAD_SERVICE: ${o.serviceUrl.replace(/\/$/, "")}
 ${o.postgres ? "          DATABASE_URL: postgres://postgres:crashpad@localhost:5432/postgres\n" : ""}`;

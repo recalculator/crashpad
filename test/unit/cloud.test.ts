@@ -133,7 +133,8 @@ describe("generated workflow", () => {
   it("pins actions and Crashpad by commit, asks only for read + OIDC, and stores no secrets", () => {
     expect(yml).toMatch(/actions\/checkout@[0-9a-f]{40}/);
     expect(yml).toMatch(/actions\/setup-node@[0-9a-f]{40}/);
-    expect(yml).toContain(`github:recalculator/crashpad#${"a".repeat(40)}`);
+    expect(yml).toContain(`checkout --quiet --detach ${"a".repeat(40)}`);
+    expect(yml).toContain("npm ci --prefix");
     expect(yml).toMatch(/permissions:\n {2}contents: read\n {2}id-token: write/);
     expect(yml).toContain("persist-credentials: false");
     expect(yml).toContain('branches: ["claude/crashpad-repair-*"]');
