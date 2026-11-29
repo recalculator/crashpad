@@ -243,7 +243,10 @@ export class Onboarding {
     if (!setupPr && cloud?.setupPr) setupPr = { number: cloud.setupPr.number, url: cloud.setupPr.url, state: "unknown" };
     // Before setup the repository has no connection yet; it will use the signed-in user's.
     const claudeFor = cloud?.connectionId ? (conn && cloud.connectionId === conn.id ? conn : this.store.connection(cloud.connectionId)) : conn;
-    const claude = !claudeFor ? "not-connected" : claudeFor.test?.handoffVerifiedAt ? "handoff-verified" : claudeFor.test?.launched ? "launched" : "connected-untested";
+    // A handoff test proves the task can push to the repository it tested, and no other:
+    // the task may not include every repository.
+    const tested = claudeFor?.test?.repo === r.repo ? claudeFor.test : undefined;
+    const claude = !claudeFor ? "not-connected" : tested?.handoffVerifiedAt ? "handoff-verified" : tested?.launched ? "launched" : "connected-untested";
     const checks = {
       installed: true,
       inspected: inspection ? (inspection.supported ? "supported" : "unsupported") : "not-inspected",
