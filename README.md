@@ -302,7 +302,7 @@ Such attempts are never counted.
 
 There are two ways to run the GitHub App: on GitHub Actions with your Claude cloud task, or on your own computer with a companion.
 
-### Cloud: GitHub Actions checks and Claude cloud task repairs (in review, not deployed)
+### Cloud: GitHub Actions checks and Claude cloud task repairs
 
 Open the service's setup page (`https://<service>/setup`). The page walks through these steps:
 
@@ -399,7 +399,7 @@ The composite action ([`action.yml`](action.yml)) runs `crashpad check` in a wor
 | Deterministic repair | Real checks and verification | — |
 | **Claude Code repair** | **Live on this machine:** Claude Code 2.1.332 with a Pro subscription sign-in repaired a permission regression in 1 attempt (7 turns), verified by Crashpad with all 22 checks and the app tests passing | Rejection of incorrect patches, "success without a fix", guardrail violations, expired sign-in, usage exhaustion, limits, and cancellation use a **mock Claude CLI** |
 | GitHub App service and companion | Real service, companion, Git, PostgreSQL, and app processes. **Live on github.com on 2026-11-28** (Willo, Render service, Pro Claude Code sign-in) | GitHub's API and device flow are faked in the automated tests, including the Git Data API on a real bare repository |
-| Cloud path (Actions checks, Claude cloud task repairs, setup page) | Real service, runner, Git, PostgreSQL, and app processes. Anthropic's documentation read; GitHub Actions probe runs on a temporary Willo branch | **GitHub, the Actions OIDC issuer, Anthropic's trigger endpoint, and the Claude session are faked.** Not deployed; no Claude task has been fired |
+| Cloud path (Actions checks, Claude cloud task repairs, setup page) | **Live end to end on 2026-11-29** in a dedicated synthetic repository, with the companion stopped: setup PR, a cloud check catching a permission regression, a real Claude subscription task proposing the fix, independent verification, a draft fix PR with a passing check, and no repair loop | In the automated tests, GitHub, the Actions OIDC issuer, Anthropic's trigger endpoint and the Claude session are faked |
 | Service deployment package | `crashpad service check`, `register` (manifest code exchange), `/healthz`, state persistence, `backup.sh`, and `healthcheck.sh` run in tests against a real service process | GitHub is faked. **The systemd units, `install.sh`, and the Caddyfile have not run on a real host** |
 | Stored scenarios | Real notes-api app: a permission regression is caught with no Crashpad file in the repository; a repair cannot change the stored expectations | The repair agent is the mock CLI |
 | GitHub Actions integration | Live in this repository: check, summary, artifact, comment, and Actions-opened draft PR (earlier versions) | — |
