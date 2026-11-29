@@ -8,6 +8,8 @@ import { OidcVerifier } from "../../src/cloud/oidc.ts";
 import { explainFailure, fireRoutine, fireUrl, MAX_FIRE_TEXT, parseTriggerUrl, repairPayload, RoutineInputError, TASK_INSTRUCTION, validateToken } from "../../src/cloud/routine.ts";
 import { SecretBox } from "../../src/cloud/secrets.ts";
 import { gitBlobSha, workflowYaml } from "../../src/cloud/workflow.ts";
+import { WIZARD_JS } from "../../src/service/wizard-page.ts";
+import vm from "node:vm";
 
 describe("Claude task trigger (documented endpoint only)", () => {
   it("accepts only the documented trigger URL structure", () => {
@@ -147,5 +149,11 @@ describe("generated workflow", () => {
     const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "blob-")), "f.yml");
     fs.writeFileSync(f, yml);
     expect(gitBlobSha(yml)).toBe(execFileSync("git", ["hash-object", f], { encoding: "utf8" }).trim());
+  });
+});
+
+describe("setup page script", () => {
+  it("compiles (a syntax error would leave the page blank)", () => {
+    expect(() => new vm.Script(WIZARD_JS)).not.toThrow();
   });
 });
