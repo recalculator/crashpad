@@ -16,6 +16,16 @@ export interface Source {
   listFiles(rel: string): Promise<string[] | null>;
   /** Subdirectory names directly inside `rel`, or null if it is not a directory. */
   listDirs(rel: string): Promise<string[] | null>;
+  /**
+   * Optional: whether `rel` is a readable file, without reading it. Sources where reading
+   * is costly (GitHub's API) provide it; otherwise callers fall back to `readFile`.
+   */
+  exists?(rel: string): Promise<boolean>;
+}
+
+/** Whether a file exists, using `exists` when the source has it. */
+export async function fileExists(source: Source, rel: string): Promise<boolean> {
+  return source.exists ? source.exists(rel) : (await source.readFile(rel)) !== null;
 }
 
 /** Files on disk under a root directory. Symlinks that resolve outside the root are refused. */

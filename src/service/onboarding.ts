@@ -1,12 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { spawn } from "node:child_process";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import type http from "node:http";
 import { discoverNode } from "../discovery/node.ts";
 import { GitHubHttpError } from "../github/client.ts";
-import { FsSource } from "../source.ts";
+import { GitHubTreeSource } from "./github-tree-source.ts";
 import { parseTriggerUrl, RoutineInputError, ROUTINES_PAGE, TASK_INSTRUCTION, validateToken } from "../cloud/routine.ts";
 import type { SecretBox } from "../cloud/secrets.ts";
 import { WORKFLOW_PATH } from "../cloud/workflow.ts";
@@ -29,7 +25,6 @@ import { APPLE_TOUCH_PNG, FAVICON_SVG, ICON_64_PNG } from "./brand.ts";
  */
 
 const COOKIE = "crashpad_session";
-const INSPECT_MAX_BYTES = 60 * 1024 * 1024;
 
 export interface Inspection {
   at: string;
@@ -38,8 +33,23 @@ export interface Inspection {
   blockers: string[];
   facts: string[];
   missing: Array<{ area: string; message: string }>;
-  areas: Record<string, "detected" | "missing">;
+  /** "not-inspected": a relevant file exists but couldn't be read, so the area is unknown. */
+  areas: Record<string, "detected" | "missing" | "not-inspected">;
   postgres: boolean;
+  /** False when any file discovery asked for couldn't be inspected (listed in `skipped`). */
+  complete: boolean;
+  /** Files that exist (or may exist) but couldn't be inspected, with the reason. Distinct from `missing`. */
+  skipped: Array<{ path: string; reason: string }>;
+}
+
+/** Which coverage areas a file discovery reads informs. */
+export function areasForPath(p: string): string[] {
+  const f = p.replace(/\/$/, "");
+  if (f === "crashpad.http.json") return ["permissions", "workflows"];
+  if (/^(openapi|swagger)\.|^(openapi|api|docs|spec)\/openapi\./.test(f)) return ["api"];
+  if (/^(prisma|drizzle|db|sql|database|migrations)(\/|$)|^drizzle\.config\.|^(schema|seed)\.sql$|^crashpad\.checks\.json$/.test(f)) return ["database"];
+  if (f === "(repository root)") return ["database", "api", "config", "permissions", "workflows"];
+  return ["config"];
 }
 
 function cookies(req: http.IncomingMessage): Record<string, string> {
@@ -51,21 +61,12 @@ function cookies(req: http.IncomingMessage): Record<string, string> {
   return out;
 }
 
-function run(cmd: string, args: string[], input: Buffer): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { stdio: ["pipe", "ignore", "pipe"] });
-    let err = "";
-    p.stderr.on("data", (d) => (err += d));
-    p.on("error", reject);
-    p.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited ${code}: ${err.slice(0, 300)}`))));
-    p.stdin.end(input);
-  });
-}
-
 export class Onboarding {
   private svc: CrashpadService;
   private box: SecretBox;
   private inspections = new Map<string, Inspection>();
+  /** The last failed inspection per repository, shown on the setup page until one succeeds. */
+  private inspectErrors = new Map<string, { at: string; message: string }>();
   private cache = new Map<string, { at: number; value: unknown }>();
 
   constructor(svc: CrashpadService, box: SecretBox) {
@@ -281,6 +282,7 @@ export class Onboarding {
       installationId: r.installationId,
       selected: (u.wizard.selected ?? []).includes(r.repo),
       inspection,
+      inspectError: inspection ? null : (this.inspectErrors.get(r.repo) ?? null),
       checks,
       ready,
       next,
@@ -312,51 +314,65 @@ export class Onboarding {
 
   // ---------------------------------------------------------------- inspection
 
-  /** Download the default branch as an archive and run Crashpad's discovery on its files. Nothing in it is executed. */
+  /**
+   * Run Crashpad's discovery on the default branch's files, read selectively through
+   * GitHub's API (see GitHubTreeSource): only the metadata, configuration and source files
+   * discovery asks for, all at one resolved commit, within explicit limits. Large
+   * unrelated files are never downloaded. Nothing read is executed.
+   */
   async inspect(installationId: number, repo: string): Promise<Inspection> {
+    try {
+      const result = await this.inspectOnce(installationId, repo);
+      this.inspectErrors.delete(repo);
+      return result;
+    } catch (err) {
+      const e = err as Error;
+      const message = err instanceof GitHubHttpError ? `GitHub couldn't resolve ${repo}'s default branch: ${e.message}` : e.message;
+      this.inspectErrors.set(repo, { at: new Date().toISOString(), message });
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(err instanceof GitHubHttpError && (err.status === 403 || err.status === 429) ? 503 : 502, message);
+    }
+  }
+
+  private async inspectOnce(installationId: number, repo: string): Promise<Inspection> {
     const info = await this.svc.app.asInstallation<{ default_branch: string }>(installationId, "GET", `/repos/${repo}`);
     const ref = await this.svc.app.asInstallation<{ object: { sha: string } }>(installationId, "GET", `/repos/${repo}/git/ref/heads/${encodeURIComponent(info.default_branch)}`);
     const sha = ref.object.sha;
     const hit = this.inspections.get(repo);
     if (hit?.sha === sha) return hit;
+    // A token for this one repository with read-only contents: the installation's scope, narrowed.
     const tok = await this.svc.app.installationToken(installationId, { repositories: [repo.split("/")[1]!], permissions: { contents: "read", metadata: "read" } });
-    const res = await fetch(`${this.cfg.apiUrl.replace(/\/$/, "")}/repos/${repo}/tarball/${sha}`, { headers: { authorization: `Bearer ${tok.token}`, accept: "application/vnd.github+json", "user-agent": "crashpad-service" }, redirect: "follow", signal: AbortSignal.timeout(60_000) });
-    if (!res.ok) throw new HttpError(502, `GitHub did not return the repository archive (${res.status})`);
-    const len = Number(res.headers.get("content-length") ?? 0);
-    if (len > INSPECT_MAX_BYTES) throw new HttpError(413, "the repository archive is too large to inspect here");
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > INSPECT_MAX_BYTES) throw new HttpError(413, "the repository archive is too large to inspect here");
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "crashpad-inspect-"));
-    try {
-      // Plain files only; tar refuses absolute paths and ".." by default.
-      await run("tar", ["-xzf", "-", "-C", dir, "--no-same-owner", "--no-same-permissions"], buf);
-      const top = (await fs.readdir(dir))[0];
-      if (!top) throw new HttpError(502, "the repository archive was empty");
-      const root = path.join(dir, top);
-      const hasPkg = await fs.stat(path.join(root, "package.json")).then(() => true, () => false);
-      let result: Inspection;
-      if (!hasPkg) {
-        result = { at: new Date().toISOString(), sha, supported: false, blockers: ["no package.json at the repository root: Crashpad currently supports Node.js/TypeScript projects only"], facts: [], missing: [], areas: {}, postgres: false };
-      } else {
-        const d = await discoverNode(new FsSource(root, "default branch"), ".");
-        const layer = d.layer as Record<string, unknown>;
-        // Permissions and workflows are runtime scenarios (crashpad.http.json): business rules
-        // Crashpad cannot invent, so without that file those areas are reported as not configured.
-        const areas: Record<string, "detected" | "missing"> = {
-          database: layer.database || layer.orm ? "detected" : "missing",
-          api: layer.api ? "detected" : "missing",
-          config: layer.app ? "detected" : "missing",
-          permissions: layer.http ? "detected" : "missing",
-          workflows: layer.http ? "detected" : "missing",
-        };
-        const blockers = d.missing.filter((m) => m.area === "config" && /start|package\.json/i.test(m.message)).map((m) => m.message);
-        result = { at: new Date().toISOString(), sha, supported: true, blockers, facts: d.facts.slice(0, 40), missing: d.missing.slice(0, 40).map((m) => ({ area: m.area, message: m.message })), areas, postgres: !!(layer.database || layer.orm) };
-      }
-      this.inspections.set(repo, result);
-      return result;
-    } finally {
-      await fs.rm(dir, { recursive: true, force: true });
+    const src = new GitHubTreeSource({ apiUrl: this.cfg.apiUrl, token: tok.token, repo, commit: sha, ...(this.cfg.inspectLimits ? { limits: this.cfg.inspectLimits } : {}) });
+    await src.load();
+    const base = { at: new Date().toISOString(), sha, facts: [] as string[], missing: [] as Inspection["missing"], areas: {} as Inspection["areas"], postgres: false };
+    let result: Inspection;
+    if (!(await src.exists("package.json"))) {
+      const skipped = src.skipped.find((x) => x.path === "package.json");
+      const blocker = skipped ? `package.json couldn't be inspected: ${skipped.reason}` : "no package.json at the repository root: Crashpad currently supports Node.js/TypeScript projects only";
+      result = { ...base, supported: false, complete: !src.skipped.length, blockers: [blocker], skipped: src.skipped.map(({ path, reason }) => ({ path, reason })) };
+    } else {
+      const d = await discoverNode(src, ".");
+      const layer = d.layer as Record<string, unknown>;
+      // Permissions and workflows are runtime scenarios (crashpad.http.json): business rules
+      // Crashpad cannot invent, so without that file those areas are reported as not configured.
+      const areas: Inspection["areas"] = {
+        database: layer.database || layer.orm ? "detected" : "missing",
+        api: layer.api ? "detected" : "missing",
+        config: layer.app ? "detected" : "missing",
+        permissions: layer.http ? "detected" : "missing",
+        workflows: layer.http ? "detected" : "missing",
+      };
+      // A file that couldn't be read leaves its area unknown: never detected, never fully covered.
+      for (const x of src.skipped) for (const a of areasForPath(x.path)) areas[a] = "not-inspected";
+      const blockers = d.missing.filter((m) => m.area === "config" && /start|package\.json/i.test(m.message)).map((m) => m.message);
+      const pkgSkip = src.skipped.find((x) => x.path === "package.json");
+      if (pkgSkip) blockers.unshift(`package.json couldn't be inspected: ${pkgSkip.reason}`);
+      result = { ...base, supported: !pkgSkip, complete: !src.skipped.length, blockers, facts: d.facts.slice(0, 40), missing: d.missing.slice(0, 40).map((m) => ({ area: m.area, message: m.message })), areas, postgres: !!(layer.database || layer.orm), skipped: src.skipped.map(({ path, reason }) => ({ path, reason })) };
     }
+    this.svc.logLine(`inspected ${repo}@${sha.slice(0, 12)}: ${src.requests} GitHub request(s), ${src.bytes} byte(s) read${src.truncated ? ", tree listed per directory" : ""}${src.skipped.length ? `, ${src.skipped.length} file(s) not inspected` : ""}`);
+    // Don't keep a result that a later attempt could complete (request or time budget).
+    if (!src.skipped.some((x) => x.transient)) this.inspections.set(repo, result);
+    return result;
   }
 
   // ---------------------------------------------------------------- GitHub sign-in

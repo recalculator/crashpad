@@ -1,6 +1,6 @@
 import { parse as parseYaml } from "yaml";
 import { projectPath } from "../paths.ts";
-import type { Source } from "../source.ts";
+import { fileExists, type Source } from "../source.ts";
 import type { Discovery } from "../suite/runner.ts";
 import type { Area } from "../suite/types.ts";
 import { parseDotenvExample } from "../engines/env.ts";
@@ -40,7 +40,7 @@ const DB_URL_NAMES = ["DATABASE_URL", "POSTGRES_URL", "PG_URL", "DB_URL", "POSTG
 const NPM_PLACEHOLDER_TEST = /no test specified/;
 
 async function firstExisting(source: Source, dir: string, candidates: string[]): Promise<string | null> {
-  for (const c of candidates) if ((await source.readFile(projectPath(dir, c))) !== null) return c;
+  for (const c of candidates) if (await fileExists(source, projectPath(dir, c))) return c;
   return null;
 }
 
@@ -66,7 +66,7 @@ export async function drizzleSchema(source: Source, dir: string, configFile: str
   } catch {
     return { schema: null, dialect, why: `"${raw}" is not a path inside the project` };
   }
-  if ((await source.readFile(projectPath(dir, rel))) === null) return { schema: null, dialect, why: `"${raw}" is not a file (a directory of schema files is not supported)` };
+  if (!(await fileExists(source, projectPath(dir, rel)))) return { schema: null, dialect, why: `"${raw}" is not a file (a directory of schema files is not supported)` };
   return { schema: rel, dialect, why: "" };
 }
 
@@ -77,6 +77,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
   const need = (area: Area, message: string, key?: string) => missing.push({ area, message, ...(key ? { key } : {}) });
   const layer: Record<string, any> = {};
   const read = (rel: string) => source.readFile(projectPath(dir, rel));
+  const has = (rel: string) => fileExists(source, projectPath(dir, rel));
 
   // ---- package.json and package manager
   let pkg: any = null;
@@ -93,7 +94,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
     let lockfile: string | null = null;
     let pm: NodeFacts["packageManager"] = null;
     for (const [f, m] of LOCKFILES) {
-      if ((await read(f)) !== null) {
+      if (await has(f)) {
         lockfile = f;
         pm = m;
         break;
@@ -101,7 +102,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
     }
     const declared = typeof pkg.packageManager === "string" ? pkg.packageManager.split("@")[0] : null;
     if (!pm && (declared === "npm" || declared === "pnpm" || declared === "yarn")) pm = declared;
-    if ((await read("bun.lockb")) !== null || (await read("bun.lock")) !== null) need("config", "Bun projects are not supported; only npm, pnpm, and Yarn");
+    if ((await has("bun.lockb")) || (await has("bun.lock"))) need("config", "Bun projects are not supported; only npm, pnpm, and Yarn");
     const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) } as Record<string, string>;
     const scripts = (pkg.scripts ?? {}) as Record<string, string>;
     const postgresClient = PG_CLIENTS.find((d) => deps[d]) ?? (deps["@prisma/client"] ? "@prisma/client" : deps["drizzle-orm"] ? "drizzle-orm" : null);
@@ -117,7 +118,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
           ? lockfile ? ["npm", "ci", "--prefer-offline", "--no-audit", "--no-fund"] : ["npm", "install", "--no-audit", "--no-fund", "--no-package-lock"]
           : manager === "pnpm"
             ? ["pnpm", "install", "--frozen-lockfile"]
-            : (await read(".yarnrc.yml")) !== null ? ["yarn", "install", "--immutable"] : ["yarn", "install", "--frozen-lockfile"];
+            : (await has(".yarnrc.yml")) ? ["yarn", "install", "--immutable"] : ["yarn", "install", "--frozen-lockfile"];
     }
     if (scripts.build) {
       app.build = runScript(manager, "build");
@@ -233,7 +234,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
     } else {
       need("database", "no SQL seed file: checks run against tables containing only what migrations insert", "database.seed");
     }
-    if ((await read("crashpad.checks.json")) !== null) {
+    if (await has("crashpad.checks.json")) {
       database.checks = "crashpad.checks.json";
       facts.push("database check manifest: crashpad.checks.json");
     } else {
@@ -250,7 +251,8 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
     layer.api = { openapi: spec };
     facts.push(`OpenAPI document: ${spec}`);
     try {
-      const t = (await read(spec))!;
+      const t = await read(spec);
+      if (t === null) throw new Error("unreadable");
       specDoc = spec.endsWith(".json") ? JSON.parse(t) : parseYaml(t);
     } catch {
       specDoc = null;
@@ -293,7 +295,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
       layer.app.readiness = { path: health };
       facts.push(`readiness: GET ${health} (from the OpenAPI document)`);
     } else {
-      need("config", specDoc ? "the OpenAPI document declares no health endpoint; readiness means the port accepts connections" : "no health endpoint is known (there is no OpenAPI document); readiness means the port accepts connections", "app.readiness.path");
+      need("config", specDoc ? "the OpenAPI document declares no health endpoint; readiness means the port accepts connections" : spec ? `${spec} could not be read or parsed, so no health endpoint is known; readiness means the port accepts connections` : "no health endpoint is known (there is no OpenAPI document); readiness means the port accepts connections", "app.readiness.path");
     }
     // The port variable: PORT, or the one *_PORT variable the env example declares (commented defaults count).
     const ports = [...new Set(documentedKeys.filter((k) => k === "PORT" || /_PORT$/.test(k)))];
@@ -312,7 +314,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
   }
 
   // ---- Runtime checks
-  if ((await read("crashpad.http.json")) !== null) {
+  if (await has("crashpad.http.json")) {
     layer.http = { checks: "crashpad.http.json" };
     facts.push("runtime check manifest: crashpad.http.json");
   } else {
