@@ -51,6 +51,7 @@ export class FakeGitHubServer {
   requests: string[] = [];
   /** OAuth web flow: one-time codes → user login. */
   oauthCodes = new Map<string, string>();
+  authorizeAs = "maintainer";
   /** Permissions reported for GET /app/installations/:id. */
   installationPermissions: Record<string, string> = { checks: "write", contents: "write", pull_requests: "write", metadata: "read" };
   installationRepos = new Map<number, string[]>();
@@ -108,6 +109,12 @@ export class FakeGitHubServer {
       if (body.client_id !== this.clientId) return [200, { error: "incorrect_client_credentials" }];
       const device_code = randomBytes(8).toString("hex");
       return [200, { device_code, user_code: "ABCD-1234", verification_uri: `${this.url}/login/device`, expires_in: 900, interval: 0.05 }];
+    }
+    // OAuth web flow: the user "approves" as `authorizeAs` and is sent back with a one-time code.
+    if (req.method === "GET" && p === "/login/oauth/authorize") {
+      const code = randomBytes(6).toString("hex");
+      this.oauthCodes.set(code, this.authorizeAs);
+      return [302, { location: `${url.searchParams.get("redirect_uri")}?code=${code}&state=${url.searchParams.get("state")}` }];
     }
     if (req.method === "GET" && (m = p.match(/^\/app\/installations\/(\d+)$/))) {
       if (!this.verifyJwt(auth)) return [401, { message: "Bad credentials" }];
@@ -273,6 +280,11 @@ export class FakeGitHubServer {
         if (Buffer.isBuffer(out)) {
           res.writeHead(status, { "content-type": "application/x-gzip" });
           res.end(out);
+          return;
+        }
+        if (status === 302) {
+          res.writeHead(302, { location: (out as { location: string }).location });
+          res.end();
           return;
         }
         res.writeHead(status, { "content-type": "application/json" });

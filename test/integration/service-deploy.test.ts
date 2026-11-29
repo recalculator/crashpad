@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { main } from "../../src/cli.ts";
 import { appManifest } from "../../src/commands/companion.ts";
-import { checkServiceConfig, convertManifestCode, REQUIRED_EVENTS, REQUIRED_PERMISSIONS } from "../../src/service/config.ts";
+import { checkServiceConfig, CLOUD_PERMISSIONS, convertManifestCode, REQUIRED_EVENTS, REQUIRED_PERMISSIONS } from "../../src/service/config.ts";
 import { buildCommit, CrashpadService } from "../../src/service/server.ts";
 import { VERSION } from "../../src/version.ts";
 import { tempDir } from "../helpers/project.ts";
@@ -105,7 +105,7 @@ describe("App manifest and registration", () => {
       default_permissions: { checks: "write", contents: "write", pull_requests: "write", metadata: "read", workflows: "write" },
       default_events: ["pull_request", "check_run"],
     });
-    expect(m.default_permissions).toEqual(REQUIRED_PERMISSIONS);
+    expect(m.default_permissions).toEqual({ ...REQUIRED_PERMISSIONS, ...CLOUD_PERMISSIONS });
     expect(m.default_events).toEqual(REQUIRED_EVENTS);
     expect(() => appManifest("http://crashpad.example.com")).toThrow(/https/);
   });
