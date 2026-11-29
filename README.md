@@ -1,8 +1,31 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/crashpad-logo-dark.svg">
+    <img src="docs/brand/crashpad-logo.svg" alt="Crashpad" width="96">
+  </picture>
+</p>
+
 # Crashpad
 
-Crashpad checks whether a backend change breaks behavior that already worked. It runs the baseline commit and the changed commit side by side, against real throwaway PostgreSQL databases and real application processes, and reports concrete evidence for every difference.
+**Catch regressions. Verify repairs.** *(Beta)*
 
-When something breaks, Crashpad can repair it. Repairs come from its deterministic rename fixer or, on request, from your own installed Claude Code. Crashpad verifies each proposed repair independently before anything is published, and opens a draft fix PR only after that verification passes.
+Crashpad checks pull requests for regressions. When you request a repair, your Claude cloud task proposes a fix, and Crashpad independently verifies it before opening a draft pull request.
+
+It runs the baseline commit and the changed commit side by side, against real throwaway PostgreSQL databases and real application processes, and reports concrete evidence for every difference. It reports what it checked and what it couldn't; it can't promise to catch every bug.
+
+## Get started
+
+**[Open the Crashpad setup page](https://crashpad-ijgj.onrender.com/setup)**
+
+1. Sign in with GitHub and install the [Crashpad GitHub App](https://github.com/apps/crashpad-checks) on the repositories you choose.
+2. Connect a Claude Code cloud task from your own Claude subscription. The page gives you everything to copy; no API key needed.
+3. Merge the setup pull request Crashpad opens in each repository. It adds one workflow file.
+
+Checks then run on your repository's own GitHub Actions, so your computer doesn't need to be on. Repairs run only when you click **Repair with Claude** (automatic repair is off by default) and use your Claude subscription usage.
+
+Supported in this beta: Node.js and TypeScript projects on GitHub Actions Ubuntu runners, Node 22 and PostgreSQL 16. Details: [docs/cloud.md](docs/cloud.md).
+
+Prefer to run it locally? Crashpad also works as a command-line tool, with repairs from its deterministic rename fixer or your installed Claude Code:
 
 ```
 $ crashpad check --base main
@@ -19,6 +42,7 @@ Crashpad repair: VERIFIED (exit 0)
 
 ## Contents
 
+- [Get started](#get-started)
 - [The five check areas](#the-five-check-areas)
 - [Install](#install)
 - [Running checks](#running-checks)
@@ -63,14 +87,14 @@ Requirements:
 
 Crashpad is **not published to npm**. Install it from the package archive.
 
-**From a GitHub release.** No release is published yet. The private beta's draft is `v0.4.0-beta.1`, and its release page names the exact commit the archive was built from. The older v0.3.0 draft predates the cloud path. Download `crashpad-0.4.0-beta.1.tgz` from the release page, then:
+**From a GitHub release.** Download `crashpad-0.4.0-beta.1.tgz` from the [v0.4.0-beta.1 release](https://github.com/recalculator/crashpad/releases/tag/v0.4.0-beta.1). Its release page names the exact commit the archive was built from. Then:
 
 ```sh
 npm install -g ./crashpad-0.4.0-beta.1.tgz
 crashpad --version                    # 0.4.0-beta.1
 ```
 
-The cloud path (GitHub Actions checks and Claude cloud task repairs) needs no local install at all. See [docs/cloud.md](docs/cloud.md).
+The cloud path (GitHub Actions checks and Claude cloud task repairs) needs no local install at all: start at the [setup page](https://crashpad-ijgj.onrender.com/setup).
 
 **From source:**
 
@@ -307,7 +331,7 @@ There are two ways to run the GitHub App: on GitHub Actions with your Claude clo
 
 ### Cloud: GitHub Actions checks and Claude cloud task repairs
 
-Open the service's setup page (`https://<service>/setup`). The page walks through these steps:
+Open the [setup page](https://crashpad-ijgj.onrender.com/setup) (or `https://<your-service>/setup` if you run your own). The page walks through these steps:
 
 1. Sign in with GitHub and install the App.
 2. See what Crashpad detects in each repository.
@@ -388,7 +412,7 @@ The composite action ([`action.yml`](action.yml)) runs `crashpad check` in a wor
 - **Schema compatibility** (Drizzle without migrations) compares schema definitions using synthetic rows. It is not migration testing; see its section above. Only Drizzle is supported this way, not `prisma db push`.
 - **No performance, locking, or downtime analysis, and no security audit.**
 - **The companion must be running** for companion-driven checks; the cloud path doesn't need it.
-- **The service is a single process with file-based state.** It is not a hosted multi-tenant system.
+- **The service is a single process with file-based state.** The hosted beta at crashpad-ijgj.onrender.com is sized for a small group of testers, not a large multi-tenant system.
 - **Not tested:** PostgreSQL other than 16, Windows, and very large repositories.
 
 ## What has been tested, and how
