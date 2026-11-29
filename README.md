@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/crashpad-logo-dark.svg">
-    <img src="docs/brand/crashpad-logo.svg" alt="Crashpad" width="96">
-  </picture>
+  <img src="docs/brand/crashpad-logo.svg" alt="Crashpad" width="96">
 </p>
 
 # Crashpad

@@ -214,7 +214,7 @@ describe("cloud onboarding wizard (fake GitHub and Anthropic endpoints; real ser
     const svg = await fetch(`${svcUrl}/favicon.svg`);
     expect(svg.headers.get("content-type")).toBe("image/svg+xml");
     expect(svg.headers.get("set-cookie")).toBeNull();
-    expect(await svg.text()).toContain("<polygon");
+    expect(await svg.text()).toContain('<use href="#l"');
     const ico = await fetch(`${svcUrl}/favicon.ico`);
     expect(ico.headers.get("content-type")).toBe("image/png");
     expect(Buffer.from(await ico.arrayBuffer()).subarray(1, 4).toString()).toBe("PNG");
