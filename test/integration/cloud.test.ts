@@ -394,6 +394,15 @@ describe("Claude connection test and cloud repair handoff (scripted session)", (
     expect(gh.deletedRefs).toContain(`refs/heads/${input.branch}`);
     expect(st.repos[0].checks.claude).toBe("handoff-verified");
     expect(st.repos[0].ready).toBe(true);
+    // The handoff was tested on acme/notes only; another repository of the installation is not verified by it.
+    gh.installationRepos.set(7, [REPO, "acme/other"]);
+    gh.bareRepos.set("acme/other", bare);
+    await svc.reconcileInstallation(7, { force: true });
+    const other = (await browser.state()).repos.find((r: any) => r.repo === "acme/other");
+    expect(other.checks.claude).toBe("connected-untested");
+    expect(other.ready).toBe(false);
+    gh.installationRepos.set(7, [REPO]);
+    await svc.reconcileInstallation(7, { force: true });
   });
 
   it("launches the task only on a writer's request, with the exact commit, baseline and report", async () => {
