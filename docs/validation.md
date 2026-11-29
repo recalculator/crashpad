@@ -501,6 +501,21 @@ This ran against the deployed service, GitHub Actions in a dedicated private rep
 
 Evidence (redacted, secret-scanned) is in the owner's `~/Documents/Crashpad acceptance/2026-11-29 cloud run/`.
 
+### Fresh-session onboarding and missed webhooks (2026-11-29, live)
+
+This ran on the deployed service (`73fdd0d`, then `cf3a8a8`) in the owner's Chrome, driven through the Claude in Chrome extension. The fresh Crashpad session came from signing out of `/setup`, not from a separate private window.
+
+- **Sign-in.** GitHub redirect sign-in worked, and the saved progress came back.
+- **Ready rests on recorded evidence:** the first cloud report (Actions run 46237729899), and a handoff verified on that same repository.
+- **Claude light on other repositories.** Willo's Claude light claimed a verified handoff from the other repository's test. Fixed in [#10](https://github.com/recalculator/crashpad/pull/10).
+- **Coverage.** Willo lists the areas it can't check and why. Both repositories say that settings saved on a computer aren't available to cloud runs.
+- **Unsaved values.** An unsaved value and an open section survived the page's state reload on focus. This was checked by firing the page's own focus event; a physical tab switch through the extension didn't change the tab's visibility.
+- **Missed webhook.** With the App's webhook paused by the owner, removing and re-adding the acceptance repository showed up on the page within about 2 minutes each way, without re-saving anything. The repository stayed Ready when it came back.
+- **No companion** was online at any point.
+- **Deploys.** Pairing, policies, job history and the stored Claude connection survived both deploys.
+
+The real Claude repair wasn't repeated: the changes since the end-to-end run (#8, #9, #10) don't touch the repair or verification path.
+
 ### Still not run live
 
 - Fork PRs.
