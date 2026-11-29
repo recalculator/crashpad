@@ -210,6 +210,23 @@ describe("cloud onboarding wizard (fake GitHub and Anthropic endpoints; real ser
     expect(st.taskInstruction).toContain("claude/crashpad-(repair|handoff)-");
   });
 
+  it("serves the logo icons without creating sessions, and shows the beta copy and logo", async () => {
+    const svg = await fetch(`${svcUrl}/favicon.svg`);
+    expect(svg.headers.get("content-type")).toBe("image/svg+xml");
+    expect(svg.headers.get("set-cookie")).toBeNull();
+    expect(await svg.text()).toContain("<polygon");
+    const ico = await fetch(`${svcUrl}/favicon.ico`);
+    expect(ico.headers.get("content-type")).toBe("image/png");
+    expect(Buffer.from(await ico.arrayBuffer()).subarray(1, 4).toString()).toBe("PNG");
+    expect((await fetch(`${svcUrl}/setup/apple-touch-icon.png`)).status).toBe(200);
+    const page = await (await fetch(`${svcUrl}/setup`)).text();
+    expect(page).toContain("Catch regressions. Verify repairs.");
+    expect(page).toContain('class="beta">Beta<');
+    expect(page).toContain('<svg class="mark"');
+    expect(page).toContain("Node.js and TypeScript");
+    expect(page).not.toMatch(/style="/); // the CSP forbids inline style attributes
+  });
+
   it("signs in with GitHub through the redirect flow, checking the OAuth state", async () => {
     const start = await browser.req("GET", "/auth/github/start");
     expect(start.status).toBe(302);
@@ -401,6 +418,16 @@ describe("Claude connection test and cloud repair handoff (scripted session)", (
     const other = (await browser.state()).repos.find((r: any) => r.repo === "acme/other");
     expect(other.checks.claude).toBe("connected-untested");
     expect(other.ready).toBe(false);
+    // Testing the second repository verifies it too, and the first stays verified.
+    const second = await browser.req("POST", "/api/onboarding/connection/test", { repo: "acme/other" });
+    expect(second.status).toBe(200);
+    const input2 = JSON.parse(fires.at(-1)!.text);
+    expect(input2.repository).toBe("acme/other");
+    await sessionPush(input2.branch, input2.commit, () => {}, `Crashpad handoff test ${input2.nonce}`, true);
+    const both = await browser.state();
+    expect(both.repos.find((r: any) => r.repo === "acme/other").checks.claude).toBe("handoff-verified");
+    expect(both.repos.find((r: any) => r.repo === REPO).checks.claude).toBe("handoff-verified");
+    expect(Object.keys(both.connection.verified).sort()).toEqual(["acme/notes", "acme/other"]);
     gh.installationRepos.set(7, [REPO]);
     await svc.reconcileInstallation(7, { force: true });
   });
@@ -527,7 +554,11 @@ describe("Claude connection test and cloud repair handoff (scripted session)", (
     r = await browser.req("POST", "/api/onboarding/connection/test", { repo: REPO });
     expect(r.json.test.message).toMatch(/The task is paused.*Resume it/s);
     fireResponse = { status: 200, body: null };
-    expect((await browser.state()).repos[0].ready).toBe(false); // the last test did not verify a handoff
+    // A launch Anthropic refused started no session: it doesn't undo the verified handoff,
+    // and the refusal is shown as the connection's last error.
+    const after = await browser.state();
+    expect(after.repos[0].checks.claude).toBe("handoff-verified");
+    expect(after.connection.lastError.failure).toBe("paused-or-invalid");
   });
 
   it("disconnects: the token is deleted and repairs explain that no task is connected", async () => {

@@ -145,13 +145,17 @@ Open `https://<service>/setup`. The page keeps all progress on the server, so yo
 
 **Adding repositories later.** Add them to the App's installation on GitHub. The setup page and the service read the installation's current repository access from GitHub, so a repository shows up even if GitHub's notification to the service was missed. Removed repositories stop being served.
 
-Screenshots from a local preview, using the real service with a faked GitHub: [sign-in](images/cloud-setup/01-sign-in.png), [detection](images/cloud-setup/02-repositories-detected.png), [task connection](images/cloud-setup/03-connect-claude-task.png), [missing permission](images/cloud-setup/04-permission-needed.png), [launched but not verified](images/cloud-setup/05-task-launched-not-verified.png), [ready](images/cloud-setup/06-ready.png), [dark](images/cloud-setup/07-ready-dark.png), [mobile](images/cloud-setup/08-ready-mobile.png).
+Screenshots from a local preview (the real service with a faked GitHub): [entry page](images/cloud-setup/01-entry-signed-out.png), [repositories and coverage](images/cloud-setup/02-repositories-and-coverage.png), [connecting the task](images/cloud-setup/03-connect-claude-task.png), [blocked by a missing permission](images/cloud-setup/04-blocked-missing-permission.png), [test running, not yet verified](images/cloud-setup/05-test-running.png), [Ready and Ready with partial coverage](images/cloud-setup/06-ready-and-partial.png), [dark](images/cloud-setup/07-ready-dark.png), [mobile](images/cloud-setup/08-mobile.png).
+
+**The page explains every step.** Each step says what you're doing and why, names the exact button, and says what success looks like and what to do if it fails. You select repositories you already have; there's no special repository to create. Progress is saved on the server. A trigger URL you've typed survives a reload; the token doesn't, because it's never stored in the browser.
 
 **Readiness** is shown per repository, as three separate states:
 
 - the App is installed;
 - cloud execution is verified, meaning a workflow run reported;
-- the Claude handoff is verified, meaning a test branch arrived.
+- the Claude handoff is verified **for that repository**, meaning a test branch from your task arrived there. One connected task isn't assumed to work for repositories it hasn't been tested on.
+
+A repository shows **Ready, partial coverage** when some areas can't be checked (no OpenAPI document, no scenarios). It shows **Blocked** when it isn't supported, when the App lacks the Workflows permission, or when the task's token was rejected.
 
 **Ready** appears only when all three are verified and the workflow is on the default branch. A launched session alone is never shown as a verified handoff.
 

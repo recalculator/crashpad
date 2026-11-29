@@ -12,9 +12,10 @@ import type { SecretBox } from "../cloud/secrets.ts";
 import { WORKFLOW_PATH } from "../cloud/workflow.ts";
 import { asUser } from "./github-app.ts";
 import { CloudHttpError } from "./cloud.ts";
-import type { Connection, Session, User } from "./store.ts";
+import { verifiedHandoff, type Connection, type Session, type User } from "./store.ts";
 import { HttpError, readBody, type CrashpadService, type RouteResult } from "./server.ts";
 import { WIZARD_CSS, WIZARD_HTML, WIZARD_JS } from "./wizard-page.ts";
+import { APPLE_TOUCH_PNG, FAVICON_SVG, ICON_64_PNG } from "./brand.ts";
 
 /**
  * The browser setup wizard: sign in with GitHub, install the App, see what Crashpad
@@ -189,7 +190,14 @@ export class Onboarding {
   private publicConnection(c: Connection | null) {
     if (!c) return null;
     // Never the token, and not even part of it.
-    return { id: c.id, triggerId: c.triggerId, createdAt: c.createdAt, updatedAt: c.updatedAt, test: c.test ?? null, lastError: c.lastError ?? null };
+    const verified: Record<string, { at: string }> = {};
+    for (const r of [...Object.keys(c.verified ?? {}), ...(c.test ? [c.test.repo] : [])]) {
+      const v = verifiedHandoff(c, r);
+      if (v) verified[r.toLowerCase()] = { at: v.at };
+    }
+    // "running" only while Crashpad is still waiting for the test branch (it stops after 30 minutes or a wrong push).
+    const running = !!c.test && c.test.launched && !c.test.handoffVerifiedAt && Date.now() - Date.parse(c.test.at) < 30 * 60_000 && !/not as instructed|No test branch arrived/.test(c.test.message);
+    return { id: c.id, triggerId: c.triggerId, createdAt: c.createdAt, updatedAt: c.updatedAt, test: c.test ? { ...c.test, running } : null, lastError: c.lastError ?? null, verified };
   }
 
   private async installationPermissions(installationId: number): Promise<Record<string, string>> {
@@ -226,7 +234,8 @@ export class Onboarding {
     let setupPr: { number: number; url: string; state: string } | null = null;
     let workflowsPermission: string | null = null;
     try {
-      workflowsPermission = (await this.installationPermissions(r.installationId)).workflows ?? null;
+      // "none" when GitHub says the App lacks it; null only when the permissions couldn't be read.
+      workflowsPermission = (await this.installationPermissions(r.installationId)).workflows ?? "none";
     } catch (e) {
       errors.push(`could not read the installation's permissions: ${(e as Error).message}`);
     }
@@ -246,7 +255,8 @@ export class Onboarding {
     // A handoff test proves the task can push to the repository it tested, and no other:
     // the task may not include every repository.
     const tested = claudeFor?.test?.repo === r.repo ? claudeFor.test : undefined;
-    const claude = !claudeFor ? "not-connected" : tested?.handoffVerifiedAt ? "handoff-verified" : tested?.launched ? "launched" : "connected-untested";
+    const running = !!tested && tested.launched && !tested.handoffVerifiedAt && Date.now() - Date.parse(tested.at) < 30 * 60_000 && !/not as instructed|No test branch arrived/.test(tested.message);
+    const claude = !claudeFor ? "not-connected" : verifiedHandoff(claudeFor, r.repo) ? "handoff-verified" : running ? "launched" : "connected-untested";
     const checks = {
       installed: true,
       inspected: inspection ? (inspection.supported ? "supported" : "unsupported") : "not-inspected",
@@ -372,13 +382,17 @@ export class Onboarding {
 
   async route(req: http.IncomingMessage, url: URL): Promise<RouteResult> {
     const p = url.pathname;
+    // Static assets: no session is created for them.
+    if (req.method === "GET" && p === "/favicon.svg") return { status: 200, raw: FAVICON_SVG, headers: { "content-type": "image/svg+xml" } };
+    if (req.method === "GET" && p === "/favicon.ico") return { status: 200, raw: ICON_64_PNG, headers: { "content-type": "image/png" } };
+    if (req.method === "GET" && p === "/setup/apple-touch-icon.png") return { status: 200, raw: APPLE_TOUCH_PNG, headers: { "content-type": "image/png" } };
+    if (req.method === "GET" && p === "/setup/app.js") return { status: 200, raw: WIZARD_JS, headers: { "content-type": "text/javascript; charset=utf-8" } };
+    if (req.method === "GET" && p === "/setup/app.css") return { status: 200, raw: WIZARD_CSS, headers: { "content-type": "text/css; charset=utf-8" } };
     const { id: sid, s, created } = this.session(req);
     const setCookie: Record<string, string> = created ? { "set-cookie": this.cookieHeader(sid) } : {};
     const redirect = (to: string): RouteResult => ({ status: 302, raw: "", headers: { location: to, ...setCookie } });
 
     if (req.method === "GET" && (p === "/" || p === "/setup")) return p === "/" ? redirect("/setup") : { status: 200, html: WIZARD_HTML, headers: setCookie };
-    if (req.method === "GET" && p === "/setup/app.js") return { status: 200, raw: WIZARD_JS, headers: { "content-type": "text/javascript; charset=utf-8" } };
-    if (req.method === "GET" && p === "/setup/app.css") return { status: 200, raw: WIZARD_CSS, headers: { "content-type": "text/css; charset=utf-8" } };
 
     if (req.method === "GET" && p === "/auth/github/start") {
       if (!this.cfg.clientSecret || !this.cfg.clientId || !this.cfg.publicUrl) return redirect("/setup?signin=device");

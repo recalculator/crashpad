@@ -386,7 +386,8 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     const next = ok
       ? { ...t, handoffVerifiedAt: new Date().toISOString(), handoffSha: ref.object.sha, message: `Handoff verified: the task pushed ${t.branch} (${ref.object.sha.slice(0, 12)}) to ${t.repo}, and Crashpad read it from GitHub. The test branch was deleted.` }
       : { ...t, message: `The task pushed ${t.branch}, but not as instructed (expected one commit on ${t.commit.slice(0, 12)} naming the test id). Check that the task's instruction is Crashpad's, then test again.` };
-    this.store.putConnection({ ...conn, test: next });
+    const verified = ok ? { ...(conn.verified ?? {}), [t.repo.toLowerCase()]: { at: next.handoffVerifiedAt!, sha: ref.object.sha, branch: t.branch } } : conn.verified;
+    this.store.putConnection({ ...conn, test: next, ...(verified ? { verified } : {}) });
     await this.deleteBranch({ installationId, repo: t.repo }, t.branch);
     return next;
   }
