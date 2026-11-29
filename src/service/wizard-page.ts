@@ -245,6 +245,7 @@ function inspection(r) {
     h("h3", { text: "Found" }), h("ul", { class: "plain" }, i.facts.map((f) => h("li", { text: f }))),
     i.missing.length ? [h("h3", { text: "Not checked" }), h("p", { class: "hint", text: "These areas are reported as missing coverage on every check, never as passed." }), h("ul", { class: "plain" }, i.missing.map((m) => h("li", { text: (AREA_NAMES[m.area] || m.area) + ": " + m.message })))] : null);
   out.append(det);
+  out.append(h("p", { class: "hint", text: "Cloud runs use only what is in the repository plus what Crashpad discovers. Scenarios or settings saved with Crashpad on a computer are not available to them." }));
   return out;
 }
 

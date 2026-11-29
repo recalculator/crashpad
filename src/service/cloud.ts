@@ -162,6 +162,8 @@ export class CloudCoordinator {
     const repo = c.repository;
     const pr = await this.svc.app.asInstallation<any>(installationId, "GET", `/repos/${repo}/pulls/${prNumber}`);
     if (pr.state !== "open") return { kind: "none", message: `#${prNumber} is ${pr.state}` };
+    const untrusted = this.store.jobs().find((j) => j.kind === "check" && j.repo === repo && j.prNumber === prNumber && j.headSha === pr.head.sha && !j.trusted);
+    if (untrusted) return { kind: "none", message: `not run: ${untrusted.policyReason}` };
     let job = this.store.jobs().find((j) => j.kind === "check" && j.repo === repo && j.prNumber === prNumber && j.headSha === pr.head.sha && isActive(j));
     if (!job) job = (await this.svc.enqueueCheck({ installationId, repo, pr, rerun: true })) ?? undefined;
     if (!job) return { kind: "none", message: "no check is pending for this commit" };

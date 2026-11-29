@@ -74,6 +74,7 @@ ${pg}    steps:
           git -C "$RUNNER_TEMP/crashpad" checkout --quiet --detach ${o.crashpadCommit}
           npm ci --prefix "$RUNNER_TEMP/crashpad" --no-audit --no-fund
           npm run --prefix "$RUNNER_TEMP/crashpad" build
+          echo "Crashpad commit: $(git -C "$RUNNER_TEMP/crashpad" rev-parse HEAD)"
       - name: Crashpad
         run: node "$RUNNER_TEMP/crashpad/bin/crashpad.js" cloud run
         env:

@@ -265,7 +265,10 @@ export class CrashpadService {
     if (job.runner === "cloud") {
       job.checkRunId = await this.createCheckRun(job, REPAIR_CHECK_NAME, { status: "queued", output: { title: "Launching your Claude cloud task", summary: "Crashpad is asking your Claude cloud task to propose a repair." } });
       this.store.update(job, {});
-      await this.cloud.launchRepair(job, check);
+      // GitHub gives a webhook delivery 10 s. Answer within about 7 s; a slower launch
+      // keeps going and records its own outcome on the repair check run.
+      const launch = this.cloud.launchRepair(job, check).catch((e) => this.log(`cloud repair ${job.id}: launch failed: ${(e as Error).message}`));
+      await Promise.race([launch, new Promise((r) => setTimeout(r, 7000).unref())]);
       return { job, reason: decision.reason };
     }
     job.checkRunId = await this.createCheckRun(job, REPAIR_CHECK_NAME, { status: "queued", output: this.presenceText(job.installationId) });
