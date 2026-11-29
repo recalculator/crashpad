@@ -9,7 +9,7 @@ The run covers: **install App → connect companion → receive a real PR event 
 - The service is deployed and healthy: `deploy/healthcheck.sh https://<host>` passes, and `crashpad service check --online` reports no errors (see [deploy/README.md](../deploy/README.md)).
 - **Choose the test repository.** Pick one repository you own where Crashpad has something to check, and install the App only there (**selected repositories**). Willo is the one where a check and a live Claude repair already worked locally.
 - **The test PR is a validation PR, not a showcase.** Open it on a branch named for the purpose, for example `crashpad-acceptance`, close it after the run, and delete both branches (yours and the `crashpad/fix-*` branch).
-- On your computer: Crashpad 0.3.0, PostgreSQL reachable, and Claude Code signed in (`claude auth status`).
+- On your computer: Crashpad 0.3.0 or later, PostgreSQL reachable, and Claude Code signed in (`claude auth status`).
 
 Record each **Record** item below; together they make the validation entry.
 

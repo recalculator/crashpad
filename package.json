@@ -1,6 +1,6 @@
 {
   "name": "crashpad",
-  "version": "0.3.0",
+  "version": "0.4.0-beta.1",
   "description": "Checks whether a backend change breaks database, API contract, configuration/startup, permission, or workflow behavior; repairs with independent verification and draft fix PRs.",
   "type": "module",
   "license": "MIT",

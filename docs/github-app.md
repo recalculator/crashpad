@@ -17,7 +17,7 @@ This is a recommendation, not a record: nothing has been deployed.
 - state is a single JSON file written by that process;
 - the `job` wake-up event is in memory.
 
-**Software.** Node.js 22.18 or later, and Crashpad installed from the `npm pack` archive (`npm install -g ./crashpad-0.3.0.tgz`). The host needs no PostgreSQL, Git checkout, or Claude Code. The service never runs repository code.
+**Software.** Node.js 22.18 or later, and Crashpad installed from the `npm pack` archive (`npm install -g ./crashpad-0.4.0-beta.1.tgz`). The host needs no PostgreSQL, Git checkout, or Claude Code. The service never runs repository code.
 
 **Configuration** (environment variables):
 
