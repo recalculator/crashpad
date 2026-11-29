@@ -1,0 +1,498 @@
+import { randomBytes } from "node:crypto";
+import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import type http from "node:http";
+import { discoverNode } from "../discovery/node.ts";
+import { GitHubHttpError } from "../github/client.ts";
+import { FsSource } from "../source.ts";
+import { parseTriggerUrl, RoutineInputError, ROUTINES_PAGE, TASK_INSTRUCTION, validateToken } from "../cloud/routine.ts";
+import type { SecretBox } from "../cloud/secrets.ts";
+import { WORKFLOW_PATH } from "../cloud/workflow.ts";
+import { asUser } from "./github-app.ts";
+import { CloudHttpError } from "./cloud.ts";
+import type { Connection, Session, User } from "./store.ts";
+import { HttpError, readBody, type CrashpadService, type RouteResult } from "./server.ts";
+import { WIZARD_CSS, WIZARD_HTML, WIZARD_JS } from "./wizard-page.ts";
+
+/**
+ * The browser setup wizard: sign in with GitHub, install the App, see what Crashpad
+ * detects in each selected repository, connect a Claude cloud task, set up cloud checks
+ * (a setup pull request), and see a readiness result that is "Ready" only when every
+ * piece has been verified. All progress lives on the server (keyed by the GitHub user),
+ * so leaving for GitHub or Claude and coming back resumes where the user was.
+ *
+ * Credentials: the browser holds only an opaque HttpOnly session cookie. A GitHub user
+ * token and a Claude task token are kept server-side, encrypted, and never sent back.
+ */
+
+const COOKIE = "crashpad_session";
+const INSPECT_MAX_BYTES = 60 * 1024 * 1024;
+
+export interface Inspection {
+  at: string;
+  sha: string;
+  supported: boolean;
+  blockers: string[];
+  facts: string[];
+  missing: Array<{ area: string; message: string }>;
+  areas: Record<string, "detected" | "missing">;
+  postgres: boolean;
+}
+
+function cookies(req: http.IncomingMessage): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of String(req.headers.cookie ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+function run(cmd: string, args: string[], input: Buffer): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: ["pipe", "ignore", "pipe"] });
+    let err = "";
+    p.stderr.on("data", (d) => (err += d));
+    p.on("error", reject);
+    p.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited ${code}: ${err.slice(0, 300)}`))));
+    p.stdin.end(input);
+  });
+}
+
+export class Onboarding {
+  private svc: CrashpadService;
+  private box: SecretBox;
+  private inspections = new Map<string, Inspection>();
+  private cache = new Map<string, { at: number; value: unknown }>();
+
+  constructor(svc: CrashpadService, box: SecretBox) {
+    this.svc = svc;
+    this.box = box;
+  }
+
+  private get store() {
+    return this.svc.store;
+  }
+  private get cfg() {
+    return this.svc.cfg;
+  }
+  private get secureCookies(): boolean {
+    return !!this.cfg.publicUrl?.startsWith("https://");
+  }
+
+  private async cached<T>(key: string, ms: number, f: () => Promise<T>): Promise<T> {
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.at < ms) return hit.value as T;
+    const value = await f();
+    this.cache.set(key, { at: Date.now(), value });
+    return value;
+  }
+
+  // ---------------------------------------------------------------- sessions
+
+  private session(req: http.IncomingMessage): { id: string; s: Session; created: boolean } {
+    const id = cookies(req)[COOKIE];
+    const s = id ? this.store.session(id) : null;
+    if (id && s) return { id, s, created: false };
+    const n = this.store.createSession();
+    return { id: n.id, s: n.session, created: true };
+  }
+
+  private cookieHeader(id: string): string {
+    return `${COOKIE}=${encodeURIComponent(id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${14 * 86400}${this.secureCookies ? "; Secure" : ""}`;
+  }
+
+  private user(s: Session): User | null {
+    return s.userId === null ? null : this.store.user(s.userId);
+  }
+
+  private userToken(u: User): string | null {
+    if (!u.token || (u.tokenExpiresAt && Date.parse(u.tokenExpiresAt) < Date.now() + 60_000)) return null;
+    return this.box.open(u.token, `user:${u.id}`);
+  }
+
+  /** After GitHub sign-in: remember who this is and which installations of the App they can access. */
+  /** Returns the NEW session id: the pre-sign-in session is replaced, so a planted session cannot become signed in. */
+  private async finishSignIn(sid: string, token: string, expiresIn?: number): Promise<string> {
+    let gu: { id: number; login: string };
+    try {
+      gu = await asUser<{ id: number; login: string }>(this.cfg.apiUrl, token, "GET", "/user");
+    } catch (err) {
+      throw new HttpError(401, `GitHub did not accept the sign-in: ${(err as Error).message}`);
+    }
+    const prev = this.store.user(gu.id);
+    const u: User = {
+      id: gu.id,
+      login: gu.login,
+      token: this.box.seal(token, `user:${gu.id}`),
+      tokenExpiresAt: expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null,
+      installations: prev?.installations ?? [],
+      wizard: prev?.wizard ?? {},
+      updatedAt: new Date().toISOString(),
+    };
+    this.store.putUser(u);
+    this.store.deleteSession(sid);
+    const fresh = this.store.createSession();
+    this.store.updateSession(fresh.id, { userId: gu.id });
+    await this.refreshInstallations(u).catch((e) => this.svc.logLine(`installations for ${u.login}: ${(e as Error).message}`));
+    return fresh.id;
+  }
+
+  /** Installations of this App the user can access, from GitHub; unknown ones are loaded (in case a webhook was missed). */
+  private async refreshInstallations(u: User): Promise<void> {
+    const token = this.userToken(u);
+    if (!token) return;
+    const r = await asUser<{ installations: Array<{ id: number; app_id?: number; account?: { login: string }; repository_selection?: string }> }>(this.cfg.apiUrl, token, "GET", "/user/installations?per_page=100");
+    const mine = r.installations.filter((i) => !i.app_id || String(i.app_id) === this.cfg.appId);
+    for (const i of mine) {
+      if (this.store.installation(i.id)) continue;
+      const repos: string[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const b = await this.svc.app.asInstallation<{ repositories: Array<{ full_name: string }> }>(i.id, "GET", `/installation/repositories?per_page=100&page=${page}`);
+        repos.push(...b.repositories.map((x) => x.full_name.toLowerCase()));
+        if (b.repositories.length < 100) break;
+      }
+      this.store.putInstallation({ id: i.id, account: i.account?.login ?? "", repositorySelection: i.repository_selection === "all" ? "all" : "selected", repositories: repos.sort(), suspended: false });
+    }
+    this.store.putUser({ ...u, installations: mine.map((i) => i.id) });
+  }
+
+  // ---------------------------------------------------------------- what the user can see
+
+  private reposFor(u: User): Array<{ repo: string; installationId: number; account: string }> {
+    const out: Array<{ repo: string; installationId: number; account: string }> = [];
+    for (const id of u.installations) {
+      const i = this.store.installation(id);
+      if (!i || i.suspended) continue;
+      for (const r of i.repositories) out.push({ repo: r, installationId: id, account: i.account });
+    }
+    return out;
+  }
+
+  private async requireRepo(u: User, repo: string): Promise<{ repo: string; installationId: number }> {
+    const r = this.reposFor(u).find((x) => x.repo === repo.toLowerCase());
+    if (!r) throw new HttpError(403, `${repo} is not in an installation of the Crashpad App that you can access`);
+    if (!(await this.svc.hasWriteAccess(r.installationId, r.repo, u.login))) throw new HttpError(403, `${u.login} does not have write access to ${repo}`);
+    return r;
+  }
+
+  private myConnection(u: User): Connection | null {
+    return this.store.connections().find((c) => c.ownerId === u.id) ?? null;
+  }
+
+  private publicConnection(c: Connection | null) {
+    if (!c) return null;
+    // Never the token, and not even part of it.
+    return { id: c.id, triggerId: c.triggerId, createdAt: c.createdAt, updatedAt: c.updatedAt, test: c.test ?? null, lastError: c.lastError ?? null };
+  }
+
+  private async installationPermissions(installationId: number): Promise<Record<string, string>> {
+    // Cached only once it includes what the cloud path needs, so a permission accepted on
+    // GitHub shows up as soon as the user returns to the page.
+    const hit = this.cache.get(`perm:${installationId}`)?.value as Record<string, string> | undefined;
+    if (hit?.workflows === "write") return hit;
+    return this.cached(`perm:${installationId}`, 0, async () => (await this.svc.app.asApp<{ permissions: Record<string, string> }>("GET", `/app/installations/${installationId}`)).permissions ?? {});
+  }
+
+  private async workflowOnDefault(installationId: number, repo: string): Promise<boolean> {
+    // Only a positive answer is cached: a merge of the setup PR shows up on the next look.
+    if (this.cache.get(`wf:${repo}`)?.value === true) return true;
+    return this.cached(`wf:${repo}`, 0, async () => {
+      const f = await this.svc.app.asInstallation<{ sha: string }>(installationId, "GET", `/repos/${repo}/contents/${WORKFLOW_PATH}`).catch((e) => (e instanceof GitHubHttpError && e.status === 404 ? null : Promise.reject(e)));
+      return !!f;
+    });
+  }
+
+  private async setupPrState(installationId: number, repo: string, n: number): Promise<{ state: string; merged: boolean }> {
+    return this.cached(`pr:${repo}#${n}`, 20_000, async () => {
+      const pr = await this.svc.app.asInstallation<{ state: string; merged_at: string | null }>(installationId, "GET", `/repos/${repo}/pulls/${n}`);
+      return { state: pr.state, merged: !!pr.merged_at };
+    });
+  }
+
+  /** Each repository's readiness. Installation, cloud execution and the Claude handoff are separate, and each must be verified. */
+  private async repoState(u: User, r: { repo: string; installationId: number; account: string }, conn: Connection | null) {
+    const pol = this.store.policy(r.repo);
+    const cloud = pol?.cloud;
+    const inspection = this.inspections.get(r.repo) ?? null;
+    const errors: string[] = [];
+    let workflow: "missing" | "setup-pr-open" | "on-default-branch" = "missing";
+    let setupPr: { number: number; url: string; state: string } | null = null;
+    let workflowsPermission: string | null = null;
+    try {
+      workflowsPermission = (await this.installationPermissions(r.installationId)).workflows ?? null;
+    } catch (e) {
+      errors.push(`could not read the installation's permissions: ${(e as Error).message}`);
+    }
+    try {
+      if (await this.workflowOnDefault(r.installationId, r.repo)) workflow = "on-default-branch";
+      else if (cloud?.setupPr) {
+        const st = await this.setupPrState(r.installationId, r.repo, cloud.setupPr.number);
+        setupPr = { number: cloud.setupPr.number, url: cloud.setupPr.url, state: st.merged ? "merged" : st.state };
+        if (st.state === "open") workflow = "setup-pr-open";
+      }
+    } catch (e) {
+      errors.push(`could not read the workflow state: ${(e as Error).message}`);
+    }
+    if (!setupPr && cloud?.setupPr) setupPr = { number: cloud.setupPr.number, url: cloud.setupPr.url, state: "unknown" };
+    // Before setup the repository has no connection yet; it will use the signed-in user's.
+    const claudeFor = cloud?.connectionId ? (conn && cloud.connectionId === conn.id ? conn : this.store.connection(cloud.connectionId)) : conn;
+    const claude = !claudeFor ? "not-connected" : claudeFor.test?.handoffVerifiedAt ? "handoff-verified" : claudeFor.test?.launched ? "launched" : "connected-untested";
+    const checks = {
+      installed: true,
+      inspected: inspection ? (inspection.supported ? "supported" : "unsupported") : "not-inspected",
+      cloudEnabled: !!cloud?.enabled,
+      workflow,
+      execution: cloud?.firstReport ? "verified" : "not-verified",
+      claude,
+    };
+    const ready = checks.cloudEnabled && checks.inspected !== "unsupported" && workflow === "on-default-branch" && checks.execution === "verified" && claude === "handoff-verified";
+    let next: string;
+    if (inspection && !inspection.supported) next = `Not supported yet: ${inspection.blockers[0] ?? "see blockers"}.`;
+    else if (!conn) next = "Connect your Claude cloud task (step 5).";
+    else if (!cloud?.enabled || workflow === "missing") next = workflowsPermission !== "write" ? "The Crashpad App needs the \"Workflows: Read and write\" permission before it can open the setup pull request (see below)." : "Set up cloud checks: Crashpad opens a setup pull request for you to review.";
+    else if (workflow === "setup-pr-open" && checks.execution !== "verified") next = `Wait for the setup pull request's Crashpad check to finish, then merge #${setupPr?.number}.`;
+    else if (workflow === "setup-pr-open") next = `Cloud checks run. Review and merge the setup pull request #${setupPr?.number}.`;
+    else if (checks.execution !== "verified") next = "Open or update a pull request: the first Crashpad workflow run verifies cloud execution.";
+    else if (claude !== "handoff-verified") next = claude === "launched" ? "Waiting for the test session to push its branch. This page updates by itself." : "Test the Claude connection to verify the handoff through GitHub.";
+    else next = "Ready. Failing Crashpad checks show a “Repair with Claude” button.";
+    return {
+      repo: r.repo,
+      account: r.account,
+      installationId: r.installationId,
+      selected: (u.wizard.selected ?? []).includes(r.repo),
+      inspection,
+      checks,
+      ready,
+      next,
+      setupPr,
+      workflowsPermission,
+      policy: this.svc.repoPolicy(r.repo),
+      firstReport: cloud?.firstReport ?? null,
+      errors,
+    };
+  }
+
+  async state(s: Session) {
+    const u = this.user(s);
+    const app = { slug: this.cfg.appSlug ?? null, installUrl: this.cfg.appSlug ? `${this.cfg.webUrl.replace(/\/$/, "")}/apps/${this.cfg.appSlug}/installations/new` : null };
+    const base = { csrf: s.csrf, signInMethod: this.cfg.clientSecret ? "redirect" : "device", app, routinesPage: ROUTINES_PAGE, taskInstruction: TASK_INSTRUCTION, serviceReady: { publicUrl: !!this.cfg.publicUrl, commit: !!this.svc.cloud.o.crashpadCommit } };
+    if (!u) return { ...base, signedIn: false, device: s.device ? { userCode: s.device.userCode, verificationUri: s.device.verificationUri } : null };
+    if (this.userToken(u)) await this.cached(`inst:${u.id}`, 15_000, () => this.refreshInstallations(u)).catch(() => {});
+    const fresh = this.store.user(u.id)!;
+    let conn = this.myConnection(fresh);
+    if (conn?.test?.launched && !conn.test.handoffVerifiedAt) {
+      await this.svc.cloud.pollHandoff(conn).catch(() => {});
+      conn = this.store.connection(conn.id);
+    }
+    const repos = await Promise.all(this.reposFor(fresh).map((r) => this.repoState(fresh, r, conn)));
+    return { ...base, signedIn: true, user: { login: fresh.login }, tokenFresh: !!this.userToken(fresh), choice: fresh.wizard.choice ?? null, installations: fresh.installations.length, repos, connection: this.publicConnection(conn) };
+  }
+
+  // ---------------------------------------------------------------- inspection
+
+  /** Download the default branch as an archive and run Crashpad's discovery on its files. Nothing in it is executed. */
+  async inspect(installationId: number, repo: string): Promise<Inspection> {
+    const info = await this.svc.app.asInstallation<{ default_branch: string }>(installationId, "GET", `/repos/${repo}`);
+    const ref = await this.svc.app.asInstallation<{ object: { sha: string } }>(installationId, "GET", `/repos/${repo}/git/ref/heads/${encodeURIComponent(info.default_branch)}`);
+    const sha = ref.object.sha;
+    const hit = this.inspections.get(repo);
+    if (hit?.sha === sha) return hit;
+    const tok = await this.svc.app.installationToken(installationId, { repositories: [repo.split("/")[1]!], permissions: { contents: "read", metadata: "read" } });
+    const res = await fetch(`${this.cfg.apiUrl.replace(/\/$/, "")}/repos/${repo}/tarball/${sha}`, { headers: { authorization: `Bearer ${tok.token}`, accept: "application/vnd.github+json", "user-agent": "crashpad-service" }, redirect: "follow", signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) throw new HttpError(502, `GitHub did not return the repository archive (${res.status})`);
+    const len = Number(res.headers.get("content-length") ?? 0);
+    if (len > INSPECT_MAX_BYTES) throw new HttpError(413, "the repository archive is too large to inspect here");
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > INSPECT_MAX_BYTES) throw new HttpError(413, "the repository archive is too large to inspect here");
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "crashpad-inspect-"));
+    try {
+      // Plain files only; tar refuses absolute paths and ".." by default.
+      await run("tar", ["-xzf", "-", "-C", dir, "--no-same-owner", "--no-same-permissions"], buf);
+      const top = (await fs.readdir(dir))[0];
+      if (!top) throw new HttpError(502, "the repository archive was empty");
+      const root = path.join(dir, top);
+      const hasPkg = await fs.stat(path.join(root, "package.json")).then(() => true, () => false);
+      let result: Inspection;
+      if (!hasPkg) {
+        result = { at: new Date().toISOString(), sha, supported: false, blockers: ["no package.json at the repository root: Crashpad currently supports Node.js/TypeScript projects only"], facts: [], missing: [], areas: {}, postgres: false };
+      } else {
+        const d = await discoverNode(new FsSource(root, "default branch"), ".");
+        const layer = d.layer as Record<string, unknown>;
+        // Permissions and workflows are runtime scenarios (crashpad.http.json): business rules
+        // Crashpad cannot invent, so without that file those areas are reported as not configured.
+        const areas: Record<string, "detected" | "missing"> = {
+          database: layer.database || layer.orm ? "detected" : "missing",
+          api: layer.api ? "detected" : "missing",
+          config: layer.app ? "detected" : "missing",
+          permissions: layer.http ? "detected" : "missing",
+          workflows: layer.http ? "detected" : "missing",
+        };
+        const blockers = d.missing.filter((m) => m.area === "config" && /start|package\.json/i.test(m.message)).map((m) => m.message);
+        result = { at: new Date().toISOString(), sha, supported: true, blockers, facts: d.facts.slice(0, 40), missing: d.missing.slice(0, 40).map((m) => ({ area: m.area, message: m.message })), areas, postgres: !!(layer.database || layer.orm) };
+      }
+      this.inspections.set(repo, result);
+      return result;
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  // ---------------------------------------------------------------- GitHub sign-in
+
+  private async exchangeCode(code: string): Promise<{ token: string; expiresIn?: number }> {
+    const r = await (this.cfg.fetchImpl ?? fetch)(`${this.cfg.webUrl.replace(/\/$/, "")}/login/oauth/access_token`, {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ client_id: this.cfg.clientId, client_secret: this.cfg.clientSecret, code, redirect_uri: `${this.cfg.publicUrl}/auth/github/callback` }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    const j = (await r.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error_description?: string; error?: string };
+    if (!j.access_token) throw new HttpError(401, `GitHub sign-in failed: ${j.error_description ?? j.error ?? r.status}`);
+    return { token: j.access_token, ...(j.expires_in ? { expiresIn: j.expires_in } : {}) };
+  }
+
+  private async devicePost(p: string, body: Record<string, string>): Promise<Record<string, any>> {
+    const r = await (this.cfg.fetchImpl ?? fetch)(`${this.cfg.webUrl.replace(/\/$/, "")}${p}`, { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+    return (await r.json().catch(() => ({}))) as Record<string, any>;
+  }
+
+  // ---------------------------------------------------------------- HTTP
+
+  async route(req: http.IncomingMessage, url: URL): Promise<RouteResult> {
+    const p = url.pathname;
+    const { id: sid, s, created } = this.session(req);
+    const setCookie: Record<string, string> = created ? { "set-cookie": this.cookieHeader(sid) } : {};
+    const redirect = (to: string): RouteResult => ({ status: 302, raw: "", headers: { location: to, ...setCookie } });
+
+    if (req.method === "GET" && (p === "/" || p === "/setup")) return p === "/" ? redirect("/setup") : { status: 200, html: WIZARD_HTML, headers: setCookie };
+    if (req.method === "GET" && p === "/setup/app.js") return { status: 200, raw: WIZARD_JS, headers: { "content-type": "text/javascript; charset=utf-8" } };
+    if (req.method === "GET" && p === "/setup/app.css") return { status: 200, raw: WIZARD_CSS, headers: { "content-type": "text/css; charset=utf-8" } };
+
+    if (req.method === "GET" && p === "/auth/github/start") {
+      if (!this.cfg.clientSecret || !this.cfg.clientId || !this.cfg.publicUrl) return redirect("/setup?signin=device");
+      const state = randomBytes(16).toString("hex");
+      this.store.updateSession(sid, { oauthState: state });
+      const q = new URLSearchParams({ client_id: this.cfg.clientId, redirect_uri: `${this.cfg.publicUrl}/auth/github/callback`, state });
+      return redirect(`${this.cfg.webUrl.replace(/\/$/, "")}/login/oauth/authorize?${q}`);
+    }
+    if (req.method === "GET" && p === "/auth/github/callback") {
+      const code = url.searchParams.get("code");
+      if (!code || !s.oauthState || url.searchParams.get("state") !== s.oauthState) return redirect("/setup?error=signin-state");
+      const t = await this.exchangeCode(code);
+      const next = await this.finishSignIn(sid, t.token, t.expiresIn);
+      return { status: 302, raw: "", headers: { location: "/setup", "set-cookie": this.cookieHeader(next) } };
+    }
+
+    if (!p.startsWith("/api/onboarding/")) return { status: 404, body: { error: "not found" } };
+    const json = (status: number, body: unknown): RouteResult => ({ status, body, headers: setCookie });
+    if (req.method === "GET" && p === "/api/onboarding/state") return json(200, await this.state(s));
+
+    // Everything below changes state: same-origin requests carrying the session's CSRF token only.
+    if (req.headers["x-crashpad-csrf"] !== s.csrf) return json(403, { error: "missing or wrong CSRF token; reload the page" });
+    const origin = req.headers.origin;
+    if (origin && this.cfg.publicUrl && origin !== this.cfg.publicUrl) return json(403, { error: "cross-origin request refused" });
+    const body = (JSON.parse((await readBody(req, 64 * 1024)).toString("utf8") || "{}") ?? {}) as Record<string, unknown>;
+
+    if (req.method === "POST" && p === "/api/onboarding/device/start") {
+      if (!this.cfg.clientId) return json(503, { error: "the service has no GitHub App client ID configured" });
+      const c = await this.devicePost("/login/device/code", { client_id: this.cfg.clientId });
+      if (!c.device_code) return json(502, { error: `GitHub did not start the sign-in: ${c.error_description ?? c.error ?? "unknown"} (is "Enable Device Flow" on for the App?)` });
+      this.store.updateSession(sid, { device: { deviceCode: this.box.seal(c.device_code, `device:${sid.slice(0, 16)}`), userCode: c.user_code, verificationUri: c.verification_uri, interval: Number(c.interval ?? 5), expiresAt: Date.now() + Number(c.expires_in ?? 900) * 1000 } });
+      return json(200, { userCode: c.user_code, verificationUri: c.verification_uri, interval: Number(c.interval ?? 5) });
+    }
+    if (req.method === "POST" && p === "/api/onboarding/device/poll") {
+      const d = s.device;
+      if (!d || d.expiresAt < Date.now()) return json(410, { error: "the sign-in code expired; start again" });
+      const code = this.box.open(d.deviceCode, `device:${sid.slice(0, 16)}`);
+      if (!code) return json(410, { error: "start the sign-in again" });
+      const t = await this.devicePost("/login/oauth/access_token", { client_id: this.cfg.clientId!, device_code: code, grant_type: "urn:ietf:params:oauth:grant-type:device_code" });
+      if (t.access_token) {
+        const next = await this.finishSignIn(sid, t.access_token, t.expires_in);
+        return { status: 200, body: { status: "signed-in" }, headers: { "set-cookie": this.cookieHeader(next) } };
+      }
+      if (t.error === "authorization_pending" || t.error === "slow_down") return json(200, { status: "pending", interval: d.interval + (t.error === "slow_down" ? 5 : 0) });
+      return json(400, { error: `GitHub sign-in failed: ${t.error_description ?? t.error}` });
+    }
+    if (req.method === "POST" && p === "/api/onboarding/signout") {
+      this.store.deleteSession(sid);
+      return { status: 200, body: { ok: true }, headers: { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${this.secureCookies ? "; Secure" : ""}` } };
+    }
+
+    const u = this.user(s);
+    if (!u) return json(401, { error: "sign in with GitHub first" });
+    try {
+      if (req.method === "POST" && p === "/api/onboarding/select") {
+        const all = new Set(this.reposFor(u).map((r) => r.repo));
+        const selected = (Array.isArray(body.repos) ? body.repos : []).map((x) => String(x).toLowerCase()).filter((x) => all.has(x));
+        this.store.putUser({ ...u, wizard: { ...u.wizard, selected } });
+        return json(200, { selected });
+      }
+      if (req.method === "POST" && p === "/api/onboarding/inspect") {
+        const r = await this.requireRepo(u, String(body.repo ?? ""));
+        return json(200, await this.inspect(r.installationId, r.repo));
+      }
+      if (req.method === "POST" && p === "/api/onboarding/choice") {
+        if (body.choice !== "subscription") return json(400, { error: "the only cloud option is your Claude subscription" });
+        this.store.putUser({ ...u, wizard: { ...u.wizard, choice: "subscription" } });
+        return json(200, { choice: "subscription" });
+      }
+      if (req.method === "POST" && p === "/api/onboarding/connection") {
+        let triggerId: string;
+        let token: string;
+        try {
+          triggerId = parseTriggerUrl(String(body.triggerUrl ?? ""));
+          token = validateToken(String(body.token ?? ""));
+        } catch (err) {
+          if (err instanceof RoutineInputError) return json(400, { error: err.message });
+          throw err;
+        }
+        const prev = this.myConnection(u);
+        const id = prev?.id ?? randomBytes(8).toString("hex");
+        const conn: Connection = { id, ownerId: u.id, ownerLogin: u.login, triggerId, token: this.box.seal(token, `connection:${id}`), createdAt: prev?.createdAt ?? new Date().toISOString(), updatedAt: new Date().toISOString() };
+        this.store.putConnection(conn);
+        // Repositories this user set up for the cloud without a connection now use this one.
+        for (const r of this.reposFor(u)) {
+          const pol = this.store.policy(r.repo);
+          if (pol?.cloud && !pol.cloud.connectionId && pol.cloud.enabledBy === u.login) this.store.setCloud(r.repo, { ...pol.cloud, connectionId: id }, pol.repair);
+        }
+        this.svc.logLine(`connection ${id} ${prev ? "replaced" : "created"} by ${u.login} (task ${triggerId})`);
+        return json(200, { connection: this.publicConnection(conn), replaced: !!prev });
+      }
+      if (req.method === "DELETE" && p === "/api/onboarding/connection") {
+        const c = this.myConnection(u);
+        if (c) this.store.deleteConnection(c.id);
+        return json(200, { disconnected: !!c });
+      }
+      if (req.method === "POST" && p === "/api/onboarding/connection/test") {
+        const c = this.myConnection(u);
+        if (!c) return json(400, { error: "connect a Claude task first" });
+        const r = await this.requireRepo(u, String(body.repo ?? ""));
+        return json(200, { test: await this.svc.cloud.testConnection(c, r.repo) });
+      }
+      if (req.method === "POST" && p === "/api/onboarding/repos/setup") {
+        const r = await this.requireRepo(u, String(body.repo ?? ""));
+        const c = this.myConnection(u);
+        const insp = this.inspections.get(r.repo) ?? (await this.inspect(r.installationId, r.repo));
+        if (!insp.supported) return json(409, { error: `not supported: ${insp.blockers[0]}` });
+        const pr = await this.svc.cloud.openSetupPr(r.repo, u.login, { postgres: insp.postgres, connectionId: c?.id ?? null });
+        this.cache.delete(`wf:${r.repo}`);
+        return json(200, { setupPr: pr });
+      }
+      if (req.method === "POST" && p === "/api/onboarding/repos/settings") {
+        const r = await this.requireRepo(u, String(body.repo ?? ""));
+        const repair = this.svc.updateRepairPolicy(r.repo, { ...(body.autoRepair !== undefined ? { autoRepair: body.autoRepair === true } : {}), ...(body.maxRepairsPerPr !== undefined ? { maxRepairsPerPr: Number(body.maxRepairsPerPr) } : {}) });
+        const pol = this.store.policy(r.repo);
+        if (body.cloudEnabled === false && pol?.cloud) this.store.setCloud(r.repo, { ...pol.cloud, enabled: false }, repair);
+        if (body.useMyConnection === true && pol?.cloud) this.store.setCloud(r.repo, { ...pol.cloud, connectionId: this.myConnection(u)?.id ?? null }, repair);
+        return json(200, { repair, cloud: this.store.policy(r.repo)?.cloud ?? null });
+      }
+    } catch (err) {
+      if (err instanceof CloudHttpError) return json(err.status, { error: err.message });
+      throw err;
+    }
+    return json(404, { error: "not found" });
+  }
+}

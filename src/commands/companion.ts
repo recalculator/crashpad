@@ -7,7 +7,7 @@ import { runCompanion } from "../companion/worker.ts";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import { CrashpadService } from "../service/server.ts";
-import { checkServiceConfig, convertManifestCode, renderConfigCheck, REQUIRED_EVENTS, REQUIRED_PERMISSIONS } from "../service/config.ts";
+import { checkServiceConfig, CLOUD_PERMISSIONS, convertManifestCode, renderConfigCheck, REQUIRED_EVENTS, REQUIRED_PERMISSIONS } from "../service/config.ts";
 
 const log = (m: string) => process.stderr.write(`crashpad: ${m}\n`);
 
@@ -107,7 +107,13 @@ export async function cmdService(v: Values): Promise<number> {
     return 2;
   }
   for (const i of checked.items.filter((x) => x.level === "warn")) log(`warning: ${i.message}`);
-  const svc = new CrashpadService({ ...checked.config!, log });
+  const svc = new CrashpadService({
+    ...checked.config!,
+    log,
+    ...(env.CRASHPAD_PUBLIC_URL ? { publicUrl: env.CRASHPAD_PUBLIC_URL.replace(/\/$/, "") } : {}),
+    ...(env.CRASHPAD_GITHUB_CLIENT_SECRET ? { clientSecret: env.CRASHPAD_GITHUB_CLIENT_SECRET } : {}),
+    ...(env.CRASHPAD_ENCRYPTION_KEY ? { encryptionKey: env.CRASHPAD_ENCRYPTION_KEY } : {}),
+  });
   const port = await svc.listen(Number(v.port ?? env.PORT ?? 8787), v.host ?? env.HOST ?? "127.0.0.1");
   log(`service listening on port ${port}`);
   await new Promise<void>((resolve) => {
@@ -125,12 +131,12 @@ export function appManifest(publicUrl: string, opts: { redirectUrl?: string; nam
   return {
     name: opts.name ?? "Crashpad",
     url: base,
-    description: "Runs Crashpad checks on pull requests on the owner's own computer, and opens draft repair PRs only after independent verification.",
+    description: "Runs Crashpad checks on pull requests (on the repository's GitHub Actions or the owner's computer), and opens draft repair PRs only after independent verification.",
     hook_attributes: { url: `${base}/github/webhook`, active: true },
     ...(opts.redirectUrl ? { redirect_url: opts.redirectUrl } : {}),
     public: false,
     request_oauth_on_install: false,
-    default_permissions: { ...REQUIRED_PERMISSIONS },
+    default_permissions: { ...REQUIRED_PERMISSIONS, ...CLOUD_PERMISSIONS },
     default_events: [...REQUIRED_EVENTS],
   };
 }

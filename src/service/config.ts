@@ -24,6 +24,8 @@ export interface ServiceConfigResult {
 /** Permissions and events the service needs; compared with the registered App when online. */
 export const REQUIRED_PERMISSIONS: Record<string, "read" | "write"> = { checks: "write", contents: "write", pull_requests: "write", metadata: "read" };
 export const REQUIRED_EVENTS = ["pull_request", "check_run"];
+/** Needed only by the cloud path's setup pull request (GitHub requires it to add workflow files). */
+export const CLOUD_PERMISSIONS: Record<string, "read" | "write"> = { workflows: "write" };
 
 const LEVEL = { read: 1, write: 2 } as Record<string, number>;
 
@@ -92,6 +94,18 @@ export async function checkServiceConfig(env: NodeJS.ProcessEnv, opts: { online?
     }
   }
 
+  const publicUrl = env.CRASHPAD_PUBLIC_URL ?? "";
+  if (!publicUrl) warn("CRASHPAD_PUBLIC_URL is not set: the setup page and the cloud path (GitHub Actions checks, Claude cloud task repairs) are unavailable; the companion path works");
+  else if (!/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(publicUrl)) error(`CRASHPAD_PUBLIC_URL must be the service's https origin (for example https://crashpad.example.com), not "${publicUrl}"`);
+  else ok(`public URL ${publicUrl.replace(/\/$/, "")} (setup page at /setup)`);
+  if (env.CRASHPAD_ENCRYPTION_KEY) {
+    const k = env.CRASHPAD_ENCRYPTION_KEY.trim();
+    const n = /^[0-9a-f]{64}$/i.test(k) ? 32 : Buffer.from(k, "base64").length;
+    if (n !== 32) error("CRASHPAD_ENCRYPTION_KEY must be 32 bytes (64 hex characters or base64)");
+    else ok("encryption key set for stored credentials");
+  } else ok("stored credentials are encrypted with a key derived from the App private key (set CRASHPAD_ENCRYPTION_KEY to keep them across a key rotation)");
+  if (env.CRASHPAD_GITHUB_CLIENT_SECRET) ok("GitHub sign-in redirect enabled (callback /auth/github/callback)");
+
   const apiUrl = env.CRASHPAD_GITHUB_API_URL ?? "https://api.github.com";
   const webUrl = env.CRASHPAD_GITHUB_URL ?? "https://github.com";
   if (env.CRASHPAD_GITHUB_API_URL || env.CRASHPAD_GITHUB_URL) warn(`not github.com: API ${apiUrl}, web ${webUrl} (only github.com is intended)`);
@@ -109,6 +123,12 @@ export async function checkServiceConfig(env: NodeJS.ProcessEnv, opts: { online?
           for (const [k, need] of Object.entries(REQUIRED_PERMISSIONS)) {
             const have = body.permissions[k];
             if (!have || (LEVEL[have] ?? 0) < LEVEL[need]!) error(`the App needs ${k}: ${need} (it has ${have ?? "none"})`);
+          }
+        }
+        if (body.permissions) {
+          for (const [k, need] of Object.entries(CLOUD_PERMISSIONS)) {
+            const have = body.permissions[k];
+            if (!have || (LEVEL[have] ?? 0) < LEVEL[need]!) warn(`for the cloud path's setup pull request the App needs ${k}: ${need} (it has ${have ?? "none"}); add it in the App's settings, then accept it on the installation`);
           }
         }
         if (body.events) for (const e of REQUIRED_EVENTS) if (!body.events.includes(e)) error(`the App is not subscribed to the ${e} event`);

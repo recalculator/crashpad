@@ -300,7 +300,29 @@ Such attempts are never counted.
 
 ## GitHub integration
 
-### Primary: one GitHub App plus a companion on your computer
+There are two ways to run the GitHub App: on GitHub Actions with your Claude cloud task, or on your own computer with a companion.
+
+### Cloud: GitHub Actions checks and Claude cloud task repairs (in review, not deployed)
+
+Open the service's setup page (`https://<service>/setup`). The page walks through these steps:
+
+1. Sign in with GitHub and install the App.
+2. See what Crashpad detects in each repository.
+3. Create a Claude Code cloud task in your own Claude account; the page gives you its instruction to copy.
+4. Paste the task's trigger URL and token.
+5. Review a setup pull request that adds one workflow file.
+
+After that:
+
+- **Checks.** Checks run on the repository's own GitHub Actions, with no Claude involved.
+- **Repairs.** **Repair with Claude** starts your task, which uses your subscription usage.
+- **Verification.** Crashpad verifies the proposed change independently before it opens a draft fix PR.
+
+It needs no API key, no desktop app, and no computer left running. Fork PRs aren't run.
+
+What Anthropic documents, how the handoff works, and the setup steps: [docs/cloud.md](docs/cloud.md).
+
+### Companion: one GitHub App plus a companion on your computer
 
 You install the Crashpad GitHub App on your account or organization, choosing all repositories or selected ones, and connect your computer once. No per-repository workflow file and no secrets in each repository.
 
@@ -326,7 +348,7 @@ How runs behave:
 - **Loop prevention.** Crashpad's own fix PRs are checked but never repaired. Repairs are limited to one per commit and a small number per PR.
 - **Offline.** While your companion is offline, checks stay **pending** with a message saying so and when it was last seen. Nothing is reported as checked, and repairs do not happen while your computer is off.
 
-**Live setup has not been done yet.** Registering the App, hosting the service at a public URL, and enabling device flow need your participation.
+**Live since 2026-11-28** on one repository (Willo): checks, offline recovery, a button-requested Claude repair, a draft fix PR with a passing check, and loop prevention ([validation](docs/validation.md#live-github-app-acceptance-2026-11-28)).
 
 - **Deployment package:** [`deploy/`](deploy/README.md). It contains a systemd unit, a backup timer, a Caddyfile, an installer, and a health check.
 - **Registration:** `crashpad service register --url https://<host>` registers the App from its manifest and saves its credentials locally.
@@ -362,7 +384,7 @@ The composite action ([`action.yml`](action.yml)) runs `crashpad check` in a wor
 - **Runtime checks** assume an HTTP server that reads its port from an environment variable (`PORT`, a discovered `*_PORT`, or `app.portEnv`).
 - **Schema compatibility** (Drizzle without migrations) compares schema definitions using synthetic rows. It is not migration testing; see its section above. Only Drizzle is supported this way, not `prisma db push`.
 - **No performance, locking, or downtime analysis, and no security audit.**
-- **The companion must be running** for App-driven checks.
+- **The companion must be running** for companion-driven checks; the cloud path doesn't need it.
 - **The service is a single process with file-based state.** It is not a hosted multi-tenant system.
 - **Not tested:** PostgreSQL other than 16, Windows, and very large repositories.
 
@@ -376,7 +398,8 @@ The composite action ([`action.yml`](action.yml)) runs `crashpad check` in a wor
 | Packaging | `npm pack` archive installed in a clean directory outside the checkout, then a real discovered `check` | — |
 | Deterministic repair | Real checks and verification | — |
 | **Claude Code repair** | **Live on this machine:** Claude Code 2.1.332 with a Pro subscription sign-in repaired a permission regression in 1 attempt (7 turns), verified by Crashpad with all 22 checks and the app tests passing | Rejection of incorrect patches, "success without a fix", guardrail violations, expired sign-in, usage exhaustion, limits, and cancellation use a **mock Claude CLI** |
-| GitHub App service and companion | Real service, companion, Git, PostgreSQL, and app processes | **GitHub's API and device flow are faked**, including the Git Data API on a real bare repository. **Not yet run against github.com** |
+| GitHub App service and companion | Real service, companion, Git, PostgreSQL, and app processes. **Live on github.com on 2026-11-28** (Willo, Render service, Pro Claude Code sign-in) | GitHub's API and device flow are faked in the automated tests, including the Git Data API on a real bare repository |
+| Cloud path (Actions checks, Claude cloud task repairs, setup page) | Real service, runner, Git, PostgreSQL, and app processes. Anthropic's documentation read; GitHub Actions probe runs on a temporary Willo branch | **GitHub, the Actions OIDC issuer, Anthropic's trigger endpoint, and the Claude session are faked.** Not deployed; no Claude task has been fired |
 | Service deployment package | `crashpad service check`, `register` (manifest code exchange), `/healthz`, state persistence, `backup.sh`, and `healthcheck.sh` run in tests against a real service process | GitHub is faked. **The systemd units, `install.sh`, and the Caddyfile have not run on a real host** |
 | Stored scenarios | Real notes-api app: a permission regression is caught with no Crashpad file in the repository; a repair cannot change the stored expectations | The repair agent is the mock CLI |
 | GitHub Actions integration | Live in this repository: check, summary, artifact, comment, and Actions-opened draft PR (earlier versions) | — |
@@ -398,7 +421,8 @@ npm run typecheck && npm test
 | `src/runner.ts`, `src/db/`, `src/fix/` | Database engine and the deterministic rename fixer |
 | `src/discovery/` | Node/PostgreSQL discovery rules and Crashpad's storage |
 | `src/repair/` | Repair loop, guardrails, workspace, Claude Code adapter |
-| `src/service/`, `src/companion/` | GitHub App service and local companion |
+| `src/service/`, `src/companion/` | GitHub App service (including the setup page) and local companion |
+| `src/cloud/` | Cloud path: workflow runner, task trigger, OIDC, workflow generator, encryption |
 | `deploy/` | Service deployment package (installer, systemd units, backup, Caddyfile, health check) |
 | `test/fixtures/` | `notes-api` (runtime fixture, no Crashpad config), `storefront` (database fixture), `drizzle-app` (Drizzle push project), scenarios, mock Claude CLI |
 

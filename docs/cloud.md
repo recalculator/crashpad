@@ -1,0 +1,185 @@
+# Cloud checks and Claude subscription repairs
+
+The cloud path lets Crashpad check pull requests and propose verified repairs while your computer is off. It needs:
+
+- the Crashpad GitHub App, as before;
+- one workflow file in each repository, added by a setup pull request that you review;
+- a Claude Code cloud task in your own Claude account, connected once in the browser setup page.
+
+You don't need a desktop app, a local companion or a model API key.
+
+The [companion](github-app.md) still works and is unchanged. Each repository uses one path: when the cloud path is on for a repository, companions no longer receive its jobs.
+
+## What Anthropic documents, and what Crashpad relies on
+
+These sources were read on 2026-11-28:
+
+- [Automate work with scheduled tasks (routines)](https://code.claude.com/docs/en/routines)
+- [Fire a routine (API reference)](https://platform.claude.com/docs/en/api/claude-code/routines-fire)
+- [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web)
+- [Cloud environments](https://code.claude.com/docs/en/cloud-environments)
+
+**What the documentation supports, and Crashpad uses:**
+
+- **Creating a task.** You create the task yourself at `claude.ai/code/routines`, choosing its prompt, repositories, cloud environment and connectors. API triggers can be added only on the web.
+- **Firing a task.** `POST https://api.anthropic.com/v1/claude_code/routines/trig_…/fire` with:
+  - `Authorization: Bearer <token>`;
+  - `anthropic-version`;
+  - the optional beta header `experimental-cc-routine-2026-04-01`;
+  - an optional `{"text": …}` body of at most 65,536 characters, which Anthropic wraps as untrusted input.
+- **What a fire returns.** A `200` returns `claude_code_session_id` and `claude_code_session_url`, and nothing else. The session has started; it has not finished. Each call starts a new session, and there is no idempotency key.
+- **The token.**
+  - It is generated in the task's API trigger and shown once.
+  - It is scoped to that one task, with **no read access**: it can't read sessions or results.
+  - Regenerating or deleting it takes effect immediately.
+  - There is no public API for managing tokens.
+- **Errors.**
+  - `400`: invalid request, including a paused task.
+  - `401`: bad or replaced token.
+  - `403`, `404`.
+  - `429`: per-task or per-account hourly limits, with `Retry-After`.
+  - `500` and `503`.
+- **Usage.**
+  - Runs draw on your plan's subscription usage, on Pro, Max, Team and Enterprise.
+  - Hourly limits apply, including API fires per account and per task.
+  - When your usage window is exhausted, runs are rejected until it resets. No status code is documented for that case.
+- **GitHub access in a session.**
+  - Sessions push `claude/`-prefixed branches by default.
+  - The GitHub proxy rejects branch deletion and tag pushes.
+  - Sessions use the Claude GitHub App or your GitHub authorization in Claude, not Crashpad's App.
+
+**What Crashpad does not assume.** None of these is documented, so Crashpad doesn't use them:
+
+- OAuth access to Claude subscriptions;
+- an API for creating or listing tasks;
+- an API for managing tokens;
+- prefilled task-creation URLs;
+- any way to read a session's progress or output.
+
+## How it works
+
+```
+pull request ──▶ GitHub Actions (.github/workflows/crashpad.yml in your repository)
+                   crashpad cloud run ──OIDC──▶ Crashpad service: "what should I run?"
+                   runs the check (real app, disposable PostgreSQL) ──▶ report ──▶ "Crashpad" check run
+
+"Repair with Claude" ──▶ Crashpad service ──fire──▶ your Claude cloud task (your subscription)
+                                                     pushes claude/crashpad-repair-<job>
+push ──▶ GitHub Actions: crashpad cloud run verifies the proposal independently ──▶ service
+         verified ──▶ the App re-commits the same tree on the failing commit ──▶ draft fix PR
+```
+
+The steps:
+
+1. **Checks.** The workflow runs on `pull_request` in the repository's own Actions runners. The Crashpad service never runs repository code.
+2. **Identity.** `crashpad cloud run` asks GitHub for an OIDC token whose audience is the service URL.
+   - The service verifies the token against GitHub's published keys: issuer, audience, expiry and signature.
+   - It takes the repository from the token, and the PR head and base from GitHub's API. Nothing is taken from the runner's own claims.
+   - It answers with a plan and a one-time run secret.
+   - The runner then removes the token-request credentials from its environment, **before** any repository code runs.
+3. **Report.** The runner reports with the run secret, which works once. The service publishes the **Crashpad** check run, with the same report, annotations and **Repair with Claude** button as the companion path. Ordinary checks never call Claude.
+4. **Repair request.** A user with write access presses the button (or the repository opted in to automatic repair). The service fires the connected task. The input contains:
+   - the exact failing commit;
+   - the baseline commit;
+   - the branch name to push;
+   - the report;
+   - the project's test commands.
+
+   The task's fixed instruction, pasted once during setup, tells Claude to:
+   - treat that input as data;
+   - push only `claude/crashpad-repair-<job>`;
+   - leave tests, check manifests, CI files and `package.json` scripts alone;
+   - never open or merge PRs.
+5. **Handoff.** The service can't see the session. It learns what happened only from GitHub. The push to `claude/crashpad-repair-<job>` triggers the workflow, and the service checks that:
+   - the branch belongs to a pending repair;
+   - the PR still points at the failing commit (otherwise the proposal is stale and dropped);
+   - the proposal builds directly on that commit;
+   - it doesn't touch `.github/`.
+6. **Verification.** The runner reproduces the original failure, then verifies the proposal's exact tree. It uses the **original expectations** of the failing commit and the same guardrails as a local repair:
+   - no edits to tests, manifests, Crashpad configuration, existing migrations, CI or scripts;
+   - the project's commands must pass.
+
+   The session's commit message is shown, labelled as its own statement. It is never treated as evidence.
+7. **Publishing.**
+   - A verified proposal becomes a commit by the App, with the identical tree and the failing commit as its parent, on `crashpad/fix-<branch>-<sha>`.
+   - The App opens a **draft** PR into the PR's branch, and deletes the `claude/` branch.
+   - The fix PR is checked against the original baseline it was verified against, and is never repaired.
+
+Unchanged from the companion path:
+
+- stale commits are superseded;
+- duplicate events are ignored;
+- one repair per commit;
+- at most two per PR by default;
+- automatic repair is off unless a repository opts in;
+- Crashpad's own PRs are never repaired;
+- fork PRs are never repaired.
+
+The cloud path doesn't run fork PRs at all, because GitHub issues no OIDC token to them. A launch that Anthropic refuses doesn't count against the limits, because no session started.
+
+**Trust boundary.** A same-repository pull request can change any file, including the workflow. So the service refuses results from any pull request that changes `.github/workflows/crashpad.yml`. The only exception is its own setup PR, and only if the file is byte-for-byte what it generated. Proposals that touch `.github/` are rejected before their run is trusted.
+
+## Setting it up (browser only)
+
+Open `https://<service>/setup`. The page keeps all progress on the server, so you can leave for GitHub or Claude and come back to the same place.
+
+1. **Sign in with GitHub.** The page redirects to GitHub, or shows a device code when the service has no OAuth client secret.
+2. **Install the Crashpad App** and choose the repositories it may check.
+3. **Choose repositories.** Crashpad downloads each default branch's files and runs its discovery on them, without executing anything. It shows what it detected, which areas it can't check, and any blockers. For example, only Node.js/TypeScript projects are supported.
+4. **Choose "Use my Claude subscription."**
+5. **Create the task** at claude.ai:
+   - Copy Crashpad's instruction and paste it as the task's prompt.
+   - Add the repositories.
+   - Keep the default environment, which uses limited network access with package managers allowed.
+   - Remove connectors.
+   - Add an API trigger and generate a token.
+   - Paste the trigger URL and token into the page. The service accepts only the documented URL structure, and stores the token encrypted. It is never shown again or kept in the browser.
+6. **Set up cloud checks.** Crashpad opens a setup pull request that adds the workflow. Its own Crashpad check is the first cloud run. Merge it when you're satisfied.
+7. **Test the connection.** This **starts a real session of your task and uses some of your usage.** The task pushes an empty `claude/crashpad-handoff-<id>` commit. Crashpad reads it from GitHub, checks it, and deletes it.
+
+Screenshots from a local preview, using the real service with a faked GitHub: [sign-in](images/cloud-setup/01-sign-in.png), [detection](images/cloud-setup/02-repositories-detected.png), [task connection](images/cloud-setup/03-connect-claude-task.png), [missing permission](images/cloud-setup/04-permission-needed.png), [launched but not verified](images/cloud-setup/05-task-launched-not-verified.png), [ready](images/cloud-setup/06-ready.png), [dark](images/cloud-setup/07-ready-dark.png), [mobile](images/cloud-setup/08-ready-mobile.png).
+
+**Readiness** is shown per repository, as three separate states:
+
+- the App is installed;
+- cloud execution is verified, meaning a workflow run reported;
+- the Claude handoff is verified, meaning a test branch arrived.
+
+**Ready** appears only when all three are verified and the workflow is on the default branch. A launched session alone is never shown as a verified handoff.
+
+**Advanced settings** are collapsed on the page: automatic repair, opt-in per repository; the repair limit per PR; and turning cloud checks off.
+
+**Credentials.** The page can replace or disconnect the task.
+
+- An expired or replaced token shows "regenerated, deleted, or copied incompletely … replace it here".
+- Rate limits show the retry time.
+- A paused task, a deleted task or trigger, an outage, and a missing proposal each get their own message.
+
+## Service deployment changes
+
+The service is the same process. The cloud path needs:
+
+| Setting | Why |
+|---|---|
+| `CRASHPAD_PUBLIC_URL=https://<service>` (required) | OIDC audience, the workflow's service URL, the OAuth callback, and cookie security |
+| `CRASHPAD_GITHUB_CLIENT_SECRET` (optional) | Enables the "Sign in with GitHub" redirect. Without it, the page uses the device flow, which the App already enables |
+| `CRASHPAD_ENCRYPTION_KEY` (optional, 32 bytes, hex or base64) | Encrypts stored tokens. Without it, the key is derived from the App private key, and replacing that key makes stored tokens unreadable; you then reconnect |
+| Deployed commit (`RENDER_GIT_COMMIT` on Render, or `CRASHPAD_BUILD_COMMIT`) | Generated workflows install exactly this Crashpad commit |
+
+Changes on GitHub, in the App settings:
+
+- **Repository permission "Workflows: Read and write"**, so the App can add the workflow file in the setup PR. The page names this permission when it's missing.
+- **Callback URL** `https://<service>/auth/github/callback`, only if you set the client secret.
+- Optionally, **Setup URL** `https://<service>/setup` with "Redirect on update", so that GitHub returns to the page after you install.
+
+After a permission change, the installation owner must accept the new permission on GitHub. No new events are needed: the service uses `pull_request` and `check_run` as before.
+
+## Limits
+
+- **Usage.** Each repair, and each connection test, starts a session that uses your subscription. Usage is limited by your plan and by hourly task limits, so repairs aren't free or unlimited.
+- **Verified runtime.** The workflow uses `ubuntu-latest`, Node 22 and PostgreSQL 16. Only Node.js/TypeScript projects are supported.
+- **Expectations kept in Crashpad's local storage** (`crashpad scenarios`/`settings` on a computer) aren't available to cloud runs. Cloud runs use only what is in the repository plus discovery. Missing areas are reported as not covered, never as passed.
+- **Fork PRs** aren't checked by the cloud path.
+- **No proposal arriving.** If no branch arrives within 90 minutes of a launch, the repair is closed as "no proposal arrived" and links to the session. The session may have hit a usage limit or lacked repository access.
+
+What ran live and what was mocked: [validation.md](validation.md#cloud-path-2026-11-28).

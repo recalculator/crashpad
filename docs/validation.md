@@ -303,7 +303,20 @@ The tests cover:
 - **loop prevention**: Crashpad's own fix PR is checked but gets no repair action and no automatic repair, even with automatic repair on;
 - **onboarding** (`crashpad setup`): lists the installation's repositories, fetches each default branch with a read-only token, and reports all five areas ready for `acme/notes`; results are stored in Crashpad's storage and the repository is unchanged.
 
-**Not run live:** no GitHub App has been registered, and no service has been deployed at a public URL. App authentication, webhook delivery, check-run rendering, device-flow pairing, and fix-branch creation have not been exercised against github.com. See [github-app.md](github-app.md) for the remaining steps.
+**Live since 2026-11-28:** see [Live GitHub App acceptance](#live-github-app-acceptance-2026-11-28) below.
+
+## Live GitHub App acceptance (2026-11-28)
+
+**Setup.** The App `crashpad-checks` (ID 5972320) was registered by the owner. The service was deployed by the owner on Render at `https://crashpad-ijgj.onrender.com` and installed on `recalculator/Willo-Story-Generation`. The companion ran on this machine with a Claude Code Pro sign-in. The tests used temporary branches only. Willo's `main` (`d29c840`) never changed, and every test PR was closed without merging.
+
+Evidence (secret-scanned) is in the owner's `~/Documents/Crashpad acceptance/`.
+
+| | Result |
+|---|---|
+| **Run 1** (Crashpad `dc17a31`) | Live: webhook, then a queued check, then a companion lease, then a **failure** check with the startup regression of an incomplete rename (PR #1). **Repair with Claude** (clicked by the owner): 1 attempt, 11 turns, est. $0.23. The App opened draft PR #2, whose parent is the exact failing commit; an independent check passed with 40 Willo tests. **Bug found:** Crashpad's own check on that fix PR was red ("existing baseline failure", exit 2). The bug was fixed in `bf377c5` and merged as `2ffc716`. |
+| **Run 2** (Crashpad `2ffc716`, deployed by the owner) | Live: pairing, installation, policy and job history survived a Render deploy and a restart (`/healthz` `commit`/`startedAt`). **Offline recovery:** a PR opened while the companion was stopped stayed queued ("companion is offline"), then ran a second after the companion returned. **Verified repair:** 1 attempt, 10 turns, est. $0.23; the fix PR's Crashpad check was **success**. **Loop prevention:** a regression pushed onto the App's fix branch failed its check with no repair job created. Whether the **Repair with Claude** button was absent on that check can't be read through the API; it rests on the code path, which adds the button only for repairable PRs. |
+
+Not exercised live: fork PRs, multiple companions, and the API, permission and workflow areas on Willo (it has no OpenAPI document or scenarios).
 
 ## Database engine and earlier coverage
 
@@ -387,8 +400,88 @@ The action's PR-comment step has not yet run on a pull request. PR #1's comment 
 ## Not validated
 
 - **Real-project use is limited to two trials** (Willo and autofounder; see above). On real projects, the configuration/startup area and Drizzle schema compatibility ran. Migration-based database checks, API contracts, permissions, and workflows have run only on fixtures.
-- **The GitHub App flow has not run against github.com** (see above). This includes App registration from the manifest, `crashpad service check --online`, real webhooks, device-flow pairing, check runs, and fix PRs. The [acceptance test](acceptance.md) is the plan for verifying them.
+- **The companion GitHub App flow ran live on one repository** (see above). Not live: manifest registration by `crashpad service register` (the owner registered the App), fork PRs, and multiple companions.
+- **The cloud path has not run end to end against github.com and Anthropic** (see [Cloud path](#cloud-path-2026-11-28)): the service changes are not deployed, and no Claude task has been created or fired.
 - **The deployment package on a real host:** `install.sh`, the systemd units, the backup timer, and the Caddyfile.
 - A real fork PR with a read-only token: covered only with fakes.
 - The composite `action.yml` from another repository, and its PR-comment step on a live pull request.
 - PostgreSQL other than 16, Windows, very large schemas or repositories, and package managers other than npm in runtime checks. The pnpm and Yarn commands are discovered, but only npm installs were executed in tests.
+
+## Cloud path (2026-11-28)
+
+The [cloud path](cloud.md) consists of GitHub Actions checks, Claude cloud task repairs, and the browser setup page. It is on the branch `feature/cloud-repair-onboarding` and is **not deployed**.
+
+### Automated (`test/integration/cloud.test.ts`, `test/unit/cloud.test.ts`)
+
+**Real** in these tests:
+
+- the service over HTTP: wizard API, sessions, CSRF, encryption at rest, OIDC signature checks;
+- the `crashpad cloud run` runner;
+- Git on a bare repository standing in for GitHub's storage;
+- PostgreSQL 16, the notes-api app processes, discovery, and independent verification.
+
+**Faked** in these tests:
+
+- GitHub's REST API and OAuth, extended for contents, compare, PR files, refs and tarballs;
+- GitHub Actions' OIDC issuer, using a test signing key;
+- Anthropic's task trigger endpoint;
+- the Claude session itself: the test pushes the commits a session would push.
+
+The tests cover:
+
+- **Sign-in and session.**
+  - Redirect sign-in with OAuth state checking.
+  - Installations found through the user's GitHub access.
+  - CSRF refusal.
+  - Resume after a service restart, including the same progress and the token still decrypting.
+- **Inspection and task connection.**
+  - Repository inspection by discovery, with nothing executed.
+  - Trigger URL and token validation: other hosts, claude.ai pages, query strings and API keys are refused.
+  - The token never appears in responses, page state or the state file.
+- **Setup PR.**
+  - The missing "Workflows: Read and write" permission is named precisely.
+  - The setup PR is opened on its own branch, never on `main`.
+  - The generated workflow pins its actions and Crashpad by commit, stores no secrets, and asks only for `contents: read` and `id-token: write`.
+- **First cloud run.** The setup PR's own check is the first cloud report, which verifies execution. After the merge, readiness stays **not ready** until the Claude handoff is verified.
+- **Untrusted runs.**
+  - A PR that changes the workflow gets a failing "Not checked" result.
+  - Fork PRs aren't run.
+  - Forged reports are refused: a guessed run secret, or an OIDC token with the wrong audience, wrong key, expired, or for another repository.
+- **Regression check.** A permission regression is checked with **no Claude call**. Automatic repair stays off.
+- **Connection test.**
+  - The documented headers are sent.
+  - A **launched** session is shown apart from a **verified handoff**: the branch is read from GitHub, checked, and deleted.
+  - A repeat launch within two minutes is refused.
+- **Repair request.**
+  - Refused for a reader; one per commit.
+  - The task input carries the exact commit, baseline, branch and report, within 65,536 characters.
+- **Verified repair.**
+  - The proposal is verified on the runner and re-committed with the **identical tree** on the failing commit as a draft fix PR.
+  - The `claude/` branch is deleted.
+  - The fix PR is checked against the original baseline and passes. It is never repaired, even with automatic repair on.
+- **Unverified proposals.**
+  - An ineffective proposal whose commit message claims the tests pass is **not verified**, and nothing is published. The message is shown only as the session's statement.
+- **Failures and stale work.**
+  - A revoked token (`401`) gives an actionable message and doesn't count against the limit.
+  - A proposal for a PR that moved on is dropped as stale.
+  - `429` with `Retry-After`, and a paused task, get their own messages.
+  - Disconnecting deletes the stored token.
+
+### Live
+
+- **Anthropic's documentation** was read on 2026-11-28. [cloud.md](cloud.md) lists what is documented and what Crashpad does not assume.
+- **GitHub Actions** ran a temporary probe on a Willo branch, `crashpad-cloud-probe-20261128`, which was deleted afterwards. Willo's `main` was not touched.
+  - First run: installing Crashpad as a git dependency (`npx github:…#sha`) **failed** on the Ubuntu runner (`tsc: not found`). The generated workflow was changed to install the pinned commit from its lockfile (`a905c93`).
+  - [Second run](https://github.com/recalculator/Willo-Story-Generation/actions/runs/46230581127) (private repository), using the generated install steps:
+    - Crashpad `a905c93` built from its lockfile in about 7 s.
+    - A **real Actions OIDC token** for the audience `https://crashpad-ijgj.onrender.com` was **verified by Crashpad's `OidcVerifier` against GitHub's published keys**: issuer `token.actions.githubusercontent.com`, repository `recalculator/Willo-Story-Generation`, event `push`. The same token was **rejected** for another audience.
+    - `crashpad check` ran on Willo on the runner and exited 0. Startup was ready in 2.2 s, Willo's `build`, `typecheck` and `test` passed, and the PostgreSQL 16 service container was reachable. API, permission and workflow areas were reported as not configured.
+    - The step printed the token's claims, never the token itself.
+
+### Not run live
+
+- The service changes on Render.
+- A real setup PR, App-created through the new "Workflows" permission.
+- A real `/api/cloud/plan` and `/api/cloud/report` exchange.
+- Creating a Claude task, firing it, and a real session pushing a `claude/` branch.
+- The wizard against github.com OAuth.
