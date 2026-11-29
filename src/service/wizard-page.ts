@@ -271,7 +271,7 @@ function coverage(r) {
   const i = r.inspection;
   if (!i) return null;
   if (!i.supported) return "unsupported";
-  const missing = Object.values(i.areas).some((a) => a !== "detected") || i.missing.length > 0;
+  const missing = Object.values(i.areas).some((a) => a !== "detected") || i.missing.length > 0 || i.complete === false || (i.skipped || []).length > 0;
   return missing ? "partial" : "complete";
 }
 function overall(r) {
@@ -410,11 +410,14 @@ function reposBody() {
 }
 function inspection(r) {
   const i = r.inspection;
+  if (!i && r.inspectError) return h("div", h("p", { class: "note bad", text: "Crashpad couldn't read this repository's files, so nothing about it was checked: " + r.inspectError.message }),
+    h("div", { class: "row" }, h("button", { class: "quiet", onclick: () => act(() => api("POST", "/api/onboarding/inspect", { repo: r.repo })), text: "Try reading it again" })));
   if (!i) return h("p", { class: "hint", text: inspecting.has(r.repo) ? "Reading the repository's files\\u2026" : "Not read yet." });
   const out = h("div");
   if (!i.supported) { out.append(h("p", { class: "note bad", text: "Not supported in the beta: " + i.blockers.join(" ") })); return out; }
-  out.append(h("div", { class: "areas", "aria-label": "Areas Crashpad can check" }, Object.entries(i.areas).map(([a, s]) => h("span", { class: "area" + (s === "detected" ? " on" : ""), text: AREA[a] + (s === "detected" ? "" : ": not covered") }))));
-  if (coverage(r) === "partial") out.append(h("p", { class: "hint", text: "Partial coverage: the areas marked not covered won't be checked." }));
+  out.append(h("div", { class: "areas", "aria-label": "Areas Crashpad can check" }, Object.entries(i.areas).map(([a, s]) => h("span", { class: "area" + (s === "detected" ? " on" : ""), text: AREA[a] + (s === "detected" ? "" : s === "not-inspected" ? ": couldn't be read" : ": not covered") }))));
+  if (coverage(r) === "partial") out.append(h("p", { class: "hint", text: "Partial coverage: the areas marked not covered won't be checked." + ((i.skipped || []).length ? " Areas marked couldn't be read are unknown, not passed." : "") }));
+  if ((i.skipped || []).length) out.append(h("p", { class: "note wait", text: "Some files exist but weren't read, so Crashpad can't say what they contain: " + i.skipped.slice(0, 5).map((x) => x.path + " (" + x.reason + ")").join("; ") + (i.skipped.length > 5 ? "; and " + (i.skipped.length - 5) + " more." : ".") }));
   if (i.blockers.length) out.append(h("p", { class: "note bad", text: i.blockers.join(" ") }));
   out.append(det("found-" + r.repo, "What Crashpad found and what it can't check",
     h("h3", { text: "Found" }), h("ul", { class: "plain" }, i.facts.map((f) => h("li", { text: f }))),

@@ -16,6 +16,9 @@ import path from "node:path";
  * It does not prove the live GitHub integration works.
  */
 
+
+/** Response headers a failNext entry adds (rate-limit headers). */
+const HEADERS = Symbol("headers");
 export interface FakeCheckRun {
   id: number;
   repo: string;
@@ -58,7 +61,11 @@ export class FakeGitHubServer {
   /** What GET /app/installations/:id reports beyond permissions. */
   installationInfo = new Map<number, { account: string; selection: "all" | "selected"; suspended?: boolean; deleted?: boolean }>();
   /** Fail the next requests whose path matches, in order (transient errors, rate limits). */
-  failNext: Array<{ path: RegExp; status: number; message: string }> = [];
+  failNext: Array<{ path: RegExp; status: number; message: string; headers?: Record<string, string> }> = [];
+  /** Report recursive tree listings as truncated (as GitHub does past 100,000 entries or 7 MB), returning only this many entries. */
+  truncateRecursiveTrees: number | null = null;
+  /** Report non-recursive listings of these tree SHAs as truncated. */
+  truncateTrees = new Set<string>();
 
   constructor(publicKeyPem: string) {
     this.publicKey = publicKeyPem;
@@ -96,7 +103,7 @@ export class FakeGitHubServer {
     const fail = this.failNext.findIndex((f) => f.path.test(p));
     if (fail >= 0) {
       const f = this.failNext.splice(fail, 1)[0]!;
-      return [f.status, { message: f.message }];
+      return [f.status, { message: f.message, ...(f.headers ? { [HEADERS]: f.headers } : {}) }];
     }
     let m: RegExpMatchArray | null;
 
@@ -253,6 +260,31 @@ export class FakeGitHubServer {
         return [200, { content: { sha: blob }, commit: { sha: commit } }];
       }
     }
+    if (req.method === "GET" && (m = rest.match(/^\/git\/trees\/([0-9a-f]{40})$/))) {
+      // GitHub's Git Trees API: a commit SHA lists that commit's tree; recursive=1 lists everything.
+      const ish = m[1]!;
+      if (!this.tryGit(repo, ["cat-file", "-t", ish])) return [404, { message: "Not Found" }];
+      const recursive = url.searchParams.get("recursive") === "1";
+      const out = this.git(repo, ["ls-tree", "-z", "-l", ...(recursive ? ["-r", "-t"] : []), ish]);
+      let tree = out.split("\0").filter(Boolean).map((l) => {
+        const mm = l.match(/^(\d+) (\w+) ([0-9a-f]+)\s+(\S+)\t(.*)$/s)!;
+        return { path: mm[5]!, mode: mm[1]!, type: mm[2]!, sha: mm[3]!, ...(mm[2] === "blob" ? { size: Number(mm[4]) } : {}) };
+      });
+      let truncated = false;
+      if (recursive && this.truncateRecursiveTrees !== null) {
+        tree = tree.slice(0, this.truncateRecursiveTrees);
+        truncated = true;
+      }
+      if (!recursive && this.truncateTrees.has(ish)) {
+        tree = tree.slice(0, 1);
+        truncated = true;
+      }
+      return [200, { sha: ish, tree, truncated }];
+    }
+    if (req.method === "GET" && (m = rest.match(/^\/git\/blobs\/([0-9a-f]{40})$/))) {
+      if (!this.tryGit(repo, ["cat-file", "-t", m[1]!])) return [404, { message: "Not Found" }];
+      return [200, execFileSync("git", ["cat-file", "blob", m[1]!], { cwd: this.bareRepos.get(repo)!, maxBuffer: 512 * 1024 * 1024 })];
+    }
     if (req.method === "GET" && (m = rest.match(/^\/tarball\/([0-9a-f]{40})$/))) {
       const [o, r] = repo.split("/");
       return [200, execFileSync("git", ["archive", "--format=tar.gz", `--prefix=${o}-${r}-${m[1]!.slice(0, 7)}/`, m[1]!], { cwd: this.bareRepos.get(repo)! })];
@@ -307,7 +339,8 @@ export class FakeGitHubServer {
           res.end();
           return;
         }
-        res.writeHead(status, { "content-type": "application/json" });
+        const extra = (out as Record<symbol, Record<string, string>> | null)?.[HEADERS] ?? {};
+        res.writeHead(status, { "content-type": "application/json", ...extra });
         res.end(status === 204 ? "" : JSON.stringify(out));
       } catch (err) {
         res.writeHead(500, { "content-type": "application/json" });

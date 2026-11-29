@@ -422,7 +422,7 @@ The [cloud path](cloud.md) consists of GitHub Actions checks, Claude cloud task 
 
 **Faked** in these tests:
 
-- GitHub's REST API and OAuth, extended for contents, compare, PR files, refs and tarballs;
+- GitHub's REST API and OAuth, extended for contents, compare, PR files, refs, Git trees (including truncated listings) and blobs;
 - GitHub Actions' OIDC issuer, using a test signing key;
 - Anthropic's task trigger endpoint;
 - the Claude session itself: the test pushes the commits a session would push.

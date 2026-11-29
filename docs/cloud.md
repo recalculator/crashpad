@@ -125,7 +125,11 @@ Open `https://<service>/setup`. The page keeps all progress on the server, so yo
 
 1. **Sign in with GitHub.** The page redirects to GitHub, or shows a device code when the service has no OAuth client secret.
 2. **Install the Crashpad App** and choose the repositories it may check.
-3. **Choose repositories.** Crashpad downloads each default branch's files and runs its discovery on them, without executing anything. It shows what it detected, which areas it can't check, and any blockers. For example, only Node.js/TypeScript projects are supported.
+3. **Choose repositories.** Crashpad runs its discovery on each default branch, without executing anything. It shows what it detected, which areas it can't check, and any blockers. For example, only Node.js/TypeScript projects are supported.
+   - It doesn't download the repository. It lists the files at the branch's current commit through GitHub's API and reads only the ones discovery needs (package.json, migrations, the OpenAPI document, the environment example, Crashpad's manifests). Every read uses that one commit. Large unrelated files such as media or datasets are never fetched, so they don't block setup.
+   - Limits per repository: 2 MiB for one file, 12 MiB in total, 150 GitHub requests and 60 seconds. Existence checks, for example for a lockfile, don't download the file.
+   - A relevant file that exists but wasn't read (over a limit, a symbolic link, or in a directory GitHub listed incompletely) is shown by name with the reason, and its area is marked **couldn't be read**: unknown, not detected and not covered. That is different from a file that doesn't exist.
+   - If GitHub refuses access or its rate limit is reached, the page says so and offers to try again. Nothing about that repository is shown as checked.
 4. **Choose "Use my Claude subscription."**
 5. **Create the task** at claude.ai. The page lists the same steps with your repository names filled in.
    1. On the setup page, click **Copy instructions**.

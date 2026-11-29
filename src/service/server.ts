@@ -57,6 +57,8 @@ export interface ServiceConfig {
   crashpadCommit?: string | null;
   /** Minimum time between reconciliations of one installation with GitHub (default 60 s). */
   reconcileIntervalMs?: number;
+  /** Limits for reading a repository's files on the setup page (defaults in github-tree-source.ts). */
+  inspectLimits?: Partial<import("./github-tree-source.ts").InspectLimits>;
   /** Tests only. */
   oidc?: OidcVerifier;
   anthropicApi?: string;
