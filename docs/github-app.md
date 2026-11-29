@@ -150,16 +150,10 @@ Optional: turn on automatic repair for a repository with `crashpad policy --repo
 - **Failed checks** on trusted PRs offer **Repair with Claude**. A repair produces a separate **Crashpad repair** check. If the repair is verified, a draft PR into the PR's branch opens.
 - **While your computer is off,** checks stay pending and say so.
 
-## Not yet verified live
+## What has run live
 
-All of the following has been exercised only against the fake GitHub in `test/integration/github-app.test.ts`:
+The App flow with a companion ran live on 2026-11-28 against `recalculator/Willo-Story-Generation`. It covered webhooks, check runs, companion pairing, offline recovery, a button-requested Claude repair, an App-opened draft fix PR with a passing check, loop prevention, and state surviving a Render deploy and restart. See [validation.md](validation.md#live-github-app-acceptance-2026-11-28).
 
-- App JWT and installation-token exchange with github.com;
-- real webhook deliveries and their payload variants;
-- check-run rendering and annotation limits on github.com;
-- device-flow pairing against github.com;
-- the Git Data API calls that create fix branches;
-- manifest registration and the code exchange (`crashpad service register`), and `crashpad service check --online`;
-- the systemd units, `install.sh`, and the Caddyfile on a real host.
+Still exercised only against the fake GitHub: manifest registration (`crashpad service register`), fork PRs, multiple companions, and the systemd/Caddy deployment package on a real host.
 
-The [acceptance test](acceptance.md) verifies them.
+To check PRs without a computer running, see [cloud.md](cloud.md). It covers GitHub Actions checks and repairs by your Claude cloud task.

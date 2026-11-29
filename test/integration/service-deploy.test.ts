@@ -102,7 +102,7 @@ describe("App manifest and registration", () => {
       hook_attributes: { url: "https://crashpad.example.com/github/webhook", active: true },
       redirect_url: "http://localhost:3999/callback",
       public: false,
-      default_permissions: { checks: "write", contents: "write", pull_requests: "write", metadata: "read" },
+      default_permissions: { checks: "write", contents: "write", pull_requests: "write", metadata: "read", workflows: "write" },
       default_events: ["pull_request", "check_run"],
     });
     expect(m.default_permissions).toEqual(REQUIRED_PERMISSIONS);
