@@ -114,7 +114,8 @@ export class Onboarding {
   }
 
   /** After GitHub sign-in: remember who this is and which installations of the App they can access. */
-  private async finishSignIn(sid: string, token: string, expiresIn?: number): Promise<User> {
+  /** Returns the NEW session id: the pre-sign-in session is replaced, so a planted session cannot become signed in. */
+  private async finishSignIn(sid: string, token: string, expiresIn?: number): Promise<string> {
     let gu: { id: number; login: string };
     try {
       gu = await asUser<{ id: number; login: string }>(this.cfg.apiUrl, token, "GET", "/user");
@@ -132,9 +133,11 @@ export class Onboarding {
       updatedAt: new Date().toISOString(),
     };
     this.store.putUser(u);
-    this.store.updateSession(sid, { userId: gu.id, oauthState: undefined, device: undefined });
+    this.store.deleteSession(sid);
+    const fresh = this.store.createSession();
+    this.store.updateSession(fresh.id, { userId: gu.id });
     await this.refreshInstallations(u).catch((e) => this.svc.logLine(`installations for ${u.login}: ${(e as Error).message}`));
-    return this.store.user(gu.id)!;
+    return fresh.id;
   }
 
   /** Installations of this App the user can access, from GitHub; unknown ones are loaded (in case a webhook was missed). */
@@ -379,8 +382,8 @@ export class Onboarding {
       const code = url.searchParams.get("code");
       if (!code || !s.oauthState || url.searchParams.get("state") !== s.oauthState) return redirect("/setup?error=signin-state");
       const t = await this.exchangeCode(code);
-      await this.finishSignIn(sid, t.token, t.expiresIn);
-      return redirect("/setup");
+      const next = await this.finishSignIn(sid, t.token, t.expiresIn);
+      return { status: 302, raw: "", headers: { location: "/setup", "set-cookie": this.cookieHeader(next) } };
     }
 
     if (!p.startsWith("/api/onboarding/")) return { status: 404, body: { error: "not found" } };
@@ -407,8 +410,8 @@ export class Onboarding {
       if (!code) return json(410, { error: "start the sign-in again" });
       const t = await this.devicePost("/login/oauth/access_token", { client_id: this.cfg.clientId!, device_code: code, grant_type: "urn:ietf:params:oauth:grant-type:device_code" });
       if (t.access_token) {
-        await this.finishSignIn(sid, t.access_token, t.expires_in);
-        return json(200, { status: "signed-in" });
+        const next = await this.finishSignIn(sid, t.access_token, t.expires_in);
+        return { status: 200, body: { status: "signed-in" }, headers: { "set-cookie": this.cookieHeader(next) } };
       }
       if (t.error === "authorization_pending" || t.error === "slow_down") return json(200, { status: "pending", interval: d.interval + (t.error === "slow_down" ? 5 : 0) });
       return json(400, { error: `GitHub sign-in failed: ${t.error_description ?? t.error}` });

@@ -219,8 +219,13 @@ describe("cloud onboarding wizard (fake GitHub and Anthropic endpoints; real ser
     gh.oauthCodes.set("code-1", "maintainer");
     expect((await browser.req("GET", `/auth/github/callback?code=code-1&state=wrong`)).headers.get("location")).toBe("/setup?error=signin-state");
     gh.oauthCodes.set("code-2", "maintainer");
+    const before = browser.cookie;
     const cb = await browser.req("GET", `/auth/github/callback?code=code-2&state=${loc.searchParams.get("state")}`);
     expect(cb.headers.get("location")).toBe("/setup");
+    // The session is replaced at sign-in; the old cookie is no longer valid.
+    expect(browser.cookie).not.toBe(before);
+    const stale = await fetch(`${svcUrl}/api/onboarding/state`, { headers: { cookie: before } }).then((r) => r.json() as Promise<{ signedIn: boolean }>);
+    expect(stale.signedIn).toBe(false);
     const st = await browser.state();
     expect(st.signedIn).toBe(true);
     expect(st.user.login).toBe("maintainer");
