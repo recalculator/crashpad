@@ -1,11 +1,11 @@
-<!-- Recorded by examples/rename-column/record.sh with crashpad 0.5.0-beta.1 at commit a70e789; exit code 1. -->
+<!-- Recorded by examples/rename-column/record.sh with crashpad 0.5.0-beta.1 at commit b35fc21; exit code 1. -->
 ## Crashpad check
 
 ❌ **Crashpad: 1 of 3 check(s) broke (partial coverage; see Coverage)** (exit 1)
 
 Project commands (the project's own build/typecheck/test scripts, reported separately; they are not Crashpad checks): none found.
 
-Baseline `main` (6a51209e5cf1) → candidate `change` (94e21ca3d390). Configuration: discovered.
+Baseline `main` (2d291ca94bcb) → candidate `change` (c29308c8361d). Configuration: discovered.
 
 ### Coverage
 
@@ -80,8 +80,8 @@ _Performance, query plans and production data volumes are not evaluated._
 - column public.customers.full_name (text) removed: 3 non-null value(s) lost
 - column public.customers.display_name (text) added
 - column public.orders.currency (text) added
-- locks observed: AccessExclusiveLock on public.customers (db/migrations/002_split_name.sql); AccessExclusiveLock on public.orders (db/migrations/002_split_name.sql)
-- duration: db/migrations/002_split_name.sql 10 ms
+- locks observed: AccessExclusiveLock on public.orders (db/migrations/002_split_name.sql); AccessExclusiveLock on public.customers (db/migrations/002_split_name.sql)
+- duration: db/migrations/002_split_name.sql 14 ms
 
 Statement warnings (from the SQL itself, not observed):
 
@@ -109,4 +109,4 @@ _A destructive change can be intentional; these are facts about what happened, n
 
 </details>
 
-<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 2s</sub>
+<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 1.5s</sub>

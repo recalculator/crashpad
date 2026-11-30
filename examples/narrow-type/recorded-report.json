@@ -4,16 +4,16 @@
     "name": "crashpad",
     "version": "0.5.0-beta.1"
   },
-  "generatedAt": "2026-11-30T19:17:35.878Z",
-  "durationMs": 1658,
+  "generatedAt": "2026-11-30T19:21:23.107Z",
+  "durationMs": 1497,
   "project": ".",
   "base": {
     "ref": "main",
-    "commit": "9b4f3e68ddc0d1f69428af537a47df96ec1e66f7"
+    "commit": "ad8af9931578976ef59628c90e2ce9dd02168c3e"
   },
   "candidate": {
     "label": "`change`",
-    "commit": "52385fd665e213d98284b7eacb07f05999656e25"
+    "commit": "35465bd7e116ef098c7b1a73daa6396902e4ca49"
   },
   "configSources": [
     "discovered"
@@ -125,16 +125,16 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T19:17:35.876Z",
-    "durationMs": 443,
+    "generatedAt": "2026-11-30T19:21:23.106Z",
+    "durationMs": 493,
     "project": ".",
     "base": {
       "ref": "main",
-      "commit": "9b4f3e68ddc0d1f69428af537a47df96ec1e66f7"
+      "commit": "ad8af9931578976ef59628c90e2ce9dd02168c3e"
     },
     "candidate": {
       "label": "`change`",
-      "commit": "52385fd665e213d98284b7eacb07f05999656e25"
+      "commit": "35465bd7e116ef098c7b1a73daa6396902e4ca49"
     },
     "database": {
       "serverVersionNum": 160014
@@ -240,7 +240,7 @@
       ],
       "skipped": [],
       "rowsInserted": 8,
-      "durationMs": 10
+      "durationMs": 13
     },
     "effects": {
       "observed": {

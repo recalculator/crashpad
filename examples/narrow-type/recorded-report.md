@@ -1,11 +1,11 @@
-<!-- Recorded by examples/narrow-type/record.sh with crashpad 0.5.0-beta.1 at commit a70e789; exit code 1. -->
+<!-- Recorded by examples/narrow-type/record.sh with crashpad 0.5.0-beta.1 at commit b35fc21; exit code 1. -->
 ## Crashpad check
 
 ❌ **Crashpad: 1 of 1 check(s) broke (partial coverage; see Coverage)** (exit 1)
 
 Project commands (the project's own build/typecheck/test scripts, reported separately; they are not Crashpad checks): none found.
 
-Baseline `main` (9b4f3e68ddc0) → candidate `change` (52385fd665e2). Configuration: discovered.
+Baseline `main` (ad8af9931578) → candidate `change` (35465bd7e116). Configuration: discovered.
 
 ### Coverage
 
@@ -88,4 +88,4 @@ _A destructive change can be intentional; these are facts about what happened, n
 
 </details>
 
-<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 1.7s</sub>
+<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 1.5s</sub>

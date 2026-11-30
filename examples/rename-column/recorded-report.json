@@ -4,16 +4,16 @@
     "name": "crashpad",
     "version": "0.5.0-beta.1"
   },
-  "generatedAt": "2026-11-30T19:17:33.757Z",
-  "durationMs": 2037,
+  "generatedAt": "2026-11-30T19:21:21.253Z",
+  "durationMs": 1467,
   "project": ".",
   "base": {
     "ref": "main",
-    "commit": "6a51209e5cf1519557cc912fcdb601996e89a7a9"
+    "commit": "2d291ca94bcb1e26dccd2298e0124e598d2e7bf3"
   },
   "candidate": {
     "label": "`change`",
-    "commit": "94e21ca3d390a4fe8d2581569ee04376ad89b100"
+    "commit": "c29308c8361d2193084526bacd3558f60def3dda"
   },
   "configSources": [
     "discovered"
@@ -92,7 +92,7 @@
       "candidate": {
         "status": "pass",
         "summary": "applied",
-        "durationMs": 10
+        "durationMs": 14
       },
       "evidence": []
     },
@@ -117,7 +117,7 @@
       "candidate": {
         "status": "fail",
         "summary": "undefined_column: column c.full_name does not exist",
-        "durationMs": 1
+        "durationMs": 2
       },
       "evidence": [
         {
@@ -148,12 +148,12 @@
       "baseline": {
         "status": "pass",
         "summary": "2 row(s)",
-        "durationMs": 1
+        "durationMs": 2
       },
       "candidate": {
         "status": "pass",
         "summary": "2 row(s)",
-        "durationMs": 1
+        "durationMs": 2
       },
       "evidence": [
         {
@@ -188,16 +188,16 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T19:17:33.757Z",
-    "durationMs": 500,
+    "generatedAt": "2026-11-30T19:21:21.252Z",
+    "durationMs": 413,
     "project": ".",
     "base": {
       "ref": "main",
-      "commit": "6a51209e5cf1519557cc912fcdb601996e89a7a9"
+      "commit": "2d291ca94bcb1e26dccd2298e0124e598d2e7bf3"
     },
     "candidate": {
       "label": "`change`",
-      "commit": "94e21ca3d390a4fe8d2581569ee04376ad89b100"
+      "commit": "c29308c8361d2193084526bacd3558f60def3dda"
     },
     "database": {
       "serverVersionNum": 160014
@@ -215,7 +215,7 @@
         {
           "file": "db/migrations/002_split_name.sql",
           "status": "applied",
-          "durationMs": 10
+          "durationMs": 14
         }
       ]
     },
@@ -287,7 +287,7 @@
               "name": "undefined_column",
               "message": "column c.full_name does not exist"
             },
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
         },
@@ -325,7 +325,7 @@
               }
             ],
             "rowCount": 2,
-            "durationMs": 1
+            "durationMs": 2
           },
           "candidate": {
             "status": "ok",
@@ -340,7 +340,7 @@
               }
             ],
             "rowCount": 2,
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
         }
@@ -393,7 +393,7 @@
       ],
       "skipped": [],
       "rowsInserted": 8,
-      "durationMs": 26
+      "durationMs": 14
     },
     "effects": {
       "observed": {
@@ -426,19 +426,19 @@
         "locks": [
           {
             "migration": "db/migrations/002_split_name.sql",
-            "relation": "public.customers",
+            "relation": "public.orders",
             "mode": "AccessExclusiveLock"
           },
           {
             "migration": "db/migrations/002_split_name.sql",
-            "relation": "public.orders",
+            "relation": "public.customers",
             "mode": "AccessExclusiveLock"
           }
         ],
         "durations": [
           {
             "migration": "db/migrations/002_split_name.sql",
-            "ms": 10
+            "ms": 14
           }
         ]
       },
