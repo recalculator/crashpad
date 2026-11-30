@@ -1,7 +1,28 @@
 {
   "name": "crashpad",
-  "version": "0.4.0-beta.1",
-  "description": "Checks whether a backend change breaks database, API contract, configuration/startup, permission, or workflow behavior; repairs with independent verification and draft fix PRs.",
+  "version": "0.5.0-beta.1",
+  "description": "Differential testing of database changes: runs your application's queries against the baseline and migrated PostgreSQL schemas with generated data, and reports compatibility failures and observed migration effects.",
+  "keywords": [
+    "postgresql",
+    "migrations",
+    "database",
+    "schema",
+    "regression-testing",
+    "differential-testing",
+    "prisma",
+    "drizzle",
+    "kysely",
+    "node-postgres",
+    "ci"
+  ],
+  "homepage": "https://github.com/recalculator/crashpad#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/recalculator/crashpad.git"
+  },
+  "bugs": {
+    "url": "https://github.com/recalculator/crashpad/issues"
+  },
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -9,6 +30,9 @@
   },
   "bin": {
     "crashpad": "bin/crashpad.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
   },
   "files": [
     "bin",

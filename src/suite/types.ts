@@ -24,6 +24,17 @@ export const AREA_TITLES: Record<Area, string> = {
  */
 export type CoverageStatus = "complete" | "partial" | "not-applicable" | "not-configured" | "unavailable";
 
+/**
+ * Areas outside Crashpad's primary purpose (differential testing of database changes and
+ * startup). When nothing is set up for them they are reported as optional and don't make
+ * a run "partial"; once configured they count like any other area.
+ */
+export const OPTIONAL_AREAS: ReadonlySet<Area> = new Set(["api", "permissions", "workflows"]);
+
+export function coverageComplete(coverage: AreaCoverage[]): boolean {
+  return coverage.every((c) => c.status === "complete" || c.status === "not-applicable" || (c.status === "not-configured" && OPTIONAL_AREAS.has(c.area)));
+}
+
 export interface AreaCoverage {
   area: Area;
   status: CoverageStatus;

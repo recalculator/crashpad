@@ -1,0 +1,465 @@
+{
+  "schemaVersion": "crashpad.suite/v1",
+  "tool": {
+    "name": "crashpad",
+    "version": "0.5.0-beta.1"
+  },
+  "generatedAt": "2026-11-30T10:35:37.288Z",
+  "durationMs": 2624,
+  "project": ".",
+  "base": {
+    "ref": "main",
+    "commit": "d8161471418bda1ff32474406a2d9038d5c24464"
+  },
+  "candidate": {
+    "label": "`change`",
+    "commit": "115b718670a5b9dc4152930ff5885fecc9af2e6a"
+  },
+  "configSources": [
+    "discovered"
+  ],
+  "exitCode": 1,
+  "status": "fail",
+  "complete": false,
+  "headline": "1 of 3 check(s) broke (partial coverage; see Coverage)",
+  "coverage": [
+    {
+      "area": "database",
+      "status": "complete",
+      "ran": [
+        "baseline database built (1 baseline migration(s)); 1 new migration(s) applied to the candidate",
+        "migration history validated",
+        "synthetic data generated in the baseline before cloning: 8 row(s) across 2 table(s)",
+        "2 application queries found in source and run on both databases (1 same, 1 different)"
+      ],
+      "missing": []
+    },
+    {
+      "area": "api",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no OpenAPI document found (looked for openapi.{yaml,yml,json} in the project root, openapi/, api/, docs/, spec/)"
+      ]
+    },
+    {
+      "area": "config",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no lockfile: dependency versions may differ between the baseline and the candidate install",
+        "no \"start\" script in package.json; set app.start so Crashpad can run startup, runtime API, permission, and workflow checks",
+        "no environment schema (.env.example or env.schema.json); required variables cannot be validated",
+        "the environment schema does not name the database URL variable; Crashpad sets DATABASE_URL",
+        "no health endpoint is known (there is no OpenAPI document); readiness means the port accepts connections"
+      ]
+    },
+    {
+      "area": "permissions",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no permission scenarios (crashpad.http.json): access expectations must be stated explicitly and are never inferred"
+      ]
+    },
+    {
+      "area": "workflows",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no workflow scenarios (crashpad.http.json)"
+      ]
+    }
+  ],
+  "problems": [],
+  "findings": [
+    {
+      "id": "database:migration:db/migrations/002_split_name.sql",
+      "area": "database",
+      "kind": "migration",
+      "title": "Migration db/migrations/002_split_name.sql",
+      "classification": "pass",
+      "reason": "applied",
+      "message": "Applied on top of the baseline database",
+      "isNew": true,
+      "subject": {
+        "file": "db/migrations/002_split_name.sql"
+      },
+      "baseline": {
+        "status": "not-present",
+        "summary": "new in this change"
+      },
+      "candidate": {
+        "status": "pass",
+        "summary": "applied",
+        "durationMs": 14
+      },
+      "evidence": []
+    },
+    {
+      "id": "database:query:pg:src/orders.js:4:3",
+      "area": "database",
+      "kind": "query",
+      "title": "Read query at src/orders.js:4",
+      "classification": "regression",
+      "reason": "regression",
+      "message": "Works on the baseline schema, fails after the migration: undefined_column (42703): column c.full_name does not exist",
+      "isNew": false,
+      "subject": {
+        "file": "src/orders.js",
+        "line": 4
+      },
+      "baseline": {
+        "status": "pass",
+        "summary": "1 row(s)",
+        "durationMs": 2
+      },
+      "candidate": {
+        "status": "fail",
+        "summary": "undefined_column: column c.full_name does not exist",
+        "durationMs": 2
+      },
+      "evidence": [
+        {
+          "kind": "sql",
+          "label": "SQL (pg)",
+          "detail": "SELECT o.id, o.total_cents, c.full_name\n       FROM orders o\n       JOIN customers c ON c.id = o.customer_id\n      WHERE c.id = $1\n      ORDER BY o.placed_at DESC"
+        },
+        {
+          "kind": "note",
+          "label": "inputs",
+          "detail": "$1 = \"1\" (sampled-from-data: customers.id)"
+        }
+      ]
+    },
+    {
+      "id": "database:query:pg:src/orders.js:14:3",
+      "area": "database",
+      "kind": "query",
+      "title": "Read query at src/orders.js:14",
+      "classification": "pass",
+      "reason": "same",
+      "message": "Same result before and after the migration",
+      "isNew": false,
+      "subject": {
+        "file": "src/orders.js",
+        "line": 14
+      },
+      "baseline": {
+        "status": "pass",
+        "summary": "2 row(s)",
+        "durationMs": 2
+      },
+      "candidate": {
+        "status": "pass",
+        "summary": "2 row(s)",
+        "durationMs": 2
+      },
+      "evidence": [
+        {
+          "kind": "sql",
+          "label": "SQL (pg)",
+          "detail": "SELECT customer_id, sum(total_cents) AS spent FROM orders GROUP BY customer_id HAVING sum(total_cents) > $1"
+        },
+        {
+          "kind": "note",
+          "label": "inputs",
+          "detail": "$1 = \"10000\" (literal: written in the source)"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "pass": 2,
+    "regression": 1,
+    "changed-result": 0,
+    "failed-assertion": 0,
+    "baseline-failure": 0,
+    "invalid-fixture": 0,
+    "inconclusive": 0,
+    "skipped": 0,
+    "removed": 0,
+    "retired": 0
+  },
+  "database": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-11-30T10:35:37.287Z",
+    "durationMs": 472,
+    "project": ".",
+    "base": {
+      "ref": "main",
+      "commit": "d8161471418bda1ff32474406a2d9038d5c24464"
+    },
+    "candidate": {
+      "label": "`change`",
+      "commit": "115b718670a5b9dc4152930ff5885fecc9af2e6a"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 1,
+    "status": "fail",
+    "headline": "1 of 2 application queries behave differently after the migration",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "db/migrations/001_init.sql"
+      ],
+      "new": [
+        {
+          "file": "db/migrations/002_split_name.sql",
+          "status": "applied",
+          "durationMs": 14
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 2,
+        "tested": 2,
+        "same": 1,
+        "regressions": 1,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 0,
+        "candidateQueries": 0,
+        "excludedFiles": 1,
+        "stoppedEarly": null,
+        "clients": [
+          "node-postgres client (src/db.js:3)"
+        ]
+      },
+      "findings": [
+        {
+          "id": "pg:src/orders.js:4:3",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "pg",
+          "origin": {
+            "path": "src/orders.js",
+            "line": 4,
+            "column": 3
+          },
+          "category": "read",
+          "sql": "SELECT o.id, o.total_cents, c.full_name\n       FROM orders o\n       JOIN customers c ON c.id = o.customer_id\n      WHERE c.id = $1\n      ORDER BY o.placed_at DESC",
+          "params": [
+            {
+              "n": 1,
+              "value": "1",
+              "source": "sampled-from-data",
+              "basis": "customers.id"
+            }
+          ],
+          "status": "regression",
+          "message": "Works on the baseline schema, fails after the migration: undefined_column (42703): column c.full_name does not exist",
+          "baseline": {
+            "status": "ok",
+            "columns": [
+              {
+                "name": "id",
+                "type": "integer"
+              },
+              {
+                "name": "total_cents",
+                "type": "bigint"
+              },
+              {
+                "name": "full_name",
+                "type": "text"
+              }
+            ],
+            "rowCount": 1,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "error",
+            "error": {
+              "code": "42703",
+              "name": "undefined_column",
+              "message": "column c.full_name does not exist"
+            },
+            "durationMs": 2
+          },
+          "notes": []
+        },
+        {
+          "id": "pg:src/orders.js:14:3",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "pg",
+          "origin": {
+            "path": "src/orders.js",
+            "line": 14,
+            "column": 3
+          },
+          "category": "read",
+          "sql": "SELECT customer_id, sum(total_cents) AS spent FROM orders GROUP BY customer_id HAVING sum(total_cents) > $1",
+          "params": [
+            {
+              "n": 1,
+              "value": "10000",
+              "source": "literal",
+              "basis": "written in the source"
+            }
+          ],
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "columns": [
+              {
+                "name": "customer_id",
+                "type": "integer"
+              },
+              {
+                "name": "spent",
+                "type": "numeric"
+              }
+            ],
+            "rowCount": 2,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "ok",
+            "columns": [
+              {
+                "name": "customer_id",
+                "type": "integer"
+              },
+              {
+                "name": "spent",
+                "type": "numeric"
+              }
+            ],
+            "rowCount": 2,
+            "durationMs": 2
+          },
+          "notes": []
+        }
+      ],
+      "unsupported": [],
+      "excluded": [
+        {
+          "path": "db/migrations/",
+          "reason": "migrations (applied as migrations, not application queries)"
+        }
+      ],
+      "limits": [
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries built at runtime, Prisma model calls and unrecognized clients are listed as not tested.",
+        "Builder queries were compiled with Crashpad's bundled library versions, which may differ slightly from the project's installed versions.",
+        "Performance, query plans and production data volumes are not evaluated."
+      ]
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.customers",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.orders",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 8,
+      "durationMs": 16
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [],
+        "columnsRemoved": [
+          {
+            "table": "public.customers",
+            "column": "full_name",
+            "type": "text",
+            "nonNullValuesLost": 3
+          }
+        ],
+        "columnsAdded": [
+          {
+            "table": "public.customers",
+            "column": "display_name",
+            "type": "text"
+          },
+          {
+            "table": "public.orders",
+            "column": "currency",
+            "type": "text"
+          }
+        ],
+        "typeChanges": [],
+        "rowCountChanges": [],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [
+          {
+            "migration": "db/migrations/002_split_name.sql",
+            "relation": "public.orders",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "db/migrations/002_split_name.sql",
+            "relation": "public.customers",
+            "mode": "AccessExclusiveLock"
+          }
+        ],
+        "durations": [
+          {
+            "migration": "db/migrations/002_split_name.sql",
+            "ms": 14
+          }
+        ]
+      },
+      "static": [
+        {
+          "migration": "db/migrations/002_split_name.sql",
+          "line": 2,
+          "warning": "renames column full_name to display_name: queries using the old name fail until the application changes"
+        }
+      ],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  },
+  "projectCommands": {
+    "headline": "none found",
+    "results": [],
+    "missing": [
+      "no build command (package.json has no \"build\" script)",
+      "no test or typecheck command (package.json has no \"test\" or \"typecheck\" script, and none is configured as tests)"
+    ]
+  }
+}

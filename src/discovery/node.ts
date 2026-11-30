@@ -244,13 +244,15 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
       database.seed = seed;
       facts.push(`SQL seed data: ${seed}`);
     } else {
-      need("database", "no SQL seed file: checks run against tables containing only what migrations insert", "database.seed");
+      // Not a gap: without a seed, Crashpad generates synthetic rows from the schema.
+      facts.push("no SQL seed file: synthetic rows are generated from the schema in the baseline database");
     }
     if (await has("crashpad.checks.json")) {
       database.checks = "crashpad.checks.json";
       facts.push("database check manifest: crashpad.checks.json");
     } else {
-      need("database", "no read/write/assertion checks (crashpad.checks.json); representative queries and integrity rules cannot be discovered", "database.checks");
+      // Optional: application queries are discovered in source; a manifest adds explicit checks.
+      facts.push("no crashpad.checks.json (optional): application queries are discovered in source");
     }
     if (node && !node.postgresClient && database.migrationFormat !== "prisma") facts.push("no PostgreSQL client dependency found; assuming the SQL migrations target PostgreSQL");
     layer.database = database;

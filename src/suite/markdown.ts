@@ -1,6 +1,6 @@
 import type { Classification } from "../report/types.ts";
 import { cell } from "../report/markdown.ts";
-import { AREA_TITLES, type CommandClassification, type CoverageStatus, type Finding, type SuiteReport } from "./types.ts";
+import { AREA_TITLES, OPTIONAL_AREAS, type CommandClassification, type CoverageStatus, type Finding, type SuiteReport } from "./types.ts";
 
 export const SUITE_COMMENT_MARKER = "<!-- crashpad-report -->";
 
@@ -63,9 +63,10 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
   out.push("### Coverage", "", "| Area | Status | What ran | Not covered |", "|---|---|---|---|");
   // One line per item: command output belongs in the details, not in a table cell.
   const firstLine = (xs: string[]) => xs.map((x) => x.split("\n")[0]!.trim());
-  for (const c of r.coverage) out.push(`| ${AREA_TITLES[c.area]} | ${COVERAGE[c.status]} | ${cell(firstLine(c.ran).join("; ")) || "—"} | ${cell(firstLine(c.missing).join("; ")) || "—"} |`);
+  for (const c of r.coverage) out.push(`| ${AREA_TITLES[c.area]} | ${c.status === "not-configured" && OPTIONAL_AREAS.has(c.area) ? "○ optional, not set up" : COVERAGE[c.status]} | ${cell(firstLine(c.ran).join("; ")) || "—"} | ${cell(firstLine(c.missing).join("; ")) || "—"} |`);
   out.push("");
   if (!r.complete) out.push("_Coverage is partial: areas marked partial, not configured, or unavailable were not fully verified. They are not counted as passing._", "");
+  else if (r.coverage.some((c) => c.status === "not-configured" && OPTIONAL_AREAS.has(c.area))) out.push("_API contracts, permissions and workflows are optional checks; areas marked “optional, not set up” were not checked and are not counted as passing._", "");
   if (pc && (pc.results.length || pc.missing.length)) {
     out.push("### Project commands", "", "_The project's own scripts, run on both versions. A result here is about the build or the tests; it does not show database, API, permission, or workflow behavior._", "");
     if (pc.results.length) {

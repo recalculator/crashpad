@@ -18,7 +18,7 @@ import { commandResult, commandSide, commandsHeadline } from "../engines/project
 import { CodeTrees } from "../engines/trees.ts";
 import { AppConfigSchema } from "./config.ts";
 import { mergeLayers, parseEffective, readConfigFileLayer, type ConfigLayer, type SuiteConfig } from "./config.ts";
-import { AREAS, emptySummary, suiteExitCode, SUITE_REPORT_SCHEMA, type Area, type AreaCoverage, type Finding, type ProjectCommandResult, type SuiteReport } from "./types.ts";
+import { AREAS, coverageComplete, emptySummary, suiteExitCode, SUITE_REPORT_SCHEMA, type Area, type AreaCoverage, type Finding, type ProjectCommandResult, type SuiteReport } from "./types.ts";
 
 export interface Discovery {
   /** Discovered configuration (raw; parsed together with the other layers). */
@@ -357,7 +357,7 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
       configSources: cand?.sources ?? [],
       exitCode,
       status: exitCode === 0 ? "pass" : exitCode === 1 ? "fail" : "error",
-      complete: coverage.every((c) => c.status === "complete" || c.status === "not-applicable"),
+      complete: coverageComplete(coverage),
       headline: "",
       coverage,
       problems,
@@ -435,14 +435,16 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
         if (r.data) for (const sk of r.data.skipped) missing.database.push(`no synthetic rows for ${sk.table}: ${sk.reason}`);
         const q = r.queries?.coverage;
         if (q) {
-          ran.database.push(`${q.tested} application quer${q.tested === 1 ? "y" : "ies"} found in source and run on both databases (${q.same} same, ${q.regressions + q.changed} different)`);
+          const failedMigration = r.migrations.new.some((m) => m.status === "failed");
+          if (q.tested) ran.database.push(`${q.tested} application quer${q.tested === 1 ? "y" : "ies"} found in source and run on both databases (${q.same} same, ${q.regressions + q.changed} different)`);
+          else if (failedMigration && q.found > q.unsupported) missing.database.push(`${q.found - q.unsupported} application quer${q.found - q.unsupported === 1 ? "y was" : "ies were"} found in source but not run, because a candidate migration failed`);
           if (q.unsupported) missing.database.push(`${q.unsupported} quer${q.unsupported === 1 ? "y was" : "ies were"} found in source but couldn't be resolved to SQL (see the query coverage list)`);
           if (q.couldNotRunAtBaseline) missing.database.push(`${q.couldNotRunAtBaseline} quer${q.couldNotRunAtBaseline === 1 ? "y" : "ies"} didn't run on the baseline database with synthetic inputs, so they weren't compared`);
           if (q.inconclusive) missing.database.push(`${q.inconclusive} quer${q.inconclusive === 1 ? "y was" : "ies were"} inconclusive (time or row limits)`);
           if (q.stoppedEarly) missing.database.push(`query discovery stopped early: ${q.stoppedEarly}`);
           if (!q.found && !r.checks.length) missing.database.push("no application queries were found in source (supported: node-postgres, postgres.js, Prisma raw queries, Drizzle, Kysely and .sql files)");
         }
-        if (!r.checks.length && !q?.tested) missing.database.push("no application queries were tested; only migration execution and history were checked");
+        if (!r.checks.length && !q?.tested && !r.migrations.new.some((m) => m.status === "failed")) missing.database.push("no application queries were tested; only migration execution and history were checked");
       }
     }
   }
