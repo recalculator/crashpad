@@ -1,0 +1,8 @@
+{
+  "id": "documenso-control-2025-envelopes",
+  "kind": "control",
+  "repository": "documenso/documenso",
+  "baseline": "7b17156e567ac921cf5908371d3cafb77ed2acf9",
+  "candidate": "7f09ba72f45af3ae361774c077f1be082c1fb0fb",
+  "projectDir": "packages/prisma"
+}

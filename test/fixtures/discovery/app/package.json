@@ -1,0 +1,1 @@
+{ "name": "discovery-fixture", "private": true, "dependencies": { "pg": "^8", "postgres": "^3", "@prisma/client": "^6", "drizzle-orm": "^0.45", "kysely": "^0.29" } }

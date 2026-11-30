@@ -123,6 +123,11 @@ export async function freePort(): Promise<number> {
   });
 }
 
+/** Whether something already accepts connections on 127.0.0.1:port. */
+export function portInUse(port: number): Promise<boolean> {
+  return portOpen(port);
+}
+
 function portOpen(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const s = net.connect({ port, host: "127.0.0.1" });
@@ -136,7 +141,9 @@ export type StartOutcome =
   | { status: "ready"; readyMs: number }
   | { status: "exited"; code: number | null; signal: string | null; afterMs: number }
   | { status: "readiness-timeout"; afterMs: number; lastProbe: string }
-  | { status: "spawn-failed"; message: string };
+  | { status: "spawn-failed"; message: string }
+  /** Something else already accepts connections on the port, so readiness couldn't be attributed to the app. */
+  | { status: "port-in-use"; port: number };
 
 export class AppProcess {
   readonly port: number;
@@ -169,8 +176,21 @@ export class AppProcess {
   }
 
   /** Start and wait until ready, the process exits, or the readiness deadline passes. */
+  /**
+   * The port answered. If another process took the port after the check above, the app fails to
+   * bind it and exits at once, so it must still be running a moment later to count as ready.
+   */
+  private async settled(started: number): Promise<StartOutcome> {
+    const readyMs = Date.now() - started;
+    await new Promise((r) => setTimeout(r, 200));
+    if (this.exited) return { status: "exited", code: this.exited.code, signal: this.exited.signal, afterMs: Date.now() - started };
+    return { status: "ready", readyMs };
+  }
+
   async start(readiness: { path?: string; timeoutMs: number }, signal?: AbortSignal): Promise<StartOutcome> {
     const started = Date.now();
+    // Readiness is judged by the port answering, so the port must be silent before the app starts.
+    if (await portOpen(this.port)) return { status: "port-in-use", port: this.port };
     try {
       this.child = spawn(this.command[0]!, this.command.slice(1), { cwd: this.cwd, env: this.env, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
     } catch (err) {
@@ -199,13 +219,13 @@ export class AppProcess {
         try {
           const res = await fetch(`${this.baseUrl}${readiness.path}`, { signal: AbortSignal.timeout(1000) });
           await res.arrayBuffer().catch(() => undefined);
-          if (res.status >= 200 && res.status < 300) return { status: "ready", readyMs: Date.now() - started };
+          if (res.status >= 200 && res.status < 300) return await this.settled(started);
           lastProbe = `GET ${readiness.path} → ${res.status}`;
         } catch (err) {
           lastProbe = `GET ${readiness.path} → ${(err as Error).cause ? String((err as { cause: { code?: string } }).cause.code ?? "error") : (err as Error).name}`;
         }
       } else if (await portOpen(this.port)) {
-        return { status: "ready", readyMs: Date.now() - started };
+        return await this.settled(started);
       } else {
         lastProbe = `port ${this.port} not accepting connections`;
       }

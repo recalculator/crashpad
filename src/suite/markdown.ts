@@ -1,6 +1,6 @@
 import type { Classification } from "../report/types.ts";
 import { cell } from "../report/markdown.ts";
-import { AREA_TITLES, type CommandClassification, type CoverageStatus, type Finding, type SuiteReport } from "./types.ts";
+import { AREA_TITLES, OPTIONAL_AREAS, type CommandClassification, type CoverageStatus, type Finding, type SuiteReport } from "./types.ts";
 
 export const SUITE_COMMENT_MARKER = "<!-- crashpad-report -->";
 
@@ -63,9 +63,10 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
   out.push("### Coverage", "", "| Area | Status | What ran | Not covered |", "|---|---|---|---|");
   // One line per item: command output belongs in the details, not in a table cell.
   const firstLine = (xs: string[]) => xs.map((x) => x.split("\n")[0]!.trim());
-  for (const c of r.coverage) out.push(`| ${AREA_TITLES[c.area]} | ${COVERAGE[c.status]} | ${cell(firstLine(c.ran).join("; ")) || "—"} | ${cell(firstLine(c.missing).join("; ")) || "—"} |`);
+  for (const c of r.coverage) out.push(`| ${AREA_TITLES[c.area]} | ${c.status === "not-configured" && OPTIONAL_AREAS.has(c.area) ? "○ optional, not set up" : COVERAGE[c.status]} | ${cell(firstLine(c.ran).join("; ")) || "—"} | ${cell(firstLine(c.missing).join("; ")) || "—"} |`);
   out.push("");
   if (!r.complete) out.push("_Coverage is partial: areas marked partial, not configured, or unavailable were not fully verified. They are not counted as passing._", "");
+  else if (r.coverage.some((c) => c.status === "not-configured" && OPTIONAL_AREAS.has(c.area))) out.push("_API contracts, permissions and workflows are optional checks; areas marked “optional, not set up” were not checked and are not counted as passing._", "");
   if (pc && (pc.results.length || pc.missing.length)) {
     out.push("### Project commands", "", "_The project's own scripts, run on both versions. A result here is about the build or the tests; it does not show database, API, permission, or workflow behavior._", "");
     if (pc.results.length) {
@@ -95,6 +96,63 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
       if (f.reproduce) out.push(`Reproduce: ${f.reproduce}`, "");
     }
     if (notPass.length > max) out.push(`…and ${notPass.length - max} more; see the JSON report.`, "");
+  }
+  const db = r.database;
+  if (db?.queries) {
+    const q = db.queries.coverage;
+    out.push("### Application queries", "");
+    out.push(`| Found in source | Compared on both databases | Same | Different | New, ran on migrated only | Didn't run at baseline | Inconclusive | Not tested (unsupported) |`, "|---|---|---|---|---|---|---|---|");
+    out.push(`| ${q.found} | ${q.compared ?? q.tested} | ${q.same} | ${q.regressions + q.changed} | ${q.runsOnMigrated ?? 0} | ${q.couldNotRunAtBaseline} | ${q.inconclusive} | ${q.unsupported} |`, "");
+    if (q.clients.length) out.push(`Database clients recognized: ${q.clients.map((c) => `\`${cell(c)}\``).join(", ")}.`, "");
+    if (db.queries.unsupported.length) {
+      out.push(`<details><summary>${db.queries.unsupported.length} quer(ies) found but not tested</summary>`, "", "| Where | Recognized as | Why not tested |", "|---|---|---|");
+      for (const u of db.queries.unsupported.slice(0, 40)) out.push(`| \`${u.origin.path}:${u.origin.line}\` | ${u.via} | ${cell(u.reason)} |`);
+      out.push("", "</details>", "");
+    }
+    const untested = db.queries.findings.filter((f) => f.status === "could-not-run-at-baseline");
+    if (untested.length) {
+      out.push(`<details><summary>${untested.length} quer(ies) that didn't run on the baseline database with synthetic inputs</summary>`, "");
+      for (const f of untested.slice(0, 20)) out.push(`- \`${f.origin.path}:${f.origin.line}\`: ${cell(f.message)}`);
+      out.push("", "</details>", "");
+    }
+    if (db.queries.excluded.length) {
+      out.push(`<details><summary>${db.queries.excluded.length} file(s) or folder(s) excluded from discovery</summary>`, "");
+      for (const e of db.queries.excluded.slice(0, 40)) out.push(`- \`${cell(e.path)}\`: ${cell(e.reason)}`);
+      out.push("", "</details>", "");
+    }
+    out.push(...db.queries.limits.map((l) => `_${l}_`), "");
+  }
+  if (db?.effects) {
+    const e = db.effects.observed;
+    const lines: string[] = [];
+    for (const t of e.tablesRemoved) lines.push(`table ${t.table} removed (${t.rows} row(s) lost)`);
+    for (const c of e.columnsRemoved) lines.push(`column ${c.table}.${c.column} (${c.type}) removed: ${c.nonNullValuesLost} non-null value(s) lost`);
+    for (const c of e.typeChanges) lines.push(`${c.table}.${c.column} changed type from ${c.from} to ${c.to}`);
+    for (const c of e.valuesChanged) lines.push(`${c.table}.${c.column}: ${c.rowsChanged} of ${c.rowsCompared} row(s) changed value`);
+    for (const c of e.rowCountChanges) lines.push(`${c.table}: ${c.before} → ${c.after} row(s)`);
+    for (const t of e.tablesRewritten) lines.push(`${t} was rewritten (new storage file)`);
+    for (const t of e.tablesAdded) lines.push(`table ${t} added`);
+    for (const c of e.columnsAdded) lines.push(`column ${c.table}.${c.column} (${c.type}) added`);
+    const strong = e.locks.filter((l) => l.mode === "AccessExclusiveLock" || l.mode === "ShareLock" || l.mode === "ShareRowExclusiveLock" || l.mode === "ExclusiveLock");
+    out.push("### Migration effects (observed in the disposable database)", "");
+    if (lines.length) for (const l of lines) out.push(`- ${cell(l)}`);
+    else out.push("- no change to existing tables, columns or values was observed");
+    if (strong.length) out.push(`- locks observed: ${[...new Set(strong.map((l) => `${l.mode} on ${l.relation} (${l.migration})`))].map(cell).join("; ")}`);
+    if (e.durations.length) out.push(`- duration: ${e.durations.map((d) => `${d.migration} ${d.ms} ms`).join(", ")}`);
+    out.push("");
+    if (db.effects.static.length) {
+      out.push("Statement warnings (from the SQL itself, not observed):", "");
+      for (const w of db.effects.static) out.push(`- \`${w.migration}:${w.line}\`: ${cell(w.warning)}`);
+      out.push("");
+    }
+    out.push(...db.effects.notes.map((n) => `_${n}_`), "");
+  }
+  if (db?.data) {
+    const d = db.data;
+    out.push(`<details><summary>Synthetic data: ${d.rowsInserted} row(s) generated in ${d.tables.length} table(s) before cloning</summary>`, "", "| Table | Existing rows | Generated | Problems |", "|---|---|---|---|");
+    for (const t of d.tables) out.push(`| \`${t.table}\` | ${t.existing} | ${t.inserted} of ${t.attempted} | ${cell([...t.failures, ...t.unsupportedColumns.map((c) => `no generator for ${c}`)].join("; ")) || "—"} |`);
+    for (const sk of d.skipped) out.push(`| \`${sk.table}\` | — | skipped | ${cell(sk.reason)} |`);
+    out.push("", "</details>", "");
   }
   const passing = sorted.filter((f) => f.classification === "pass");
   if (passing.length) {

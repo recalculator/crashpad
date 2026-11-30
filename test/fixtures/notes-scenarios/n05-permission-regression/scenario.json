@@ -4,7 +4,22 @@
   "mode": "check",
   "expectedExit": 1,
   "replace": [
-    { "file": "server.js", "find": "if (!note || (String(note.owner_id) !== user.id && user.role !== \"admin\")) return send(res, 404, { error: \"not found\" });", "with": "if (!note) return send(res, 404, { error: \"not found\" });" }
+    {
+      "file": "server.js",
+      "find": "if (!note || (String(note.owner_id) !== user.id && user.role !== \"admin\")) return send(res, 404, { error: \"not found\" });",
+      "with": "if (!note) return send(res, 404, { error: \"not found\" });"
+    }
   ],
-  "expect": { "permissions:note-visible-to-owner-and-admin": "regression", "permissions:admin-users-admin-only": "pass", "workflows:signup-login-create-update": "pass", "api:me-matches-contract": "pass" }
+  "expect": {
+    "permissions:note-visible-to-owner-and-admin": "regression",
+    "permissions:admin-users-admin-only": "pass",
+    "workflows:signup-login-create-update": "pass",
+    "api:me-matches-contract": "pass"
+  },
+  "expectCoverage": {
+    "database": "partial"
+  },
+  "expectMissing": {
+    "database": "2 queries were found in source but couldn't be resolved to SQL"
+  }
 }

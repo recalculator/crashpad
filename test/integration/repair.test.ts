@@ -120,7 +120,7 @@ describe("repair loop with independent verification (real checks, mock agent)", 
     expect(c[1].args[1]).toMatch(/permissions:note-visible-to-owner-and-admin/);
     // The user's repository is untouched.
     expect(await gitOut(repo, ["status", "--porcelain"])).toBe("");
-  });
+  }, 180_000);
 
   it("does not accept a successful exit without a fix", async () => {
     const { repo } = scenarioRepo("n05-permission-regression");

@@ -1,6 +1,8 @@
 # Setting up the Crashpad GitHub App
 
-The service and the companion are implemented and tested locally against a fake GitHub (see [validation](validation.md#github-app-service-and-companion)). The steps below need your GitHub account and a publicly reachable URL, so **they have not been done yet**. Nothing has been registered or deployed.
+> **Self-hosting isn't a supported offering.** This guide documents how the existing Crashpad service is deployed, operated and recovered. Most users should use the hosted setup page and GitHub Actions ([cloud checks](cloud.md)) or run `crashpad check` locally.
+
+The service and the companion are tested against a fake GitHub (see [validation](validation.md#github-app-service-and-companion)). The App (`crashpad-checks`) was registered and the service deployed on Render on 2026-11-28, following these steps ([live acceptance](validation.md#live-github-app-acceptance-2026-11-28)).
 
 ## What you need
 
@@ -106,7 +108,7 @@ The code works once and expires after an hour. Existing files are never overwrit
 
 `crashpad service manifest --url https://crashpad.example.com` prints the same manifest, if you prefer GitHub's manual **New GitHub App** form. The manifest:
 
-- requests **Checks: write**, **Contents: write** (to create fix branches), **Pull requests: write** (draft fix PRs), and **Metadata: read**;
+- requests **Checks: write**, **Contents: write** (to create fix branches), **Pull requests: write** (draft fix PRs), **Metadata: read**, and optionally **Workflows: write** for the cloud path's setup pull request. [permissions.md](permissions.md) lists the API calls behind each one;
 - subscribes to `pull_request` and `check_run`; GitHub also sends `installation` and `installation_repositories` to every App;
 - keeps the App **private**.
 

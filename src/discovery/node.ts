@@ -149,14 +149,26 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
 
   // ---- Database: migrations, schema, seed
   const database: Record<string, any> = {};
-  const prismaSchema = await read("prisma/schema.prisma");
-  const prismaDirs = (await source.listDirs(projectPath(dir, "prisma/migrations"))) ?? [];
+  // prisma/schema.prisma + prisma/migrations, or (common in monorepo packages) schema.prisma + migrations side by side.
+  let prismaBase = "prisma";
+  let prismaSchema = await read("prisma/schema.prisma");
+  let prismaDirs = (await source.listDirs(projectPath(dir, "prisma/migrations"))) ?? [];
+  if (prismaSchema === null) {
+    const flat = await read("schema.prisma");
+    if (flat !== null) {
+      const dirs = (await source.listDirs(projectPath(dir, "migrations"))) ?? [];
+      const prismaStyle = dirs.length > 0 && (await fileExists(source, projectPath(dir, `migrations/${dirs[0]}/migration.sql`)));
+      prismaSchema = flat;
+      prismaBase = ".";
+      prismaDirs = prismaStyle ? dirs : [];
+    }
+  }
   if (prismaSchema !== null && prismaDirs.length) {
     const provider = prismaSchema.match(/datasource\s+\w+\s*\{[^}]*provider\s*=\s*"([^"]+)"/s)?.[1];
     if (provider === "postgresql" || provider === "postgres") {
-      database.migrations = "prisma/migrations";
+      database.migrations = prismaBase === "." ? "migrations" : "prisma/migrations";
       database.migrationFormat = "prisma";
-      facts.push(`Prisma migrations (prisma/migrations, ${prismaDirs.length} migration(s), provider ${provider})`);
+      facts.push(`Prisma migrations (${database.migrations}, ${prismaDirs.length} migration(s), provider ${provider})`);
     } else {
       need("database", `Prisma datasource provider is ${provider ?? "unknown"}; only PostgreSQL is supported`);
     }
@@ -232,13 +244,15 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
       database.seed = seed;
       facts.push(`SQL seed data: ${seed}`);
     } else {
-      need("database", "no SQL seed file: checks run against tables containing only what migrations insert", "database.seed");
+      // Not a gap: without a seed, Crashpad generates synthetic rows from the schema.
+      facts.push("no SQL seed file: synthetic rows are generated from the schema in the baseline database");
     }
     if (await has("crashpad.checks.json")) {
       database.checks = "crashpad.checks.json";
       facts.push("database check manifest: crashpad.checks.json");
     } else {
-      need("database", "no read/write/assertion checks (crashpad.checks.json); representative queries and integrity rules cannot be discovered", "database.checks");
+      // Optional: application queries are discovered in source; a manifest adds explicit checks.
+      facts.push("no crashpad.checks.json (optional): application queries are discovered in source");
     }
     if (node && !node.postgresClient && database.migrationFormat !== "prisma") facts.push("no PostgreSQL client dependency found; assuming the SQL migrations target PostgreSQL");
     layer.database = database;

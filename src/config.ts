@@ -144,6 +144,14 @@ export const DatabaseConfigSchema = z
     checks: relPath.optional(),
     limits: LimitsSchema.default(DEFAULT_LIMITS),
     report: z.object({ rowSamples: z.number().int().min(0).max(20).default(0) }).strict().default({ rowSamples: 0 }),
+    /**
+     * Synthetic data generated in the baseline database (after its migrations and any
+     * seed) and carried into the candidate by cloning. Defaults to on when the project
+     * has no seed file, off when it has one (the seed then stays the data source).
+     */
+    data: z.object({ generate: z.boolean().optional(), rowsPerTable: z.number().int().min(1).max(50).default(4) }).strict().optional(),
+    /** Application queries discovered in the source and run on both databases. */
+    queries: z.object({ discover: z.boolean().default(true) }).strict().optional(),
   })
   .strict();
 export type DatabaseConfig = z.infer<typeof DatabaseConfigSchema>;
@@ -159,6 +167,8 @@ export interface LoadedProject {
   seedAt: "bootstrap" | "after-baseline-migrations";
   /** Repo-relative resolved paths. */
   paths: { schema?: string; seed?: string; migrations: string; checks?: string };
+  data: { generate: boolean; rowsPerTable: number };
+  queries: { discover: boolean };
 }
 
 export function formatConfigError(err: z.ZodError): string {
@@ -201,7 +211,9 @@ export async function projectFromDatabaseConfig(source: Source, projectDir: stri
     }
   }
   const seedAt = db.seedAt ?? (paths.schema ? "bootstrap" : "after-baseline-migrations");
-  return { projectDir, configPath, config: { limits: db.limits, report: db.report }, manifestPath, manifest, migrationFormat: db.migrationFormat, seedAt, paths };
+  const data = { generate: db.data?.generate ?? !paths.seed, rowsPerTable: db.data?.rowsPerTable ?? 4 };
+  const queries = { discover: db.queries?.discover ?? true };
+  return { projectDir, configPath, config: { limits: db.limits, report: db.report }, manifestPath, manifest, migrationFormat: db.migrationFormat, seedAt, paths, data, queries };
 }
 
 /**

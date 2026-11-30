@@ -2,6 +2,9 @@ import type { Column } from "../db/postgres.ts";
 import type { ColumnDiff, RowDiff } from "../compare.ts";
 
 export const REPORT_SCHEMA = "crashpad.report/v1";
+import type { DataGeneration } from "../data/generate.ts";
+import type { MigrationEffects } from "../effects.ts";
+import type { QueryReport } from "../queries/differential.ts";
 
 /**
  * - pass: behaves the same as the baseline (or a new check that passes).
@@ -78,6 +81,20 @@ export interface MigrationEntry {
   status: "applied" | "failed" | "not-run";
   error?: ReportedError;
   durationMs?: number;
+  /** For a failed migration: what data it failed on, and whether it also fails without data. */
+  failureEvidence?: FailureEvidence;
+}
+
+/**
+ * A migration that fails on an empty database fails whatever the data. One that applies to an
+ * empty database but fails with data depends on that data: on Crashpad's synthetic rows, the
+ * rows satisfy the schema but whether the application can produce them is unknown.
+ */
+export interface FailureEvidence {
+  data: "none" | "synthetic" | "seed" | "seed-and-synthetic";
+  withoutData: "failed" | "applied" | "not-checked";
+  /** Plain-language classification, shown with the failure. */
+  summary: string;
 }
 
 export interface HistoryIssue {
@@ -110,4 +127,10 @@ export interface Report {
   history: HistoryIssue[];
   checks: CheckFinding[];
   summary: Record<Classification, number> & { total: number };
+  /** Synthetic data generated in the baseline database before it was cloned. */
+  data?: DataGeneration;
+  /** What the candidate migrations did to the disposable database. */
+  effects?: MigrationEffects;
+  /** Application queries discovered in source and run on both databases. */
+  queries?: QueryReport;
 }

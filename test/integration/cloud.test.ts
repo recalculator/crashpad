@@ -329,14 +329,17 @@ describe("cloud checks on GitHub Actions (real runner, Git and PostgreSQL)", () 
     expect(r.exit).toBe(0);
     const run = gh.run(CHECK_NAME, sha)!;
     expect(run.status).toBe("completed");
-    expect(run.conclusion).toBe("success");
+    // On failure, show the check's own report so a flaky result can be diagnosed.
+    expect(run.conclusion, `${run.output?.title}\n${run.output?.summary}\n${r.log.join("\n")}`).toBe("success");
     expect(run.actions ?? []).toEqual([]); // Crashpad's own PR is never repaired
     expect(svc.store.policy(REPO)?.cloud?.firstReport?.sha).toBe(sha);
     // The owner merges it.
     await git(bare, ["update-ref", "refs/heads/main", sha]);
     const st = await browser.state();
     expect(st.repos[0].checks).toMatchObject({ workflow: "on-default-branch", execution: "verified", claude: "connected-untested" });
-    expect(st.repos[0].ready).toBe(false); // the Claude handoff is not verified yet
+    // Ready for checks without any Claude verification; repairs are a separate readiness.
+    expect(st.repos[0].ready).toBe(true);
+    expect(st.repos[0].repairReady).toBe(false);
   });
 
   it("does not trust a PR that changes the Crashpad workflow", async () => {
@@ -400,7 +403,8 @@ describe("Claude connection test and cloud repair handoff (scripted session)", (
     expect(input).toMatchObject({ crashpad: 1, kind: "handoff-test", repository: REPO });
     let st = await browser.state();
     expect(st.repos[0].checks.claude).toBe("launched");
-    expect(st.repos[0].ready).toBe(false);
+    expect(st.repos[0].ready).toBe(true);
+    expect(st.repos[0].repairReady).toBe(false);
     // A second launch right away is refused (each one uses subscription usage).
     expect((await browser.req("POST", "/api/onboarding/connection/test", { repo: REPO })).status).toBe(429);
     // The session pushes the test branch as instructed.
@@ -411,13 +415,14 @@ describe("Claude connection test and cloud repair handoff (scripted session)", (
     expect(gh.deletedRefs).toContain(`refs/heads/${input.branch}`);
     expect(st.repos[0].checks.claude).toBe("handoff-verified");
     expect(st.repos[0].ready).toBe(true);
+    expect(st.repos[0].repairReady).toBe(true);
     // The handoff was tested on acme/notes only; another repository of the installation is not verified by it.
     gh.installationRepos.set(7, [REPO, "acme/other"]);
     gh.bareRepos.set("acme/other", bare);
     await svc.reconcileInstallation(7, { force: true });
     const other = (await browser.state()).repos.find((r: any) => r.repo === "acme/other");
     expect(other.checks.claude).toBe("connected-untested");
-    expect(other.ready).toBe(false);
+    expect(other.repairReady).toBe(false);
     // Testing the second repository verifies it too, and the first stays verified.
     const second = await browser.req("POST", "/api/onboarding/connection/test", { repo: "acme/other" });
     expect(second.status).toBe(200);

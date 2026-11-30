@@ -1,0 +1,8 @@
+{
+  "id": "documenso-control-2040-recipient-email-optional",
+  "kind": "control",
+  "repository": "documenso/documenso",
+  "baseline": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+  "candidate": "3c646d9475dbd2a0a7e5ceb1b2aff419e05b0852",
+  "projectDir": "packages/prisma"
+}

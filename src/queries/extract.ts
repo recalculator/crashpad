@@ -1,0 +1,1067 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { parseStatements, SqlParseError, walk, maxParamNumber, ensureParser } from "../sql/parser.ts";
+import type { Source } from "../source.ts";
+import { InterpretedFn, Interpreter, isMarkedLib, markLib, Placeholder, Runtime, Unsupported, lookup, text, type Host, type Scope } from "./interpret.ts";
+import { parseModule, projectLibraryVersions, readAliases, readWorkspaces, resolveImport, sameCompileLine, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
+import { extractSqlFile } from "./sql-files.ts";
+import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type DiscoveryVia, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
+
+/**
+ * Static discovery of application queries in Node.js/TypeScript source.
+ *
+ * Recognized clients (by import, followed across modules and tsconfig path aliases):
+ * - node-postgres (`pg`): `Pool`/`Client` instances, `pool.connect()` clients, and
+ *   functions that pass their arguments straight to `client.query(text, values)`;
+ * - postgres.js (`postgres`): tagged templates and `sql.unsafe(text, values)`;
+ * - Prisma Client: `$queryRaw`/`$executeRaw` templates and their `Unsafe` forms. Model
+ *   calls (`prisma.user.findMany`) are reported, not tested: Prisma's query engine
+ *   generates that SQL at runtime;
+ * - Drizzle: query-builder chains, relational queries and `sql` templates, compiled with
+ *   Crashpad's own drizzle-orm against tables rebuilt from the project's schema module
+ *   by evaluating only its `pgTable(...)` declarations;
+ * - Kysely: query-builder chains and `sql` templates, compiled with Crashpad's own kysely.
+ * Anything else that looks like SQL handed to a `.query()` method is reported as
+ * "unrecognized client", never tested.
+ */
+
+const require = createRequire(import.meta.url);
+
+const KYSELY_TERMINALS = new Set(["execute", "executeTakeFirst", "executeTakeFirstOrThrow", "stream"]);
+const DRIZZLE_TERMINALS = new Set(["execute", "prepare", "then", "all", "get", "values", "run"]);
+const PRISMA_MODEL_OPS: Record<string, "read" | "write"> = {
+  findUnique: "read", findUniqueOrThrow: "read", findFirst: "read", findFirstOrThrow: "read", findMany: "read", count: "read", aggregate: "read", groupBy: "read",
+  create: "write", createMany: "write", createManyAndReturn: "write", update: "write", updateMany: "write", updateManyAndReturn: "write", upsert: "write", delete: "write", deleteMany: "write",
+};
+const KYSELY_PLUGINS = new Set(["CamelCasePlugin", "DeduplicateJoinsPlugin", "WithSchemaPlugin", "ParseJSONResultsPlugin", "HandleEmptyInListsPlugin"]);
+
+type ClientKind =
+  | { kind: "pg" }
+  | { kind: "pg-wrapper"; textArg: number; valuesArg: number | null; via: string }
+  | { kind: "postgres-js" }
+  | { kind: "prisma"; kysely?: boolean; via?: string }
+  | { kind: "drizzle"; init: AstNode | null; module: ParsedModule | null }
+  | { kind: "kysely"; init: AstNode | null; module: ParsedModule | null };
+
+type TopBinding =
+  | { kind: "var"; init: AstNode | null; mutable: boolean; pattern?: { key: string } }
+  | { kind: "func"; node: AstNode }
+  | { kind: "import"; source: string; imported: string }
+  | { kind: "class" };
+
+interface ModuleInfo {
+  m: ParsedModule;
+  top: Map<string, TopBinding>;
+  /** export name → local name, or a re-export. */
+  exports: Map<string, { local: string } | { source: string; imported: string }>;
+  starExports: string[];
+  scope: Scope;
+}
+
+export interface DiscoverOptions {
+  limits?: Partial<DiscoveryLimits>;
+}
+
+export async function discoverQueries(source: Source, root = ".", opts: DiscoverOptions = {}): Promise<QueryDiscovery> {
+  await ensureParser();
+  const limits = { ...DEFAULT_DISCOVERY_LIMITS, ...(opts.limits ?? {}) };
+  const scan = await scanFiles(source, root, limits);
+  const aliases = [...(await readWorkspaces(source, root)), ...(await readAliases(source, root))];
+  const d = new Discoverer(source, aliases, limits);
+  await d.load(scan.files.filter((f) => f.kind === "code").map((f) => ({ path: f.path, text: f.text })));
+  const queries: DiscoveredQuery[] = [];
+  const unsupported: UnsupportedQuery[] = [];
+  for (const f of scan.files) {
+    if (f.kind === "sql") {
+      const r = extractSqlFile(f.path, f.text);
+      queries.push(...r.queries);
+      unsupported.push(...r.unsupported);
+      scan.excluded.push(...r.excluded);
+    }
+  }
+  for (const path of scan.files.filter((f) => f.kind === "code").map((f) => f.path)) d.extract(path);
+  // Builder queries were compiled with Crashpad's bundled libraries. They only stand in for the
+  // application's SQL when the project uses a compatible version; otherwise they aren't tested.
+  const compiled = d.queries.filter((q) => q.compiledWith);
+  if (compiled.length) {
+    const versions = await projectLibraryVersions(source, root, ["kysely", "drizzle-orm"]);
+    for (const q of d.queries) {
+      if (!q.compiledWith) {
+        queries.push(q);
+        continue;
+      }
+      const [lib, bundled] = q.compiledWith.split(" ") as [string, string];
+      const found = versions[lib] ?? [];
+      const bad = found.filter((v) => !sameCompileLine(bundled, v.version));
+      if (bad.length) {
+        unsupported.push({ via: q.via, origin: q.origin, construct: q.sql, reason: `the project uses ${lib} ${bad.map((v) => `${v.version} (${v.from})`).join(", ")}, but Crashpad compiles with ${lib} ${bundled}; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's` });
+        continue;
+      }
+      q.compiledWith = found.length ? `${lib} ${bundled}; project ${found.map((v) => `${v.version}${v.resolved ? "" : " (declared)"}`).join(", ")}` : `${lib} ${bundled}; project version not found`;
+      queries.push(q);
+    }
+  } else queries.push(...d.queries);
+  unsupported.push(...d.unsupported);
+  for (const m of d.parseFailures) scan.excluded.push(m);
+  let stoppedEarly = scan.stoppedEarly;
+  if (queries.length > limits.maxQueries) {
+    stoppedEarly = `more than ${limits.maxQueries} queries were found; the first ${limits.maxQueries} are tested`;
+    queries.length = limits.maxQueries;
+  }
+  return { queries, unsupported, excluded: scan.excluded, filesScanned: scan.files.length, stoppedEarly, clients: [...d.clientsSeen].sort(), limits };
+}
+
+class Discoverer {
+  private source: Source;
+  private aliases: PathAliases[];
+  private limits: DiscoveryLimits;
+  private mods = new Map<string, ModuleInfo>();
+  private files = new Set<string>();
+  queries: DiscoveredQuery[] = [];
+  unsupported: UnsupportedQuery[] = [];
+  parseFailures: Array<{ path: string; reason: string }> = [];
+  clientsSeen = new Set<string>();
+  private classifyCache = new Map<string, ClientKind | null>();
+  private libs: Record<string, Record<string, unknown>> = {};
+  private libVersions: Record<string, string> = {};
+  private placeholders: Placeholder[] = [];
+  private it: Interpreter;
+  private host: Host;
+  private mockDbs = new Map<string, unknown>();
+
+  constructor(source: Source, aliases: PathAliases[], limits: DiscoveryLimits) {
+    this.source = source;
+    this.aliases = aliases;
+    this.limits = limits;
+    const self = this;
+    this.host = {
+      placeholders: this.placeholders,
+      isLibrary: (v) => isMarkedLib(v),
+      resolveFree: (m, name) => self.resolveFree(m, name),
+    };
+    this.it = new Interpreter(this.host);
+  }
+
+  // ------------------------------------------------------------ loading
+
+  async load(code: Array<{ path: string; text: string }>): Promise<void> {
+    for (const f of code) this.files.add(f.path);
+    await this.loadLibs();
+    const queue = code.map((f) => ({ path: f.path, text: f.text as string | null }));
+    let extra = 0;
+    while (queue.length) {
+      const f = queue.shift()!;
+      if (this.mods.has(f.path)) continue;
+      const t = f.text ?? (await this.source.readFile(f.path));
+      if (t === null || t.length > this.limits.maxFileBytes) continue;
+      const m = parseModule(f.path, t);
+      if (!m.ast) {
+        this.parseFailures.push({ path: f.path, reason: `could not be parsed: ${m.parseError}` });
+        continue;
+      }
+      const info = this.analyze(m);
+      this.mods.set(f.path, info);
+      // Imported project files outside the scanned set (e.g. a schema module in an excluded folder).
+      for (const spec of [...[...info.top.values()].filter((b) => b.kind === "import").map((b) => (b as { source: string }).source), ...[...info.exports.values()].filter((e) => "source" in e).map((e) => (e as { source: string }).source), ...info.starExports]) {
+        if (!spec.startsWith(".") && !this.aliases.length) continue;
+        const r = await this.resolveAsync(spec, f.path);
+        if (r && !this.mods.has(r) && !this.files.has(r) && extra < 300) {
+          extra++;
+          this.files.add(r);
+          queue.push({ path: r, text: null });
+        }
+      }
+    }
+  }
+
+  private async resolveAsync(spec: string, from: string): Promise<string | null> {
+    const hit = resolveImport(spec, from, this.files, this.aliases);
+    if (hit) return hit;
+    // Not scanned: probe the source for the usual candidates.
+    const probe = new Set<string>();
+    const dir = from.includes("/") ? from.slice(0, from.lastIndexOf("/")) : ".";
+    const bases = spec.startsWith(".") ? [`${dir}/${spec}`] : this.aliases.flatMap((a) => a.paths.filter((p) => (p.wildcard ? spec.startsWith(p.prefix) : spec === p.prefix)).flatMap((p) => p.targets.map((t) => `${a.baseDir}/${t}${p.wildcard ? spec.slice(p.prefix.length) : ""}`)));
+    for (const b of bases) {
+      const { normalize } = await import("./modules.ts");
+      const n = normalize(b).replace(/\.(js|jsx|mjs|cjs)$/, "");
+      for (const e of [".ts", ".tsx", ".js", ".mjs", ".cjs", "/index.ts", "/index.js"]) probe.add(n + e);
+    }
+    for (const p of probe) if ((await this.source.readFile(p)) !== null) return p;
+    return null;
+  }
+
+  private async loadLibs(): Promise<void> {
+    const k = await import("kysely");
+    const dorm = await import("drizzle-orm");
+    const pgcore = await import("drizzle-orm/pg-core");
+    const npg = await import("drizzle-orm/node-postgres");
+    this.libVersions.kysely = packageVersion("kysely");
+    this.libVersions["drizzle-orm"] = packageVersion("drizzle-orm");
+    const dummyDialect = { createAdapter: () => new k.PostgresAdapter(), createDriver: () => new k.DummyDriver(), createIntrospector: (db: any) => new k.PostgresIntrospector(db), createQueryCompiler: () => new k.PostgresQueryCompiler() };
+    class CrashpadKysely extends k.Kysely<any> {
+      constructor(cfg?: { plugins?: unknown[] }) {
+        // A configuration Crashpad can't see could add plugins that change the SQL.
+        if (cfg instanceof Placeholder || (cfg as { plugins?: unknown })?.plugins instanceof Placeholder) throw new Unsupported("the Kysely instance's configuration is only known at runtime, so its plugins (which can change the SQL) aren't known");
+        if (cfg?.plugins !== undefined && !Array.isArray(cfg.plugins)) throw new Unsupported("the Kysely instance's plugins aren't a list Crashpad can read");
+        const plugins = (cfg?.plugins ?? []).map((p) => {
+          const name = (p as object)?.constructor?.name;
+          if (!name || !KYSELY_PLUGINS.has(name)) throw new Unsupported(`the Kysely instance uses the plugin ${name ?? "(unknown)"}, which can change the SQL in ways Crashpad doesn't model`);
+          return p as any;
+        });
+        super({ dialect: dummyDialect, plugins });
+      }
+    }
+    const wrap = (mod: Record<string, unknown>) => {
+      const o: Record<string, unknown> = {};
+      for (const [key, v] of Object.entries(mod)) o[key] = markLib(v);
+      return markLib(o);
+    };
+    this.libs.kysely = wrap({ ...k, Kysely: CrashpadKysely });
+    this.libs["drizzle-orm"] = wrap(dorm as Record<string, unknown>);
+    this.libs["drizzle-orm/pg-core"] = wrap(pgcore as Record<string, unknown>);
+    const drizzleFactory = (...args: unknown[]) => {
+      // drizzle(client), drizzle(url), drizzle(client, config) or drizzle({ connection, ...config }).
+      // A configuration that is only known at runtime may set `casing`, which changes every
+      // column name in the SQL, so it is refused rather than assumed absent.
+      args.forEach((a, i) => {
+        if (a instanceof Placeholder && i > 0) throw new Unsupported(`the Drizzle instance's configuration (${a.expr}) is only known at runtime, so its casing option isn't known`);
+      });
+      for (const a of args) {
+        if (!a || typeof a !== "object" || a instanceof Placeholder) continue;
+        const c = (a as { casing?: unknown }).casing;
+        if (c instanceof Placeholder) throw new Unsupported(`the Drizzle instance's casing option (${c.expr}) is only known at runtime`);
+        if (c !== undefined && c !== "snake_case" && c !== "camelCase") throw new Unsupported(`the Drizzle instance's casing option has a value Crashpad doesn't model (${String(c)})`);
+        if ((a as { schema?: unknown }).schema instanceof Placeholder) throw new Unsupported("the Drizzle instance's schema is only known at runtime");
+      }
+      const cfg = (args.find((a) => a && typeof a === "object" && !Array.isArray(a) && ("schema" in (a as object) || "casing" in (a as object))) ?? {}) as { schema?: Record<string, unknown>; casing?: string };
+      const schema = cfg.schema ? Object.fromEntries(Object.entries(cfg.schema).filter(([, v]) => v && typeof v === "object")) : undefined;
+      return (npg.drizzle as any).mock({ ...(schema ? { schema } : {}), ...(cfg.casing ? { casing: cfg.casing } : {}) });
+    };
+    this.libs["drizzle-orm/driver"] = wrap({ drizzle: drizzleFactory });
+  }
+
+  private libModule(spec: string): Record<string, unknown> | null {
+    if (spec === "kysely") return this.libs.kysely!;
+    if (spec === "drizzle-orm") return this.libs["drizzle-orm"]!;
+    if (spec === "drizzle-orm/pg-core") return this.libs["drizzle-orm/pg-core"]!;
+    if (/^drizzle-orm\/(node-postgres|postgres-js|neon-http|neon-serverless|vercel-postgres|pglite|pg-proxy|xata-http|aws-data-api\/pg|bun-sql)$/.test(spec)) return this.libs["drizzle-orm/driver"]!;
+    return null;
+  }
+
+  private analyze(m: ParsedModule): ModuleInfo {
+    const top = new Map<string, TopBinding>();
+    const exports = new Map<string, { local: string } | { source: string; imported: string }>();
+    const starExports: string[] = [];
+    const reassigned = new Set<string>();
+    walkAll(m.ast!, (n) => {
+      if (n.type === "AssignmentExpression" && n.left.type === "Identifier") reassigned.add(n.left.name);
+      if (n.type === "UpdateExpression" && n.argument.type === "Identifier") reassigned.add(n.argument.name);
+    });
+    const declare = (d: AstNode, kind: string) => {
+      const init = d.init ?? null;
+      const req = init && init.type === "CallExpression" && init.callee.type === "Identifier" && init.callee.name === "require" && init.arguments[0]?.type === "StringLiteral" ? init.arguments[0].value : null;
+      if (d.id.type === "Identifier") {
+        if (req) top.set(d.id.name, { kind: "import", source: req, imported: "*" });
+        else top.set(d.id.name, { kind: "var", init, mutable: kind !== "const" && reassigned.has(d.id.name) });
+      } else if (d.id.type === "ObjectPattern") {
+        for (const p of d.id.properties) {
+          if (p.type !== "ObjectProperty" || p.computed || p.value.type !== "Identifier") continue;
+          const key = p.key.name ?? p.key.value;
+          if (req) top.set(p.value.name, { kind: "import", source: req, imported: key });
+          else top.set(p.value.name, { kind: "var", init, mutable: kind !== "const", pattern: { key } });
+        }
+      }
+    };
+    for (const st of m.ast!.program.body as AstNode[]) {
+      const decl = st.type === "ExportNamedDeclaration" || st.type === "ExportDefaultDeclaration" ? st.declaration : st;
+      if (st.type === "ImportDeclaration") {
+        if (st.importKind === "type") continue;
+        for (const s of st.specifiers) {
+          if (s.importKind === "type") continue;
+          const imported = s.type === "ImportDefaultSpecifier" ? "default" : s.type === "ImportNamespaceSpecifier" ? "*" : (s.imported.name ?? s.imported.value);
+          top.set(s.local.name, { kind: "import", source: st.source.value, imported });
+        }
+        continue;
+      }
+      if (st.type === "ExportAllDeclaration") {
+        starExports.push(st.source.value);
+        continue;
+      }
+      if (st.type === "ExportNamedDeclaration" && st.source) {
+        for (const s of st.specifiers) exports.set(s.exported.name ?? s.exported.value, { source: st.source.value, imported: s.local?.name ?? "*" });
+        continue;
+      }
+      if (decl?.type === "VariableDeclaration") {
+        for (const d of decl.declarations) {
+          declare(d, decl.kind);
+          if (st.type === "ExportNamedDeclaration" && d.id.type === "Identifier") exports.set(d.id.name, { local: d.id.name });
+        }
+      } else if (decl?.type === "FunctionDeclaration" && decl.id) {
+        top.set(decl.id.name, { kind: "func", node: decl });
+        if (st.type !== decl.type) exports.set(st.type === "ExportDefaultDeclaration" ? "default" : decl.id.name, { local: decl.id.name });
+      } else if (decl?.type === "ClassDeclaration" && decl.id) {
+        top.set(decl.id.name, { kind: "class" });
+        if (st.type !== decl.type) exports.set(st.type === "ExportDefaultDeclaration" ? "default" : decl.id.name, { local: decl.id.name });
+      }
+      if (st.type === "ExportNamedDeclaration" && !st.declaration) {
+        for (const s of st.specifiers) exports.set(s.exported.name ?? s.exported.value, { local: s.local.name });
+      }
+      if (st.type === "ExportDefaultDeclaration" && st.declaration && !["FunctionDeclaration", "ClassDeclaration"].includes(st.declaration.type)) {
+        if (st.declaration.type === "Identifier") exports.set("default", { local: st.declaration.name });
+        else {
+          top.set("*default*", { kind: "var", init: st.declaration, mutable: false });
+          exports.set("default", { local: "*default*" });
+        }
+      }
+      // CommonJS: module.exports = x / { a, b }; exports.a = x
+      if (st.type === "ExpressionStatement" && st.expression.type === "AssignmentExpression") {
+        const l = st.expression.left;
+        const r = st.expression.right;
+        const isModExports = l.type === "MemberExpression" && l.object.type === "Identifier" && l.object.name === "module" && l.property.name === "exports";
+        if (isModExports && r.type === "Identifier") exports.set("default", { local: r.name });
+        else if (isModExports && r.type === "ObjectExpression") {
+          for (const p of r.properties) if (p.type === "ObjectProperty" && p.value.type === "Identifier") exports.set(p.key.name ?? p.key.value, { local: p.value.name });
+        } else if (l.type === "MemberExpression" && l.object.type === "Identifier" && l.object.name === "exports" && r.type === "Identifier") exports.set(l.property.name, { local: r.name });
+      }
+    }
+    const scope: Scope = { vars: new Map(), parent: null };
+    for (const [name, b] of top) {
+      if (b.kind === "var") {
+        if (b.mutable || !b.init) scope.vars.set(name, { kind: "runtime", name });
+        else if (b.pattern) scope.vars.set(name, { kind: "const", init: { type: "MemberExpression", object: b.init, property: { type: "Identifier", name: b.pattern.key }, computed: false, start: b.init.start, end: b.init.end } as AstNode, scope, module: m });
+        else scope.vars.set(name, { kind: "const", init: b.init, scope, module: m });
+      }
+    }
+    return { m, top, exports, starExports, scope };
+  }
+
+  // ------------------------------------------------------------ name resolution
+
+  /** Find the module and local binding an exported name refers to. */
+  private resolveExport(path: string, name: string, seen = new Set<string>()): { info: ModuleInfo; local: string } | { lib: Record<string, unknown>; name: string } | null {
+    const key = `${path}#${name}`;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    const info = this.mods.get(path);
+    if (!info) return null;
+    const e = info.exports.get(name);
+    if (e && "local" in e) return { info, local: e.local };
+    if (e && "source" in e) return this.resolveImportName(e.source, e.imported, path, seen);
+    for (const s of info.starExports) {
+      const r = this.resolveImportName(s, name, path, seen);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  private resolveImportName(spec: string, imported: string, from: string, seen = new Set<string>()): { info: ModuleInfo; local: string } | { lib: Record<string, unknown>; name: string } | null {
+    const lib = this.libModule(spec);
+    if (lib) return { lib, name: imported };
+    const target = resolveImport(spec, from, this.files, this.aliases);
+    if (!target) return null;
+    if (imported === "*") return { info: this.mods.get(target)!, local: "*" };
+    return this.resolveExport(target, imported, seen);
+  }
+
+  /** Value of a name for the interpreter: module scope, imports, libraries. */
+  resolveFree(m: ParsedModule, name: string): unknown {
+    const info = this.mods.get(m.path);
+    const b = info?.top.get(name);
+    if (!b) return new Runtime(name);
+    if (b.kind === "import") {
+      const r = this.resolveImportName(b.source, b.imported, m.path);
+      if (!r) return new Runtime(name);
+      if ("lib" in r) return r.name === "*" || r.name === "default" ? (r.name === "*" ? r.lib : (r.lib.default ?? r.lib)) : r.lib[r.name] ?? new Runtime(name);
+      if (!r.info) return new Runtime(name);
+      if (r.local === "*") return this.namespace(r.info);
+      return this.valueOf(r.info, r.local);
+    }
+    if (b.kind === "func" || b.kind === "class") return new Runtime(`${name} (application code)`);
+    return new Runtime(name);
+  }
+
+  private valueOf(info: ModuleInfo, local: string): unknown {
+    const client = this.classifyName(info, local);
+    if (client?.kind === "drizzle" || client?.kind === "kysely") return this.mockFor(info, local, client);
+    if (client?.kind === "prisma" && client.kysely) return markLib({ $kysely: new (this.libs.kysely!.Kysely as new () => unknown)() });
+    const sb = info.scope.vars.get(local);
+    if (sb) return this.it.evalBinding(sb, local);
+    const top = info.top.get(local);
+    if (top?.kind === "import") return this.resolveFree(info.m, local);
+    return new Runtime(local);
+  }
+
+  private namespace(info: ModuleInfo): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const name of info.exports.keys()) {
+      try {
+        const r = this.resolveExport(info.m.path, name);
+        if (!r) continue;
+        const v = "lib" in r ? r.lib[r.name] : this.valueOf(r.info, r.local);
+        if (!(v instanceof Runtime)) out[name] = v;
+      } catch {
+        /* an export Crashpad can't evaluate is left out */
+      }
+    }
+    return out;
+  }
+
+  private mockFor(info: ModuleInfo, local: string, client: ClientKind): unknown {
+    const key = `${info.m.path}#${local}`;
+    if (this.mockDbs.has(key)) return this.mockDbs.get(key);
+    let db: unknown;
+    const c = client as { init: AstNode | null; module: ParsedModule | null };
+    if (c.init && c.module) db = this.it.eval(c.init, c.module, this.mods.get(c.module.path)!.scope);
+    else db = client.kind === "kysely" ? new (this.libs.kysely!.Kysely as new () => unknown)() : (this.libs["drizzle-orm/driver"]!.drizzle as () => unknown)();
+    this.mockDbs.set(key, markLib(db));
+    return db;
+  }
+
+  // ------------------------------------------------------------ client classification
+
+  private classifyName(info: ModuleInfo, local: string, depth = 0): ClientKind | null {
+    const key = `${info.m.path}#${local}`;
+    if (this.classifyCache.has(key)) return this.classifyCache.get(key)!;
+    this.classifyCache.set(key, null);
+    let out: ClientKind | null = null;
+    if (depth < 12) {
+      const b = info.top.get(local);
+      if (b?.kind === "var" && b.init && !b.mutable) out = this.classifyExpr(b.init, info, null, depth + 1);
+      else if (b?.kind === "import") {
+        const r = this.resolveImportName(b.source, b.imported, info.m.path);
+        if (r && !("lib" in r) && r.info && r.local !== "*") out = this.classifyName(r.info, r.local, depth + 1);
+      } else if (b?.kind === "func") out = this.wrapperOf(b.node, info, local);
+    }
+    this.classifyCache.set(key, out);
+    return out;
+  }
+
+  /** Which client an expression creates or refers to. `scope` resolves function-local names. */
+  classifyExpr(e: AstNode, info: ModuleInfo, scope: LocalScope | null, depth = 0): ClientKind | null {
+    if (depth > 12) return null;
+    switch (e.type) {
+      case "TSAsExpression":
+      case "TSSatisfiesExpression":
+      case "TSNonNullExpression":
+      case "ParenthesizedExpression":
+      case "AwaitExpression":
+        return this.classifyExpr(e.expression ?? e.argument, info, scope, depth + 1);
+      case "LogicalExpression":
+        return this.classifyExpr(e.right, info, scope, depth + 1) ?? this.classifyExpr(e.left, info, scope, depth + 1);
+      case "ConditionalExpression":
+        return this.classifyExpr(e.consequent, info, scope, depth + 1) ?? this.classifyExpr(e.alternate, info, scope, depth + 1);
+      case "Identifier": {
+        const local = scope?.lookup(e.name);
+        if (local) return local.client ?? (local.init ? this.classifyExpr(local.init, info, local.scope, depth + 1) : null);
+        return this.classifyName(info, e.name, depth + 1);
+      }
+      case "MemberExpression": {
+        // prisma.$kysely (prisma-extension-kysely) is a Kysely instance.
+        if (!e.computed && e.property.name === "$kysely") {
+          const o = this.classifyExpr(e.object, info, scope, depth + 1);
+          if (o?.kind === "prisma" && o.kysely) return { kind: "kysely", init: null, module: null };
+        }
+        // globalThis.prisma / global.db patterns are runtime caches; the initializer is elsewhere.
+        return null;
+      }
+      case "NewExpression": {
+        const lib = this.libRef(e.callee, info);
+        if (lib && lib.source === "pg" && (lib.name === "Pool" || lib.name === "Client")) return this.seen({ kind: "pg" }, info, e);
+        if (lib && /(^@prisma\/client$|prisma|\/client$)/.test(lib.source) && lib.name === "PrismaClient") return this.seen({ kind: "prisma" }, info, e);
+        if (lib && lib.source === "kysely" && lib.name === "Kysely") return this.seen({ kind: "kysely", init: e, module: info.m }, info, e);
+        return null;
+      }
+      case "CallExpression": {
+        const lib = this.libRef(e.callee, info);
+        if (lib && lib.source === "postgres" && (lib.name === "default" || lib.name === "*")) return this.seen({ kind: "postgres-js" }, info, e);
+        // prisma.$extends(kyselyExtension({ kysely: … })) from prisma-extension-kysely: Prisma Client with $kysely.
+        if (e.callee.type === "MemberExpression" && e.callee.property.name === "$extends") {
+          const recv = this.classifyExpr(e.callee.object, info, scope, depth + 1);
+          const arg = e.arguments[0];
+          const ext = arg?.type === "CallExpression" ? this.libRef(arg.callee, info) : null;
+          if (recv?.kind === "prisma" && ext?.source === "prisma-extension-kysely") return this.seen({ kind: "prisma", kysely: true }, info, e);
+          if (recv?.kind === "prisma") return recv;
+        }
+        // Singleton helpers: remember("db", () => new PrismaClient()), cache(() => new Pool()) …
+        // Assumes the helper returns what the function creates; the clients list says so.
+        const last = e.arguments[e.arguments.length - 1];
+        const isDbLib = !!lib && /^(pg|postgres|kysely|@prisma\/client|drizzle-orm(\/.*)?)$/.test(lib.source);
+        if (!isDbLib && e.callee.type === "Identifier" && last && (last.type === "ArrowFunctionExpression" || last.type === "FunctionExpression")) {
+          const body = last.body.type === "BlockStatement" ? last.body.body.find((st: AstNode) => st.type === "ReturnStatement")?.argument : last.body;
+          if (body) {
+            const inner = this.classifyExpr(body, info, scope, depth + 1);
+            if (inner) {
+              this.clientsSeen.add(`${describe(inner)} created through ${e.callee.name}() (${info.m.path}:${e.loc?.start.line ?? 1}); Crashpad assumes ${e.callee.name}() returns it`);
+              return inner;
+            }
+          }
+        }
+        if (lib && /^drizzle-orm\//.test(lib.source) && lib.name === "drizzle") return this.seen({ kind: "drizzle", init: e, module: info.m }, info, e);
+        if (e.callee.type === "MemberExpression") {
+          const recv = this.classifyExpr(e.callee.object, info, scope, depth + 1);
+          const method = e.callee.property.name;
+          if (recv?.kind === "pg" && method === "connect") return { kind: "pg" };
+          if (recv?.kind === "prisma" && method === "$extends") return { kind: "prisma" };
+          if (recv?.kind === "kysely" && (method === "withSchema" || method === "withPlugin" || method === "withoutPlugins")) return null;
+          // A builder chain (db.selectFrom(…).where(…)) is still that library's builder.
+          if (recv && (recv.kind === "kysely" || recv.kind === "drizzle")) return recv;
+        }
+        return null;
+      }
+      default:
+        return null;
+    }
+  }
+
+  private seen(c: ClientKind, info: ModuleInfo, e: AstNode): ClientKind {
+    this.clientsSeen.add(`${describe(c)} (${info.m.path}:${e.loc?.start.line ?? 1})`);
+    return c;
+  }
+
+  /** `import { Pool } from "pg"` / `import pg from "pg"; new pg.Pool()` → { source: "pg", name: "Pool" }. */
+  private libRef(callee: AstNode, info: ModuleInfo): { source: string; name: string } | null {
+    if (callee.type === "Identifier") {
+      const b = info.top.get(callee.name);
+      if (b?.kind === "import") return { source: b.source, name: b.imported };
+      return null;
+    }
+    if (callee.type === "MemberExpression" && callee.object.type === "Identifier") {
+      const b = info.top.get(callee.object.name);
+      if (b?.kind === "import" && (b.imported === "default" || b.imported === "*")) return { source: b.source, name: callee.property.name };
+    }
+    return null;
+  }
+
+  /** A function that passes its arguments straight to a pg client's query(text, values). */
+  private wrapperOf(fn: AstNode, info: ModuleInfo, name: string): ClientKind | null {
+    const params = (fn.params as AstNode[]).map((p) => (p.type === "Identifier" ? p.name : p.type === "AssignmentPattern" && p.left.type === "Identifier" ? p.left.name : null));
+    let found: ClientKind | null = null;
+    walkAll(fn.body, (n) => {
+      if (found || n.type !== "CallExpression" || n.callee.type !== "MemberExpression" || n.callee.property.name !== "query") return;
+      const recv = this.classifyExpr(n.callee.object, info, null);
+      if (recv?.kind !== "pg") return;
+      const a0 = n.arguments[0];
+      const a1 = n.arguments[1];
+      const textArg = a0?.type === "Identifier" ? params.indexOf(a0.name) : -1;
+      if (textArg < 0) return;
+      const valuesArg = a1?.type === "Identifier" ? params.indexOf(a1.name) : -1;
+      found = { kind: "pg-wrapper", textArg, valuesArg: valuesArg >= 0 ? valuesArg : null, via: name };
+      if (name !== "(wrapper)") this.clientsSeen.add(`node-postgres query wrapper ${name}() (${info.m.path}:${fn.loc?.start.line ?? 1})`);
+    });
+    return found;
+  }
+
+  // ------------------------------------------------------------ extraction
+
+  extract(path: string): void {
+    const info = this.mods.get(path);
+    if (!info) return;
+    const visit = (n: AstNode, scope: LocalScope, interp: Scope, ancestors: AstNode[]) => {
+      if (!n || typeof n !== "object") return;
+      let s = scope;
+      let is = interp;
+      if (isFunction(n)) {
+        s = new LocalScope(scope);
+        is = { vars: new Map(), parent: interp };
+        for (const p of n.params as AstNode[]) bindParam(s, is, p);
+        const parent = ancestors[ancestors.length - 1];
+        // Callback of client.transaction(...) / $transaction(...): its first parameter is the same client.
+        if (parent?.type === "CallExpression" && parent.callee.type === "MemberExpression" && /^(\$?transaction|execute|begin)$/.test(parent.callee.property.name ?? "")) {
+          const recv = this.chainClient(parent.callee.object, info, scope);
+          const p0 = (n.params as AstNode[])[0];
+          if (recv && p0?.type === "Identifier") {
+            s.declare(p0.name, { init: null, scope: s, client: recv.client.kind === "pg-wrapper" ? { kind: "pg" } : recv.client });
+            if (recv.client.kind === "drizzle" || recv.client.kind === "kysely") {
+              try {
+                is.vars.set(p0.name, { kind: "value", value: this.it.eval(recv.root, info.m, interp) });
+              } catch {
+                /* left as a runtime value: its chains are reported */
+              }
+            }
+          }
+        }
+      }
+      // Module-level names are resolved by the module analysis (imports, exports, require).
+      if (n.type === "BlockStatement") {
+        s = new LocalScope(s);
+        is = { vars: new Map(), parent: is };
+        hoist(n.body, s, is, info.m);
+      }
+      if (n.type === "CallExpression" || n.type === "TaggedTemplateExpression" || n.type === "OptionalCallExpression") {
+        if (this.site(n, info, s, is, ancestors)) return;
+      }
+      for (const key of Object.keys(n)) {
+        if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments" || key === "extra") continue;
+        const v = n[key];
+        if (Array.isArray(v)) for (const c of v) visit(c, s, is, [...ancestors, n]);
+        else if (v && typeof v === "object" && typeof v.type === "string") visit(v, s, is, [...ancestors, n]);
+      }
+    };
+    visit(info.m.ast!.program, new LocalScope(null), info.scope, []);
+  }
+
+  /** The root identifier of a member/call chain and the client it refers to. */
+  private chainClient(e: AstNode, info: ModuleInfo, scope: LocalScope): { root: AstNode; client: ClientKind } | null {
+    let cur = e;
+    while (cur) {
+      if (cur.type === "CallExpression" || cur.type === "OptionalCallExpression") cur = cur.callee;
+      else if (cur.type === "MemberExpression" || cur.type === "OptionalMemberExpression") cur = cur.object;
+      else if (cur.type === "TaggedTemplateExpression") cur = cur.tag;
+      else if (["TSNonNullExpression", "TSAsExpression", "ParenthesizedExpression", "AwaitExpression"].includes(cur.type)) cur = cur.expression ?? cur.argument;
+      else break;
+    }
+    if (cur?.type !== "Identifier") return null;
+    const client = this.classifyExpr(cur, info, scope);
+    return client ? { root: cur, client } : null;
+  }
+
+  /** Handle a call/tag site. Returns true when the whole subtree was consumed. */
+  private site(n: AstNode, info: ModuleInfo, scope: LocalScope, interp: Scope, ancestors: AstNode[]): boolean {
+    const m = info.m;
+    const parent = ancestors[ancestors.length - 1];
+    // Only the top of a chain: `a.b().c()` is handled once, at `.c()`.
+    if (parent && (parent.type === "MemberExpression" || parent.type === "OptionalMemberExpression") && parent.object === n) return false;
+    const callee = n.type === "TaggedTemplateExpression" ? n.tag : n.callee;
+
+    // Kysely raw: sql`...`.execute(db)
+    if (n.type === "CallExpression" && callee.type === "MemberExpression" && callee.property.name === "execute" && callee.object.type === "TaggedTemplateExpression") {
+      const tagLib = this.libRef(callee.object.tag.type === "TSInstantiationExpression" ? callee.object.tag.expression : callee.object.tag, info);
+      if (tagLib?.source === "kysely" && tagLib.name === "sql") {
+        this.compileWith(n, m, "kysely-sql", () => {
+          const raw = this.it.eval(callee.object, m, interp) as { compile: (db: unknown) => { sql: string; parameters: readonly unknown[] } };
+          const db = this.it.eval(n.arguments[0], m, interp);
+          return raw.compile(db);
+        });
+        return true;
+      }
+    }
+
+    const chain = this.chainClient(callee, info, scope);
+    if (!chain) {
+      this.unrecognized(n, m);
+      return false;
+    }
+    const c = chain.client;
+    switch (c.kind) {
+      case "pg": {
+        if (n.type !== "CallExpression" || callee.type !== "MemberExpression" || callee.property.name !== "query" || callee.object !== chain.root) return false;
+        // Inside a query wrapper the text is the wrapper's parameter: its call sites are the queries.
+        const fnNode = [...ancestors].reverse().find(isFunction);
+        if (fnNode && n.arguments[0]?.type === "Identifier" && this.wrapperOf(fnNode, info, "(wrapper)")) return true;
+        this.rawCall(n, m, interp, "pg", 0, 1);
+        return true;
+      }
+      case "pg-wrapper": {
+        if (n.type !== "CallExpression" || callee !== chain.root) return false;
+        this.rawCall(n, m, interp, "pg", c.textArg, c.valuesArg);
+        return true;
+      }
+      case "postgres-js": {
+        if (n.type === "TaggedTemplateExpression" && callee === chain.root) {
+          this.template(n, m, interp, "postgres-js");
+          return true;
+        }
+        if (n.type === "CallExpression" && callee.type === "MemberExpression" && callee.property.name === "unsafe" && callee.object === chain.root) {
+          this.rawCall(n, m, interp, "postgres-js", 0, 1);
+          return true;
+        }
+        return false;
+      }
+      case "prisma": {
+        const prop = callee.type === "MemberExpression" ? callee.property.name : null;
+        if (n.type === "CallExpression" && prop && (KYSELY_TERMINALS.has(prop) || prop === "compile") && chainHas(callee.object, "$kysely")) {
+          if (!c.kysely) {
+            this.unsupported.push({ via: "kysely-builder", origin: loc(m, n), construct: text(m, n), reason: "a $kysely chain on a Prisma client Crashpad didn't see extended with prisma-extension-kysely" });
+            return true;
+          }
+          this.compileWith(n, m, "kysely-builder", () => {
+            const b = this.it.eval(callee.object, m, interp) as { compile?: () => { sql: string; parameters: readonly unknown[] } };
+            if (!b || typeof b.compile !== "function") throw new Unsupported("this chain doesn't end in a Kysely query");
+            return b.compile();
+          });
+          return true;
+        }
+        if (n.type === "TaggedTemplateExpression" && (prop === "$queryRaw" || prop === "$executeRaw") && callee.object === chain.root) {
+          this.template(n, m, interp, "prisma-raw");
+          return true;
+        }
+        if (n.type === "CallExpression" && (prop === "$queryRawUnsafe" || prop === "$executeRawUnsafe") && callee.object === chain.root) {
+          this.rawCall(n, m, interp, "prisma-raw", 0, "rest");
+          return true;
+        }
+        if (n.type === "CallExpression" && (prop === "$queryRaw" || prop === "$executeRaw")) {
+          this.unsupported.push({ via: "prisma-raw", origin: loc(m, n), construct: text(m, n), reason: "Prisma.sql/Prisma.join fragments passed to $queryRaw are composed at runtime; only inline $queryRaw`...` templates are resolved" });
+          return true;
+        }
+        if (n.type === "CallExpression" && prop && PRISMA_MODEL_OPS[prop] && callee.object.type === "MemberExpression" && callee.object.object === chain.root) {
+          this.unsupported.push({ via: "prisma-model", origin: loc(m, n), construct: text(m, n), category: PRISMA_MODEL_OPS[prop], reason: `Prisma Client model query (${callee.object.property.name}.${prop}): Prisma's query engine generates this SQL at runtime, and Crashpad doesn't run it, so it isn't tested` });
+          return true;
+        }
+        return false;
+      }
+      case "kysely": {
+        if (n.type !== "CallExpression" || callee.type !== "MemberExpression") return false;
+        const prop = callee.property.name;
+        if (prop === "transaction" || prop === "connection") return false;
+        if (KYSELY_TERMINALS.has(prop) || prop === "compile") {
+          this.compileWith(n, m, "kysely-builder", () => {
+            const b = this.it.eval(callee.object, m, interp) as { compile?: () => { sql: string; parameters: readonly unknown[] } };
+            if (!b || typeof b.compile !== "function") throw new Unsupported("this chain doesn't end in a Kysely query");
+            return b.compile();
+          });
+          return true;
+        }
+        if (this.storedChain(parent)) {
+          if (!this.constDeclarator(ancestors)) this.unsupported.push({ via: "kysely-builder", origin: loc(m, n), construct: text(m, n), reason: "the query is built in several steps (stored in a variable and extended later); Crashpad resolves single-expression chains and unmodified const builders only" });
+          return true;
+        }
+        return false;
+      }
+      case "drizzle": {
+        if (n.type !== "CallExpression" || callee.type !== "MemberExpression") return false;
+        const prop = callee.property.name;
+        if (prop === "transaction") return false;
+        // db.execute(sql`...`)
+        if (prop === "execute" && callee.object === chain.root) {
+          this.compileWith(n, m, "drizzle-sql", () => {
+            const db = this.it.eval(callee.object, m, interp) as { dialect?: { sqlToQuery: (s: unknown) => { sql: string; params: unknown[] } } };
+            const s = this.it.eval(n.arguments[0], m, interp) as { getSQL?: () => unknown };
+            if (!s || typeof s.getSQL !== "function") throw new Unsupported("db.execute() receives something that isn't a Drizzle sql`` template");
+            const dialect = (db as any).dialect ?? (db as any)._?.dialect ?? new (this.libs["drizzle-orm/pg-core"]!.PgDialect as new () => any)();
+            const q = dialect.sqlToQuery(s.getSQL());
+            return { sql: q.sql, parameters: q.params };
+          });
+          return true;
+        }
+        const relational = callee.object.type === "MemberExpression" && callee.object.object.type === "MemberExpression" && callee.object.object.property.name === "query";
+        const terminal = DRIZZLE_TERMINALS.has(prop);
+        const executed = terminal || this.awaitedOrReturned(ancestors);
+        if (!executed) {
+          if (this.storedChain(parent) && !this.constDeclarator(ancestors)) this.unsupported.push({ via: "drizzle-builder", origin: loc(m, n), construct: text(m, n), reason: "the query is built in several steps (stored in a variable and extended later); Crashpad resolves single-expression chains and unmodified const builders only" });
+          return this.storedChain(parent);
+        }
+        const via: QueryVia = "drizzle-builder";
+        this.compileWith(n, m, via, () => {
+          const target = terminal ? callee.object : n;
+          const b = this.it.eval(target, m, interp) as { toSQL?: () => { sql: string; params: unknown[] } };
+          if (!b || typeof b.toSQL !== "function") throw new Unsupported(relational ? "a relational query Crashpad couldn't build (the schema passed to drizzle() wasn't resolved)" : "this chain doesn't end in a Drizzle query");
+          const q = b.toSQL();
+          return { sql: q.sql, parameters: q.params };
+        }, relational ? "drizzle-relational" : undefined);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The chain is the initializer of a `const` declaration (resolved where it is executed). */
+  private constDeclarator(ancestors: AstNode[]): boolean {
+    const d = ancestors[ancestors.length - 1];
+    const decl = ancestors[ancestors.length - 2];
+    return d?.type === "VariableDeclarator" && decl?.type === "VariableDeclaration" && decl.kind === "const";
+  }
+
+  private storedChain(parent: AstNode | undefined): boolean {
+    return !!parent && (parent.type === "VariableDeclarator" || parent.type === "AssignmentExpression");
+  }
+
+  private awaitedOrReturned(ancestors: AstNode[]): boolean {
+    for (let i = ancestors.length - 1; i >= 0; i--) {
+      const a = ancestors[i]!;
+      if (a.type === "AwaitExpression" || a.type === "ReturnStatement") return true;
+      if (a.type === "ArrowFunctionExpression") return a.body === ancestors[i + 1] || (i + 1 === ancestors.length);
+      if (["TSAsExpression", "TSNonNullExpression", "ParenthesizedExpression", "ArrayExpression", "SpreadElement"].includes(a.type)) continue;
+      if (a.type === "CallExpression" && a.callee.type === "MemberExpression" && a.callee.object.type === "Identifier" && a.callee.object.name === "Promise") continue;
+      return false;
+    }
+    return false;
+  }
+
+  /** client.query(text, values) and wrappers. */
+  private rawCall(n: AstNode, m: ParsedModule, interp: Scope, via: QueryVia, textArg: number, valuesArg: number | null | "rest"): void {
+    const a = n.arguments[textArg];
+    if (!a) return;
+    let textNode = a;
+    let valuesNode: AstNode | null = valuesArg === "rest" ? null : valuesArg !== null ? n.arguments[valuesArg] ?? null : null;
+    // { text, values } config object
+    if (a.type === "ObjectExpression") {
+      const get = (k: string) => a.properties.find((p: AstNode) => p.type === "ObjectProperty" && (p.key.name ?? p.key.value) === k)?.value;
+      textNode = get("text");
+      valuesNode = get("values") ?? valuesNode;
+      if (!textNode) {
+        this.unsupported.push({ via, origin: loc(m, n), construct: text(m, n), reason: "the query config object has no literal text property" });
+        return;
+      }
+    }
+    let sqlText: unknown;
+    try {
+      sqlText = this.it.eval(textNode, m, interp);
+    } catch (err) {
+      this.unsupported.push({ via, origin: loc(m, n), construct: text(m, n), reason: `the SQL text isn't known before runtime: ${(err as Error).message}` });
+      return;
+    }
+    if (typeof sqlText !== "string") {
+      this.unsupported.push({ via, origin: loc(m, n), construct: text(m, n), reason: sqlText instanceof Runtime ? `the SQL text is built at runtime (${sqlText.expr})` : "the SQL text isn't a string Crashpad can read" });
+      return;
+    }
+    let params: ParamSlot[] | null = [];
+    if (valuesArg === "rest") params = n.arguments.slice(textArg + 1).map((x: AstNode) => this.slot(x, m, interp));
+    else if (valuesNode) {
+      if (valuesNode.type === "ArrayExpression" && !valuesNode.elements.some((e: AstNode | null) => !e || e.type === "SpreadElement")) params = valuesNode.elements.map((x: AstNode) => this.slot(x, m, interp));
+      else params = null; // a values array built at runtime
+    }
+    this.addSql(n, m, via, sqlText, params, undefined, valuesNode ? text(m, valuesNode) : null);
+  }
+
+  /** Tagged template whose interpolations are bound parameters (postgres.js, Prisma $queryRaw). */
+  private template(n: AstNode, m: ParsedModule, interp: Scope, via: QueryVia): void {
+    const q = n.quasi;
+    let sql = "";
+    const params: ParamSlot[] = [];
+    for (let i = 0; i < q.quasis.length; i++) {
+      sql += q.quasis[i].value.cooked ?? "";
+      if (i < q.expressions.length) {
+        const e = q.expressions[i];
+        const fragment = e.type === "TaggedTemplateExpression" || (e.type === "CallExpression" && (this.chainClient(e.callee, this.mods.get(m.path)!, new LocalScope(null))?.client.kind === via.replace("-raw", "") || /^(Prisma\.)?(sql|join|raw|empty)$/.test(text(m, e.callee)) || text(m, e.callee).startsWith("Prisma.") || text(m, e.callee).startsWith("sql")));
+        if (fragment) {
+          this.unsupported.push({ via, origin: loc(m, n), construct: text(m, n), reason: `interpolates a SQL fragment or helper (${text(m, e)}), which is composed at runtime` });
+          return;
+        }
+        params.push(this.slot(e, m, interp));
+        sql += `$${params.length}`;
+      }
+    }
+    this.addSql(n, m, via, sql, params);
+  }
+
+  private slot(e: AstNode, m: ParsedModule, interp: Scope): ParamSlot {
+    try {
+      const v = this.it.eval(e, m, interp);
+      if (v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean") return { kind: "literal", value: v };
+    } catch {
+      /* runtime */
+    }
+    return { kind: "runtime", expr: text(m, e) };
+  }
+
+  private compileWith(n: AstNode, m: ParsedModule, via: QueryVia, fn: () => { sql: string; parameters: readonly unknown[] }, unsupportedVia?: DiscoveryVia): void {
+    const start = this.placeholders.length;
+    let out: { sql: string; parameters: readonly unknown[] };
+    try {
+      out = fn();
+    } catch (err) {
+      const reason = err instanceof Unsupported ? err.message : `Crashpad couldn't compile this chain: ${(err as Error).message}`;
+      this.unsupported.push({ via: unsupportedVia ?? via, origin: loc(m, n), construct: text(m, n), reason });
+      return;
+    }
+    const tokens = this.placeholders.slice(start);
+    for (const p of tokens) {
+      if (out.sql.includes(p.token)) {
+        this.unsupported.push({ via, origin: loc(m, n), construct: text(m, n), reason: `a table or column name is only known at runtime (${p.expr})` });
+        return;
+      }
+    }
+    const params: ParamSlot[] = out.parameters.map((v) => {
+      if (v instanceof Placeholder) return { kind: "runtime", expr: v.expr };
+      const tok = tokens.find((p) => typeof v === "string" && v.includes(p.token));
+      if (tok) return { kind: "runtime", expr: tok.expr };
+      if (v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean") return { kind: "literal", value: v };
+      if (v instanceof Date) return { kind: "literal", value: v.toISOString() };
+      if (typeof v === "bigint") return { kind: "literal", value: v.toString() };
+      return { kind: "literal", value: JSON.stringify(v) };
+    });
+    const lib = via.startsWith("kysely") ? "kysely" : via.startsWith("drizzle") ? "drizzle-orm" : null;
+    this.addSql(n, m, via, out.sql, params, lib ? `${lib} ${this.libVersions[lib]}` : undefined);
+  }
+
+  private addSql(n: AstNode, m: ParsedModule, via: QueryVia, sql: string, params: ParamSlot[] | null, compiledWith?: string, valuesExpr?: string | null): void {
+    const origin = loc(m, n);
+    let stmts;
+    try {
+      stmts = parseStatements(sql);
+    } catch (err) {
+      this.unsupported.push({ via, origin, construct: text(m, n), reason: `the SQL doesn't parse as PostgreSQL: ${(err as SqlParseError).message}` });
+      return;
+    }
+    if (stmts.length !== 1) {
+      this.unsupported.push({ via, origin, construct: text(m, n), reason: `the text holds ${stmts.length} statements; Crashpad tests single statements` });
+      return;
+    }
+    const st = stmts[0]!;
+    const category = categorize(st.kind, st.node);
+    // Session and transaction control (BEGIN, SET, LISTEN…) aren't application queries.
+    if (!category && IGNORED_KINDS.has(st.kind)) return;
+    if (!category) {
+      this.unsupported.push({ via, origin, construct: text(m, n), reason: `${st.kind} statements aren't tested (only SELECT, INSERT, UPDATE, DELETE and MERGE)` });
+      return;
+    }
+    const needed = maxParamNumber(st.node);
+    let slots: ParamSlot[];
+    if (params === null) slots = Array.from({ length: needed }, (_, i) => ({ kind: "runtime" as const, expr: `${valuesExpr ?? "values"}[${i}]` }));
+    else {
+      slots = params.slice(0, needed);
+      for (let i = slots.length; i < needed; i++) slots.push({ kind: "runtime", expr: `(parameter $${i + 1} not supplied in the source)` });
+    }
+    this.queries.push({ id: `${via}:${origin.path}:${origin.line}:${origin.column}`, via, origin, sql: sql.trim(), params: slots, category, ...(compiledWith ? { compiledWith } : {}) });
+  }
+
+  /** `.query("SELECT …")` on something that isn't a recognized client: reported, not tested. */
+  private unrecognized(n: AstNode, m: ParsedModule): void {
+    if (n.type !== "CallExpression" || n.callee.type !== "MemberExpression") return;
+    const prop = n.callee.property.name;
+    if (!["query", "execute", "raw", "unsafe", "none", "one", "many", "any", "oneOrNone", "manyOrNone"].includes(prop)) return;
+    const a = n.arguments[0];
+    const lit = a?.type === "StringLiteral" ? a.value : a?.type === "TemplateLiteral" && a.expressions.length === 0 ? a.quasis[0].value.cooked : null;
+    if (!lit || !/^\s*(with|select|insert|update|delete|merge)\b/i.test(lit)) return;
+    try {
+      const st = parseStatements(lit);
+      if (st.length !== 1 || !categorize(st[0]!.kind, st[0]!.node)) return;
+    } catch {
+      return;
+    }
+    this.unsupported.push({ via: "unrecognized-client", origin: loc(m, n), construct: text(m, n), reason: `SQL passed to ${text(m, n.callee)}, whose receiver isn't recognized as a database client Crashpad supports (for example a class field, a dependency-injected client, or another library)` });
+  }
+}
+
+// ------------------------------------------------------------ helpers
+
+/** Version of an installed dependency, read from its package.json (some packages don't export it). */
+function packageVersion(name: string): string {
+  let dir = path.dirname(require.resolve(name));
+  for (let i = 0; i < 8; i++) {
+    const f = path.join(dir, "package.json");
+    if (fs.existsSync(f)) {
+      const j = JSON.parse(fs.readFileSync(f, "utf8"));
+      if (j.name === name) return j.version;
+    }
+    dir = path.dirname(dir);
+  }
+  return "unknown";
+}
+
+class LocalScope {
+  parent: LocalScope | null;
+  vars = new Map<string, { init: AstNode | null; scope: LocalScope; client?: ClientKind }>();
+  constructor(parent: LocalScope | null) {
+    this.parent = parent;
+  }
+  declare(name: string, b: { init: AstNode | null; scope: LocalScope; client?: ClientKind }): void {
+    this.vars.set(name, b);
+  }
+  lookup(name: string): { init: AstNode | null; scope: LocalScope; client?: ClientKind } | null {
+    for (let s: LocalScope | null = this; s; s = s.parent) {
+      const b = s.vars.get(name);
+      if (b) return b;
+    }
+    return null;
+  }
+}
+
+/** Whether a member/call chain passes through `.name`. */
+function chainHas(e: AstNode, name: string): boolean {
+  for (let cur = e; cur; ) {
+    if ((cur.type === "MemberExpression" || cur.type === "OptionalMemberExpression") && !cur.computed && cur.property.name === name) return true;
+    if (cur.type === "CallExpression" || cur.type === "OptionalCallExpression") cur = cur.callee;
+    else if (cur.type === "MemberExpression" || cur.type === "OptionalMemberExpression") cur = cur.object;
+    else if (cur.type === "TSNonNullExpression" || cur.type === "AwaitExpression") cur = cur.expression ?? cur.argument;
+    else return false;
+  }
+  return false;
+}
+
+function isFunction(n: AstNode): boolean {
+  return ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression", "ObjectMethod", "ClassMethod", "ClassPrivateMethod"].includes(n.type);
+}
+
+function bindParam(s: LocalScope, is: Scope, p: AstNode): void {
+  const names: string[] = [];
+  const collect = (x: AstNode) => {
+    if (!x) return;
+    if (x.type === "Identifier") names.push(x.name);
+    else if (x.type === "AssignmentPattern") collect(x.left);
+    else if (x.type === "ObjectPattern") for (const q of x.properties) collect(q.type === "RestElement" ? q.argument : q.value);
+    else if (x.type === "ArrayPattern") for (const q of x.elements) collect(q);
+    else if (x.type === "RestElement") collect(x.argument);
+    else if (x.type === "TSParameterProperty") collect(x.parameter);
+  };
+  collect(p);
+  for (const n of names) {
+    s.declare(n, { init: null, scope: s });
+    is.vars.set(n, { kind: "runtime", name: n });
+  }
+}
+
+/** Register a block's declarations before its statements are visited. */
+function hoist(body: AstNode[], s: LocalScope, is: Scope, m: ParsedModule): void {
+  const reassigned = new Set<string>();
+  for (const st of body) {
+    walkAll(st, (n) => {
+      if (n.type === "AssignmentExpression" && n.left.type === "Identifier") reassigned.add(n.left.name);
+      if (n.type === "UpdateExpression" && n.argument.type === "Identifier") reassigned.add(n.argument.name);
+    });
+  }
+  for (const st of body) {
+    const decl = st.type === "ExportNamedDeclaration" ? st.declaration : st;
+    if (decl?.type !== "VariableDeclaration") continue;
+    for (const d of decl.declarations) {
+      if (d.id.type === "Identifier") {
+        const mutable = decl.kind !== "const" && reassigned.has(d.id.name);
+        s.declare(d.id.name, { init: mutable ? null : d.init ?? null, scope: s });
+        if (mutable || !d.init) is.vars.set(d.id.name, { kind: "runtime", name: d.id.name });
+        else is.vars.set(d.id.name, { kind: "const", init: d.init, scope: is, module: m });
+      } else {
+        const names: string[] = [];
+        walkAll(d.id, (x) => {
+          if (x.type === "Identifier") names.push(x.name);
+        });
+        for (const n of names) {
+          s.declare(n, { init: null, scope: s });
+          is.vars.set(n, { kind: "runtime", name: n });
+        }
+      }
+    }
+  }
+}
+
+export function walkAll(n: AstNode, fn: (n: AstNode) => void): void {
+  if (!n || typeof n !== "object") return;
+  if (typeof n.type === "string") fn(n);
+  for (const key of Object.keys(n)) {
+    if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "extra") continue;
+    const v = n[key];
+    if (Array.isArray(v)) for (const c of v) walkAll(c, fn);
+    else if (v && typeof v === "object" && typeof v.type === "string") walkAll(v, fn);
+  }
+}
+
+function loc(m: ParsedModule, n: AstNode) {
+  return { path: m.path, line: n.loc?.start.line ?? 1, column: (n.loc?.start.column ?? 0) + 1 };
+}
+
+function describe(c: ClientKind): string {
+  switch (c.kind) {
+    case "pg": return "node-postgres client";
+    case "pg-wrapper": return `node-postgres query wrapper ${c.via}()`;
+    case "postgres-js": return "postgres.js client";
+    case "prisma": return "Prisma Client";
+    case "drizzle": return "Drizzle database";
+    case "kysely": return "Kysely instance";
+  }
+}
+
+const IGNORED_KINDS = new Set(["TransactionStmt", "VariableSetStmt", "VariableShowStmt", "ListenStmt", "UnlistenStmt", "NotifyStmt", "DiscardStmt", "LockStmt", "CheckPointStmt"]);
+const WRITE_KINDS = new Set(["InsertStmt", "UpdateStmt", "DeleteStmt", "MergeStmt"]);
+
+/** read for SELECT (without INTO or data-modifying CTEs), write for DML, null otherwise. */
+export function categorize(kind: string, node: Record<string, any>): "read" | "write" | null {
+  if (WRITE_KINDS.has(kind)) return "write";
+  if (kind !== "SelectStmt" || node.intoClause) return kind === "SelectStmt" ? null : null;
+  let modifying = false;
+  walk(node, (tag) => {
+    if (tag && WRITE_KINDS.has(tag)) modifying = true;
+  });
+  return modifying ? "write" : "read";
+}
+
+export { InterpretedFn, lookup };

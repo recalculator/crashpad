@@ -1,0 +1,106 @@
+import { LOGO_INLINE_SVG } from "./brand.ts";
+import { VERSION } from "../version.ts";
+
+/**
+ * The public support and coverage page (GET /support): what Crashpad supports and how that
+ * was tested. It is static and makes no claim about the hosted service's availability.
+ * Keep it consistent with docs/support.md.
+ */
+
+const REPO = "https://github.com/recalculator/crashpad";
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const li = (items: string[]) => `<ul class="plain">${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+const code = (s: string) => `<code>${esc(s)}</code>`;
+
+export const SUPPORT_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crashpad: support and coverage</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/setup/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/setup">${LOGO_INLINE_SVG}<span>Crashpad</span><span class="beta">Beta</span></a>
+</header>
+<main id="main" class="doc">
+  <h1>Support and coverage</h1>
+  <p class="lede">What Crashpad ${esc(VERSION)} checks, for which projects, and how that was tested. This page is about compatibility. It is not a service-status page: the hosted setup service has no public uptime monitoring, so nothing here says whether it is up.</p>
+
+  <p class="lede"><strong>Prisma projects:</strong> only Prisma's raw queries are tested. Prisma model calls (findMany, update, …) are found and listed but not tested, and they're usually nearly all of a Prisma project's queries: on the pinned Documenso revisions in the backtests, 2 or 3 of about 700 query sites could be tested.</p>
+
+  <h2>What a check does</h2>
+  ${li([
+    "Builds the baseline database from the baseline commit's migrations, fills it with deterministic synthetic rows generated from the schema (or loads your seed file), clones it, and applies only the pull request's new migrations to the clone.",
+    "Runs the application queries it found in the baseline source on both databases with the same inputs, and the queries that are new in the pull request on the migrated database. It compares errors, result column names and types, rows, affected rows and what a write leaves in its table.",
+    "Measures what the migrations did to the cloned data: removed tables and columns with the values lost, type changes, changed values, table rewrites, the locks the migration held, and duration.",
+    "Checks that the application still starts, when it has a start script. API contracts, permission and workflow scenarios are optional extras.",
+  ])}
+
+  <h2>Tested versions</h2>
+  ${li([
+    `PostgreSQL 13, 14, 15, 17 and 18: the database engine tests run on each in CI (${`<a href="${REPO}/blob/main/.github/workflows/ci.yml">workflow</a>`}). PostgreSQL 16: the full test suite.`,
+    "Node.js 22.18 or later (CI runs Node 22 and 24).",
+    "Not tested: PostgreSQL 12 or older, Windows, managed-database extensions beyond what migrations create.",
+  ])}
+
+  <h2>Migration formats</h2>
+  ${li([
+    `Plain SQL directories (${code("db/migrations")}, ${code("migrations")}, ${code("sql/migrations")}, ${code("database/migrations")}), applied in filename order, up-only.`,
+    `Prisma migrations: ${code("prisma/migrations")} next to ${code("prisma/schema.prisma")}, or ${code("migrations/")} next to ${code("schema.prisma")} (monorepo packages).`,
+    `Drizzle generated SQL migrations (${code("drizzle/")} with ${code("meta/_journal.json")}). Drizzle schemas without migrations get a schema-compatibility comparison instead.`,
+    "Not supported: JavaScript or TypeScript migrations (Knex, node-pg-migrate, TypeORM, MikroORM, Payload), dbmate-style files with down sections, and down migrations.",
+  ])}
+
+  <h2>Queries Crashpad finds and runs</h2>
+  ${li([
+    `node-postgres (${code("pg")}): ${code("pool.query(text, values)")}, clients from ${code("pool.connect()")}, ${code("{ text, values }")} objects, and functions that pass their arguments straight to ${code("query")}.`,
+    `postgres.js: tagged templates and ${code("sql.unsafe(text, values)")}.`,
+    `Prisma Client raw queries only: ${code("$queryRaw`…`")}, ${code("$executeRaw`…`")} and their ${code("Unsafe")} forms. Not Prisma model calls (see below).`,
+    "Drizzle query builder chains, relational queries and sql templates, compiled with drizzle-orm against tables rebuilt from your schema module's pgTable declarations.",
+    `Kysely query builder chains, expression-builder callbacks and sql templates, compiled with kysely (CamelCasePlugin and other SQL-neutral plugins supported), including ${code("$kysely")} chains from prisma-extension-kysely.`,
+    "Builder chains are compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when your lockfile (or, without one, package.json) names the same release line: the same major version, and the same minor for 0.x. A Drizzle casing option or Kysely configuration known only at runtime isn't assumed; those queries are listed as not tested.",
+    `${code(".sql")} files outside migration folders, with $1…$n parameters.`,
+    "Text is resolved when it is a literal, a constant (also imported from another module), or a template without runtime values. Clients are followed across modules, tsconfig path aliases and workspace packages.",
+  ])}
+
+  <h2>Found but not tested</h2>
+  <p>Listed in every report with the file, line and reason; never counted as passing.</p>
+  ${li([
+    "Prisma Client model calls (findMany, update, …): Prisma's query engine writes that SQL at runtime.",
+    "Builder chains compiled with a library version incompatible with yours, or whose configuration is only known at runtime.",
+    "SQL built at runtime: string concatenation with variables, table or column names from variables, Prisma.sql/Prisma.join fragments, postgres.js fragments and helpers.",
+    "Builder queries built over several statements (a let variable extended conditionally), and chains that call your own helper functions.",
+    "Clients Crashpad doesn't recognize: class fields, dependency injection, other libraries (TypeORM, MikroORM, Sequelize, Knex, pg-promise). SQL passed to an unrecognized query() is listed as such.",
+    "Queries that don't run on the baseline database with Crashpad's generated inputs.",
+  ])}
+
+  <h2>Generated data</h2>
+  ${li([
+    "Generated from the catalog: column types and lengths, nullability, defaults, identity and generated columns, primary keys, unique constraints and indexes, foreign keys (including composite ones), enums, domains, and CHECK lists; rows include boundary values and NULLs.",
+    "Rows are inserted with every constraint and trigger active; a row PostgreSQL rejects is retried and otherwise reported. Cycles of required foreign keys, and types without a generator (ranges, geometry, custom base types), are reported.",
+    "Synthetic rows can break rules your application enforces but the schema doesn't (for example two columns that must never share a value). That can make a migration fail on Crashpad's data and not on yours: the backtests record such false positives.",
+    "When a migration fails, Crashpad runs it again on a database with no rows. If it applies there, the report says the failure occurs only with the loaded data, and for generated data that its application validity is unknown. If it fails there too, the report says the failure doesn't depend on data.",
+  ])}
+
+  <h2>Current limitations</h2>
+  ${li([
+    "A result is evidence for the synthetic data and inputs used, not for every production value.",
+    "Durations and locks are measured on a small, idle, synthetic database. They don't predict production timing or downtime.",
+    "Builder queries are tested only with a compatible library release line; when your version can't be found, each query says so.",
+    "No performance, query-plan or production-data checks, and no security audit.",
+  ])}
+
+  <h2>Validation</h2>
+  ${li([
+    `<a href="${REPO}/tree/main/test">Tests</a> run against real PostgreSQL and real Git repositories; GitHub's API is faked in service tests.`,
+    `<a href="${REPO}/blob/main/docs/backtests/README.md">Historical backtests</a> on real public repositories, with failures, false positives and unsupported projects recorded next to the results.`,
+    `<a href="${REPO}/blob/main/examples/rename-column/recorded-report.md">A recorded check</a> and the script that reproduces it.`,
+  ])}
+</main>
+<footer class="foot"><a href="/setup">Set up Crashpad</a> <a href="${REPO}">Source</a></footer>
+</body>
+</html>
+`;

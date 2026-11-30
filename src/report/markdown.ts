@@ -123,6 +123,7 @@ export function renderMarkdown(r: Report, opts: { title?: string; maxDetails?: n
       const icon = m.status === "applied" ? "✅" : m.status === "failed" ? "❌" : "⏭️";
       const err = m.error ? ` — \`${m.error.code ?? "?"}\` ${m.error.message}${m.error.at ? ` at \`${m.error.at.path}:${m.error.at.line}\`` : ""}` : "";
       out.push(`- ${icon} new: \`${m.file}\` ${m.status}${err}`);
+      if (m.failureEvidence) out.push(`  - ${m.failureEvidence.summary}`);
     }
     if (!r.migrations.new.length) out.push("- no new migrations (query/code-only change)");
     out.push("");

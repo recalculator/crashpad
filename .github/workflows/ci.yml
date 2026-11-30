@@ -36,3 +36,32 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  postgres-versions:
+    # The database engine (generated data, cloning, migrations, differential queries,
+    # observed effects) on every PostgreSQL major version the support page lists.
+    name: Database engine on PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["13", "14", "15", "17", "18"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      CRASHPAD_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run test/integration/generate-data.test.ts test/integration/query-differential.test.ts test/integration/checks.test.ts test/integration/git-baseline.test.ts test/integration/storefront.test.ts test/unit/query-discovery.test.ts

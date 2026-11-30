@@ -1,0 +1,269 @@
+{
+  "run": 1,
+  "note": "intermediate run with an earlier generator; kept as evidence of a false positive",
+  "crashpadCommit": "218035b27c69d4a8191511f00d5ba1e40b3bac6b",
+  "exitCode": 1,
+  "headline": "Migration packages/prisma/migrations/20250522054050_add_organisations/migration.sql failed: duplicate key value violates unique constraint \"Team_url_key\"",
+  "newMigrations": [
+    {
+      "file": "packages/prisma/migrations/20250522054049_add_id_generator/migration.sql",
+      "status": "applied",
+      "durationMs": 358
+    },
+    {
+      "file": "packages/prisma/migrations/20250522054050_add_organisations/migration.sql",
+      "status": "failed",
+      "error": {
+        "code": "23505",
+        "message": "duplicate key value violates unique constraint \"Team_url_key\"",
+        "at": {
+          "path": "packages/prisma/migrations/20250522054050_add_organisations/migration.sql",
+          "line": 97,
+          "column": 1
+        }
+      },
+      "durationMs": 30
+    }
+  ],
+  "data": {
+    "rows": 136,
+    "tables": [
+      {
+        "table": "public.AnonymousVerificationToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.AvatarImage",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.BackgroundJob",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentData",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.BackgroundJobTask",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.User",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Account",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Passkey",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.PasswordResetToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Session",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.SiteSettings",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Team",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamPending",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.UserProfile",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.UserSecurityAuditLog",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.VerificationToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.ApiToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Folder",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Subscription",
+        "inserted": 0,
+        "attempted": 4,
+        "failures": [
+          "23514 new row for relation \"Subscription\" violates check constraint \"teamid_or_userid_check\""
+        ]
+      },
+      {
+        "table": "public.TeamEmail",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamEmailVerification",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamGlobalSettings",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamMember",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamMemberInvite",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamProfile",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamTransferVerification",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Webhook",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Template",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.WebhookCall",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Document",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TemplateDirectLink",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TemplateMeta",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentAuditLog",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentMeta",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentShareLink",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Recipient",
+        "inserted": 0,
+        "attempted": 4,
+        "failures": [
+          "23514 new row for relation \"Recipient\" violates check constraint \"Recipient_templateId_documentId_check\""
+        ]
+      },
+      {
+        "table": "public.Field",
+        "inserted": 0,
+        "attempted": 4,
+        "failures": [
+          "the referenced table public.Recipient has no rows"
+        ]
+      },
+      {
+        "table": "public.Signature",
+        "inserted": 0,
+        "attempted": 4,
+        "failures": [
+          "the referenced table public.Field has no rows"
+        ]
+      }
+    ]
+  }
+}

@@ -4,6 +4,8 @@ import { pgErrorName } from "../db/errors.ts";
 import { PathError, projectPath } from "../paths.ts";
 import type { CheckFinding, Problem, Report } from "../report/types.ts";
 import { baselineScripts, runChecks, type RunResult } from "../runner.ts";
+import { discoverQueries } from "../queries/extract.ts";
+import type { QueryDiscovery } from "../queries/types.ts";
 import type { Source } from "../source.ts";
 import { VERSION } from "../version.ts";
 import { loadEnvSchema, type EnvSchemaLoad } from "../engines/env.ts";
@@ -16,7 +18,7 @@ import { commandResult, commandSide, commandsHeadline } from "../engines/project
 import { CodeTrees } from "../engines/trees.ts";
 import { AppConfigSchema } from "./config.ts";
 import { mergeLayers, parseEffective, readConfigFileLayer, type ConfigLayer, type SuiteConfig } from "./config.ts";
-import { AREAS, emptySummary, suiteExitCode, SUITE_REPORT_SCHEMA, type Area, type AreaCoverage, type Finding, type ProjectCommandResult, type SuiteReport } from "./types.ts";
+import { AREAS, coverageComplete, emptySummary, suiteExitCode, SUITE_REPORT_SCHEMA, type Area, type AreaCoverage, type Finding, type ProjectCommandResult, type SuiteReport } from "./types.ts";
 
 export interface Discovery {
   /** Discovered configuration (raw; parsed together with the other layers). */
@@ -137,6 +139,35 @@ function sideStatus(o: CheckFinding["baseline"]): Finding["baseline"]["status"] 
 }
 
 /** Map the database engine's report onto suite findings. */
+function queryFindings(r: Report): Finding[] {
+  const out: Finding[] = [];
+  for (const q of r.queries?.findings ?? []) {
+    if (q.status === "could-not-run-at-baseline") continue; // coverage, not a verdict
+    const classification = q.status === "same" || q.status === "runs-on-migrated" ? "pass" : q.status === "regression" ? "regression" : q.status === "changed-result" ? "changed-result" : "inconclusive";
+    const side = (x: typeof q.baseline): Finding["baseline"] => ({ status: x.status === "ok" ? "pass" : x.status === "not-run" ? "not-run" : x.status === "error" ? "fail" : "error", summary: x.status === "ok" ? `${x.rowCount ?? 0} row(s)${x.affectedRows !== undefined && x.affectedRows !== null ? `, ${x.affectedRows} affected` : ""}` : x.error ? `${x.error.name}: ${x.error.message}` : x.status, ...(x.durationMs !== undefined ? { durationMs: x.durationMs } : {}) });
+    out.push({
+      id: `database:query:${q.id}`,
+      area: "database",
+      kind: q.question === "candidate-query-on-migrated-schema" ? "candidate-query" : "query",
+      title: `${q.category === "write" ? "Write" : "Read"} query at ${q.origin.path}:${q.origin.line}`,
+      classification,
+      reason: q.status,
+      message: q.message,
+      isNew: q.question === "candidate-query-on-migrated-schema",
+      subject: { file: q.origin.path, line: q.origin.line },
+      baseline: side(q.baseline),
+      candidate: side(q.candidate),
+      evidence: [
+        { kind: "sql", label: `SQL (${q.via}${q.compiledWith ? `, compiled with ${q.compiledWith}` : ""})`, detail: q.sql },
+        ...(q.params.length ? [{ kind: "note" as const, label: "inputs", detail: q.params.map((p) => `$${p.n} = ${p.value === null ? "NULL" : JSON.stringify(p.value)} (${p.source}: ${p.basis})`).join("\n") }] : []),
+        ...q.notes.map((n) => ({ kind: "note" as const, label: "comparison", detail: n })),
+        ...(q.diff?.samples ? [{ kind: "diff" as const, label: "row samples", detail: `missing: ${JSON.stringify(q.diff.samples.missing)}\nnew: ${JSON.stringify(q.diff.samples.extra)}` }] : []),
+      ],
+    });
+  }
+  return out;
+}
+
 export function databaseFindings(r: Report): Finding[] {
   const out: Finding[] = [];
   for (const m of r.migrations.new) {
@@ -148,7 +179,7 @@ export function databaseFindings(r: Report): Finding[] {
       title: `Migration ${m.file}`,
       classification: cls,
       reason: m.status === "failed" ? (m.error?.code ? pgErrorName(m.error.code) : "migration-failed") : m.status,
-      message: m.status === "applied" ? "Applied on top of the baseline database" : m.status === "failed" ? `Migration failed: ${m.error?.message}` : "Not run: an earlier migration failed",
+      message: m.status === "applied" ? "Applied on top of the baseline database" : m.status === "failed" ? `Migration failed: ${m.error?.message}${m.failureEvidence ? `. ${m.failureEvidence.summary}` : ""}` : "Not run: an earlier migration failed",
       isNew: true,
       subject: { file: m.error?.at?.path ?? m.file, ...(m.error?.at ? { line: m.error.at.line } : {}) },
       baseline: { status: "not-present", summary: "new in this change" },
@@ -196,7 +227,7 @@ export function databaseFindings(r: Report): Finding[] {
       ...(c.source?.kind === "file" ? { reproduce: `crashpad check --base ${r.base.commit.slice(0, 12)} --keep-databases, then run ${c.source.path} against the crashpad_cand_* database` } : {}),
     });
   }
-  return out;
+  return [...out, ...queryFindings(r)];
 }
 
 /** Static OpenAPI comparison: the baseline contract vs the candidate's contract. */
@@ -326,7 +357,7 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
       configSources: cand?.sources ?? [],
       exitCode,
       status: exitCode === 0 ? "pass" : exitCode === 1 ? "fail" : "error",
-      complete: coverage.every((c) => c.status === "complete" || c.status === "not-applicable"),
+      complete: coverageComplete(coverage),
       headline: "",
       coverage,
       problems,
@@ -367,6 +398,12 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
       if (!db) return null;
       return projectFromDatabaseConfig(side === "base" ? input.base.source : expectations, dir, db, side === "base" ? base!.sources.join(" + ") || "(none)" : cand!.sources.join(" + ") || "(none)");
     };
+    let queries: { base: QueryDiscovery; candidate: QueryDiscovery } | null = null;
+    const wantQueries = (cc.database ?? bc.database)?.queries?.discover !== false;
+    if (wantQueries) {
+      log("database: discovering application queries");
+      queries = { base: await discoverQueries(input.base.source, input.projectDir), candidate: await discoverQueries(input.candidate.source, input.projectDir) };
+    }
     try {
       dbResult = await runChecks({
         projectDir: input.projectDir,
@@ -374,6 +411,7 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
         candidate: { label: input.candidate.label, commit: input.candidate.commit, source: input.candidate.source },
         server,
         loadProject: loader,
+        queries,
         ...(input.keepResources ? { keepDatabases: true } : {}),
         log,
       });
@@ -391,8 +429,23 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
       if (!r.problems.length) {
         ran.database.push(`baseline database built (${r.migrations.baseline.length} baseline migration(s)); ${r.migrations.new.length} new migration(s) applied to the candidate`);
         ran.database.push("migration history validated");
-        if (r.checks.length) ran.database.push(`${r.checks.length} read/write/assertion check(s)`);
-        else missing.database.push("no read, write, or assertion checks configured; only migration execution and history were checked");
+        if (r.checks.length) ran.database.push(`${r.checks.length} configured read/write/assertion check(s)`);
+        if (r.data) ran.database.push(`synthetic data generated in the baseline before cloning: ${r.data.rowsInserted} row(s) across ${r.data.tables.length} table(s)`);
+        if (r.data) for (const t of r.data.tables) if (t.failures.length && t.inserted === 0) missing.database.push(`no synthetic rows could be generated for ${t.table}: ${t.failures[0]}`);
+        if (r.data) for (const sk of r.data.skipped) missing.database.push(`no synthetic rows for ${sk.table}: ${sk.reason}`);
+        const q = r.queries?.coverage;
+        if (q) {
+          const failedMigration = r.migrations.new.some((m) => m.status === "failed");
+          if (q.compared) ran.database.push(`${q.compared} application quer${q.compared === 1 ? "y" : "ies"} found in source and compared on both databases (${q.same} same, ${q.compared - q.same} different)`);
+          if (q.runsOnMigrated) ran.database.push(`${q.runsOnMigrated} quer${q.runsOnMigrated === 1 ? "y" : "ies"} new in the candidate ran on the migrated database (no baseline to compare)`);
+          else if (failedMigration && q.found > q.unsupported) missing.database.push(`${q.found - q.unsupported} application quer${q.found - q.unsupported === 1 ? "y was" : "ies were"} found in source but not run, because a candidate migration failed`);
+          if (q.unsupported) missing.database.push(`${q.unsupported} quer${q.unsupported === 1 ? "y was" : "ies were"} found in source but couldn't be resolved to SQL (see the query coverage list)`);
+          if (q.couldNotRunAtBaseline) missing.database.push(`${q.couldNotRunAtBaseline} quer${q.couldNotRunAtBaseline === 1 ? "y" : "ies"} didn't run on the baseline database with synthetic inputs, so they weren't compared`);
+          if (q.inconclusive) missing.database.push(`${q.inconclusive} quer${q.inconclusive === 1 ? "y was" : "ies were"} inconclusive (time or row limits)`);
+          if (q.stoppedEarly) missing.database.push(`query discovery stopped early: ${q.stoppedEarly}`);
+          if (!q.found && !r.checks.length) missing.database.push("no application queries were found in source (supported: node-postgres, postgres.js, Prisma raw queries, Drizzle, Kysely and .sql files)");
+        }
+        if (!r.checks.length && !q?.tested && !r.migrations.new.some((m) => m.status === "failed")) missing.database.push("no application queries were tested; only migration execution and history were checked");
       }
     }
   }

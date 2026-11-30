@@ -1,0 +1,8 @@
+{
+  "id": "documenso-control-1895-email-domains",
+  "kind": "control",
+  "repository": "documenso/documenso",
+  "baseline": "07119f0e8d898293832e8902f61b47b08b823d62",
+  "candidate": "3409aae411971ea7e20a7195ada7df2671ff2526",
+  "projectDir": "packages/prisma"
+}

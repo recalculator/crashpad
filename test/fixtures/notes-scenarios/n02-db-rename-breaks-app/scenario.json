@@ -3,6 +3,19 @@
   "description": "A migration renames products.name to title, but the application's SQL still reads name.",
   "mode": "check",
   "expectedExit": 1,
-  "expect": { "database:list-products": "regression", "api:smoke:GET /products": "regression", "permissions:products-public": "regression", "workflows:signup-login-create-update": "pass" },
-  "expectErrorCode": { "list-products": "42703" }
+  "expect": {
+    "database:list-products": "regression",
+    "api:smoke:GET /products": "regression",
+    "permissions:products-public": "regression",
+    "workflows:signup-login-create-update": "pass"
+  },
+  "expectErrorCode": {
+    "list-products": "42703"
+  },
+  "expectCoverage": {
+    "database": "partial"
+  },
+  "expectMissing": {
+    "database": "2 queries were found in source but couldn't be resolved to SQL"
+  }
 }

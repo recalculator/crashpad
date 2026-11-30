@@ -30,10 +30,10 @@ export const WIZARD_HTML = `<!doctype html>
 <main id="main">
   <section class="hero">
     <h1>Catch regressions. Verify repairs.</h1>
-    <p class="lede">Crashpad checks pull requests for regressions. When you request a repair, your Claude cloud task proposes a fix, and Crashpad independently verifies it before opening a draft pull request.</p>
+    <p class="lede">Crashpad checks each pull request's database changes: it runs your application's queries against the database before and after the new migrations, with generated data, and reports what breaks. Repairs with your Claude cloud task are optional.</p>
     <ul class="facts">
-      <li>Checks run on your repository's GitHub Actions, so your laptop doesn't need to be on.</li>
-      <li>Supported in this beta: Node.js and TypeScript projects (GitHub Actions Ubuntu runners, Node 22, PostgreSQL 16).</li>
+      <li>Checks run on your repository's GitHub Actions, so your laptop doesn't need to be on. No Claude account is needed for checks.</li>
+      <li>Supported in this beta: Node.js and TypeScript projects with PostgreSQL migrations (SQL, Prisma or Drizzle). Prisma model queries aren't tested yet. <a href="/support">What's supported</a></li>
       <li>Crashpad reports what it checked and what it couldn't. It can't promise to catch every bug.</li>
     </ul>
   </section>
@@ -41,7 +41,7 @@ export const WIZARD_HTML = `<!doctype html>
   <p id="error" class="alert" role="alert" hidden></p>
   <ol id="steps" class="steps"></ol>
 </main>
-<footer class="foot"><span>Crashpad beta.</span> <a href="https://github.com/recalculator/crashpad/blob/main/docs/cloud.md" target="_blank" rel="noopener">How the cloud setup works</a></footer>
+<footer class="foot"><span>Crashpad beta.</span> <a href="/support">Support and coverage</a> <a href="https://github.com/recalculator/crashpad/blob/main/docs/cloud.md" target="_blank" rel="noopener">How the cloud setup works</a></footer>
 </body>
 </html>
 `;
@@ -117,6 +117,9 @@ ol.plain li,ul.plain li{margin:5px 0}
 .outcome b{font-weight:650}
 .note{border-left:3px solid var(--wait);padding:4px 0 4px 12px;margin:12px 0}
 .note.bad{border-color:var(--bad)}
+.doc{max-width:760px}.doc h2{font-size:19px;margin:30px 0 8px}.doc code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 4px;border-radius:4px}.doc li{margin:6px 0}
+.divider{list-style:none;margin:30px 0 6px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:600}
+pre.code{overflow:auto;max-height:320px;background:var(--soft);padding:10px 12px;border-radius:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
 .note.ok{border-color:var(--ok)}
 .alert{border:1.5px solid var(--bad);border-radius:8px;padding:10px 14px;margin:0 0 20px;color:var(--ink);background:var(--panel)}
 .alert strong{color:var(--bad)}
@@ -248,6 +251,8 @@ function renderWho() {
 }
 
 const selected = () => (S.repos || []).filter((r) => r.selected);
+/** Generated workflow files handed to the owner, by repository (kept in the page only). */
+const manual = {};
 
 // ---------------------------------------------------------------- per-repository status
 
@@ -256,16 +261,17 @@ function claudeState(r) {
   if (c === "handoff-verified") return ["ok", "Claude handoff verified", "Your task pushed a test branch to this repository and Crashpad read it from GitHub."];
   if (c === "launched") return ["wait", "Claude test running", "Waiting for your task to push its test branch. This page checks again by itself."];
   if (c === "connected-untested" && err && ["invalid-token", "not-found", "forbidden"].includes(err.failure)) return ["bad", "Claude task needs attention", err.message];
-  if (c === "connected-untested") return ["wait", "Claude task configured", "Not yet tested for this repository. A test proves your task can push here."];
-  return ["", "Claude not connected", "Connect your Claude cloud task (step 5)."];
+  if (c === "connected-untested") return ["wait", "Claude task configured", "Optional: not yet tested for this repository. A test proves your task can push here (step 7)."];
+  return ["", "Repairs not set up (optional)", "Checks work without Claude. Connect a Claude cloud task later to offer Repair with Claude (steps 5 to 7)."];
 }
 function checksState(r) {
   const c = r.checks;
   if (c.workflow === "on-default-branch" && c.execution === "verified") return ["ok", "Cloud checks working", "The workflow is merged and a check run reported" + (r.firstReport ? " on " + new Date(r.firstReport.at).toLocaleDateString() : "") + "."];
   if (c.workflow === "setup-pr-open") return ["wait", "Setup pull request open", c.execution === "verified" ? "Its check ran successfully. Review and merge it." : "Waiting for its first Crashpad check, then review and merge it."];
   if (c.workflow === "on-default-branch") return ["wait", "Workflow merged", "Waiting for the first check run to report. Open or update a pull request."];
-  if (r.workflowsPermission && r.workflowsPermission !== "write") return ["bad", "Setup blocked", "The Crashpad GitHub App lacks the Workflows permission (see step 6)."];
-  return ["", "Cloud checks not set up", "Crashpad will open a setup pull request (step 6)."];
+  if (r.checks.cloudEnabled && r.checks.workflow === "missing") return ["wait", "Workflow not added yet", "Add the workflow file on GitHub (step 4), then this updates by itself."];
+  if (r.workflowsPermission && r.workflowsPermission !== "write") return ["", "Cloud checks not set up", "Add the workflow file yourself (step 4); the App can't open a setup pull request without the Workflows permission."];
+  return ["", "Cloud checks not set up", "Open a setup pull request or add the workflow file yourself (step 4)."];
 }
 function coverage(r) {
   const i = r.inspection;
@@ -278,34 +284,37 @@ function overall(r) {
   if (coverage(r) === "unsupported") return ["bad", "Blocked", r.inspection.blockers[0] || "This project isn't supported in the beta."];
   const cl = claudeState(r), ch = checksState(r);
   if (ch[0] === "bad") return ["bad", "Blocked", ch[2]];
-  if (cl[0] === "bad") return ["bad", "Blocked", cl[2]];
-  if (r.ready) return coverage(r) === "partial" ? ["wait", "Ready, partial coverage", "Some areas can't be checked yet (see step 3). Passing checks don't cover those areas."] : ["ok", "Ready", coverage(r) === null ? "Coverage will show once Crashpad has read the repository." : "Failing Crashpad checks show a Repair with Claude button."];
+  if (r.ready) return coverage(r) === "partial" ? ["wait", "Ready for checks, partial coverage", "Some areas can't be checked yet (see step 3). Passing checks don't cover those areas."] : ["ok", "Ready for checks", coverage(r) === null ? "Coverage will show once Crashpad has read the repository." : r.repairReady ? "Failing Crashpad checks show a Repair with Claude button." : "Pull requests are checked on GitHub Actions. Repairs with Claude are optional (steps 5 to 7)."];
   return ["", "In progress", r.next];
 }
 
-const STEP_TITLES = ["Sign in with GitHub", "Give Crashpad access to your repositories", "Choose repositories to check", "Choose how repairs are proposed", "Create and connect your Claude cloud task", "Set up cloud checks in each repository", "Test the Claude handoff for each repository"];
+const STEP_TITLES = ["Sign in with GitHub", "Give Crashpad access to your repositories", "Choose repositories to check", "Set up cloud checks in each repository", "Optional: choose how repairs are proposed", "Optional: create and connect your Claude cloud task", "Optional: test the Claude handoff for each repository"];
+const REQUIRED = 4;
 function progress() {
   const signed = !!S.signedIn, access = signed && (S.repos || []).length > 0, chosen = access && selected().length > 0;
-  const subscribed = chosen && S.choice === "subscription", connected = subscribed && !!S.connection;
   const sel = selected();
-  const checks = connected && sel.length > 0 && sel.every((r) => r.checks.workflow === "on-default-branch" && r.checks.execution === "verified");
-  const handoff = checks && sel.every((r) => r.checks.claude === "handoff-verified");
-  const done = [signed, access, chosen, subscribed, connected, checks, handoff];
-  const current = done.indexOf(false);
-  return { done, current: current === -1 ? 7 : current };
+  // Checks need only GitHub; Claude is optional and comes after.
+  const checks = chosen && sel.length > 0 && sel.every((r) => r.checks.workflow === "on-default-branch" && r.checks.execution === "verified");
+  const subscribed = S.choice === "subscription", connected = subscribed && !!S.connection;
+  const handoff = connected && sel.length > 0 && sel.every((r) => r.checks.claude === "handoff-verified");
+  const done = [signed, access, chosen, checks, subscribed, connected, handoff];
+  const req = done.slice(0, REQUIRED).indexOf(false);
+  const opt = done.slice(REQUIRED).indexOf(false);
+  return { done, current: req !== -1 ? req : opt !== -1 ? REQUIRED + opt : 7, checksReady: req === -1 };
 }
 
 function renderStatus(m) {
   const box = $("status"); box.replaceChildren();
-  const n = m.done.filter(Boolean).length;
+  const n = m.done.slice(0, REQUIRED).filter(Boolean).length;
   const panel = h("div", { class: "panel" });
   const head = h("div", { class: "overall" });
-  if (!S.signedIn) head.append(h("span", { class: "verdict", text: "Not started" }), h("span", { class: "progress", text: "Step 1 of 7: sign in with GitHub." }));
-  else if (m.current >= 7) head.append(h("span", { class: "verdict ok", text: "Setup complete" }), h("span", { class: "progress", text: "All 7 steps done." }));
-  else head.append(h("span", { class: "verdict", text: "Step " + (m.current + 1) + " of 7" }), h("span", { class: "progress", text: STEP_TITLES[m.current] + "." }));
+  if (!S.signedIn) head.append(h("span", { class: "verdict", text: "Not started" }), h("span", { class: "progress", text: "Step 1 of " + REQUIRED + ": sign in with GitHub." }));
+  else if (m.checksReady && m.current >= 7) head.append(h("span", { class: "verdict ok", text: "Setup complete" }), h("span", { class: "progress", text: "Checks are set up, and so are optional repairs with Claude." }));
+  else if (m.checksReady) head.append(h("span", { class: "verdict ok", text: "Checks set up" }), h("span", { class: "progress", text: "Pull requests are checked. Optional next: repairs with Claude (steps 5 to 7)." }));
+  else head.append(h("span", { class: "verdict", text: "Step " + (m.current + 1) + " of " + REQUIRED }), h("span", { class: "progress", text: STEP_TITLES[m.current] + "." }));
   const fill = h("i");
-  fill.style.width = Math.round((n / 7) * 100) + "%"; // CSSOM, allowed by the page's CSP (style attributes are not)
-  panel.append(head, h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "7", "aria-valuenow": String(n), "aria-label": "Setup progress" }, fill));
+  fill.style.width = Math.round((n / REQUIRED) * 100) + "%"; // CSSOM, allowed by the page's CSP (style attributes are not)
+  panel.append(head, h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(REQUIRED), "aria-valuenow": String(n), "aria-label": "Setup progress for checks" }, fill));
   if (S.signedIn) {
     panel.append(h("div", { class: "lights" },
       h("span", { class: "light ok" }, h("i"), h("span", {}, h("b", { text: "GitHub connected" }), "Signed in as " + S.user.login + ".")),
@@ -317,7 +326,7 @@ function renderStatus(m) {
         h("div", { class: "lights" },
           h("span", { class: "light " + ch[0] }, h("i"), h("span", {}, h("b", { text: ch[1] }), ch[2])),
           h("span", { class: "light " + cl[0] }, h("i"), h("span", {}, h("b", { text: cl[1] }), cl[2]))),
-        h("p", { class: "next" }, h("b", { text: "Next: " }), o[0] === "ok" || o[1] === "Ready, partial coverage" ? o[2] : r.next)));
+        h("p", { class: "next" }, h("b", { text: "Next: " }), r.ready ? r.next : o[0] === "ok" ? o[2] : r.next)));
     }
     for (const e of S.syncErrors || []) panel.append(h("p", { class: "note bad", text: "Your repository list may be out of date: " + e + ". Crashpad retries by itself; reload in a minute." }));
   }
@@ -344,9 +353,10 @@ function renderSteps(m) {
   s.append(step(0, m, S.signedIn ? S.user.login : "", signInBody()));
   s.append(step(1, m, (S.repos || []).length ? S.repos.length + " shared" : "", accessBody()));
   s.append(step(2, m, selected().map((r) => r.repo).join(", "), reposBody(), { blocked: selected().some((r) => coverage(r) === "unsupported") }));
-  s.append(step(3, m, S.choice === "subscription" ? "Your Claude subscription" : "", choiceBody()));
-  s.append(step(4, m, S.connection ? "Task " + S.connection.triggerId : "", taskBody()));
-  s.append(step(5, m, "", cloudBody(), { blocked: selected().some((r) => checksState(r)[0] === "bad") && m.current >= 5 }));
+  s.append(step(3, m, "", cloudBody(), { blocked: selected().some((r) => checksState(r)[0] === "bad") && m.current >= 3 }));
+  s.append(h("li", { class: "divider", "aria-hidden": "true" }, h("span", { text: "Optional: repairs with Claude. Checks work without these steps." })));
+  s.append(step(4, m, S.choice === "subscription" ? "Your Claude subscription" : "", choiceBody()));
+  s.append(step(5, m, S.connection ? "Task " + S.connection.triggerId : "", taskBody()));
   s.append(step(6, m, "", testBody()));
 }
 
@@ -484,17 +494,28 @@ function taskBody() {
 }
 
 function cloudBody() {
-  const out = [h("p", { class: "why", text: "For each repository, Crashpad opens a pull request that adds one file, .github/workflows/crashpad.yml. It runs Crashpad's checks on that repository's GitHub Actions for every pull request, and verifies proposed repairs. It stores no secrets. Nothing reaches your default branch until you review and merge it." })];
+  const out = [h("p", { class: "why", text: "Each repository needs one file, .github/workflows/crashpad.yml. It runs Crashpad's checks on that repository's GitHub Actions for every pull request (and verifies proposed repairs, if you set them up). It stores no secrets. Choose one way to add it: Crashpad opens a setup pull request for you, or you add the file yourself on GitHub. Either way, nothing reaches your default branch until you commit or merge it. Claude isn't needed for checks." })];
   if (S.serviceReady && (!S.serviceReady.publicUrl || !S.serviceReady.commit)) out.push(h("p", { class: "note bad", text: "This Crashpad service isn't fully configured (its public URL or deployed commit is unknown), so it can't write the workflow. The service owner needs to set CRASHPAD_PUBLIC_URL and redeploy." }));
   for (const r of selected()) {
     const box = h("div", { class: "repo" }, h("div", { class: "name", text: r.repo }));
     const c = r.checks;
     if (c.workflow === "missing") {
       if (r.workflowsPermission && r.workflowsPermission !== "write") box.append(h("p", { class: "note bad", text: "Blocked: GitHub only lets an App add workflow files if it has the \\u201cWorkflows: Read and write\\u201d permission. The App's owner adds it in the App's settings under Permissions & events, and then the account that installed the App accepts the new permission on GitHub. Then reload this page." }));
-      box.append(h("div", { class: "row" }, h("button", { disabled: (r.workflowsPermission && r.workflowsPermission !== "write") || coverage(r) === "unsupported", onclick: () => act(() => api("POST", "/api/onboarding/repos/setup", { repo: r.repo })), text: "Open setup pull request" })));
+      const noPerm = !!(r.workflowsPermission && r.workflowsPermission !== "write");
+      box.append(h("div", { class: "row" },
+        h("button", { class: noPerm ? "quiet" : "", disabled: noPerm || coverage(r) === "unsupported", onclick: () => act(() => api("POST", "/api/onboarding/repos/setup", { repo: r.repo })), text: "Open setup pull request" }),
+        h("button", { class: noPerm ? "" : "quiet", disabled: coverage(r) === "unsupported", onclick: () => act(async () => { manual[r.repo] = await api("POST", "/api/onboarding/repos/manual-workflow", { repo: r.repo }); }), text: "Add the workflow file yourself" })));
+      const mw = manual[r.repo];
+      if (mw) {
+        box.append(h("p", {}, "GitHub's new-file page opens with the file filled in. Commit it as it is, directly to " + mw.defaultBranch + " or through a pull request. Crashpad trusts the workflow only if it matches this file exactly."));
+        box.append(h("div", { class: "row" }, h("a", { class: "btn", href: mw.newFileUrl, target: "_blank", rel: "noopener", text: "Open GitHub's new-file page" }), copyBtn(mw.content, "Copy the file")));
+        box.append(det("wf-" + r.repo, "Show the file (" + mw.path + ")", h("pre", { class: "code", text: mw.content })));
+      }
     } else if (c.workflow === "setup-pr-open" && r.setupPr) {
       box.append(h("p", {}, "Setup pull request ", ext(r.setupPr.url, "#" + r.setupPr.number), " is open. Its own Crashpad check is the first cloud run. When it has finished, review the pull request and merge it."));
       box.append(h("div", { class: "row" }, h("a", { class: "btn", href: r.setupPr.url, target: "_blank", rel: "noopener", text: "Review the setup pull request" })));
+    } else if (c.workflow === "missing") {
+      /* handled above */
     } else box.append(h("p", { text: "The workflow is on the default branch." }));
     const st = checksState(r);
     box.append(h("p", { class: "hint", text: st[1] + ": " + st[2] }));
@@ -502,7 +523,7 @@ function cloudBody() {
     if (r.errors.length) box.append(h("p", { class: "note bad", text: "Crashpad couldn't read this repository's status from GitHub: " + r.errors.join(" ") + " Reload in a minute." }));
     out.push(box);
   }
-  out.push(outcome("each repository shows \\u201cCloud checks working\\u201d: the workflow is merged and a check run has reported.", "if the setup pull request's Crashpad check fails or never starts, open the pull request's Checks tab and the \\u201cCrashpad\\u201d workflow run; the log says why. Make sure GitHub Actions is enabled for the repository."));
+  out.push(outcome("each repository shows \\u201cCloud checks working\\u201d: the workflow is on the default branch and a check run has reported. That is everything checks need.", "if the Crashpad check fails or never starts, open the pull request's Checks tab and the \\u201cCrashpad\\u201d workflow run; the log says why. Make sure GitHub Actions is enabled for the repository. If you edited the workflow file, Crashpad doesn't trust it: add it again exactly as generated."));
   return out;
 }
 
