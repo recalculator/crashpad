@@ -1,11 +1,11 @@
-<!-- Recorded by examples/rename-column/record.sh with crashpad 0.5.0-beta.1 at commit 726c0df; exit code 1. -->
+<!-- Recorded by examples/rename-column/record.sh with crashpad 0.5.0-beta.1 at commit deaca8d; exit code 1. -->
 ## Crashpad check
 
 ❌ **Crashpad: 1 of 3 check(s) broke (partial coverage; see Coverage)** (exit 1)
 
 Project commands (the project's own build/typecheck/test scripts, reported separately; they are not Crashpad checks): none found.
 
-Baseline `main` (d8161471418b) → candidate `change` (115b718670a5). Configuration: discovered.
+Baseline `main` (1d776ae3272e) → candidate `change` (d9df693f6b87). Configuration: discovered.
 
 ### Coverage
 
@@ -81,7 +81,7 @@ _Performance, query plans and production data volumes are not evaluated._
 - column public.customers.display_name (text) added
 - column public.orders.currency (text) added
 - locks observed: AccessExclusiveLock on public.orders (db/migrations/002_split_name.sql); AccessExclusiveLock on public.customers (db/migrations/002_split_name.sql)
-- duration: db/migrations/002_split_name.sql 14 ms
+- duration: db/migrations/002_split_name.sql 11 ms
 
 Statement warnings (from the SQL itself, not observed):
 
