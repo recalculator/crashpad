@@ -22,7 +22,12 @@ import type { DiscoveredQuery, ParamSlot, QueryDiscovery, SourceLoc, Unsupported
  * then excluded from the comparison instead of being reported as differences.
  */
 
-export type QueryStatus = "same" | "regression" | "changed-result" | "could-not-run-at-baseline" | "inconclusive";
+/**
+ * same: compared on both databases with the same inputs, and behaved the same.
+ * runs-on-migrated: a query new in the candidate ran on the migrated database; there is no
+ *   baseline result, so nothing was compared.
+ */
+export type QueryStatus = "same" | "runs-on-migrated" | "regression" | "changed-result" | "could-not-run-at-baseline" | "inconclusive";
 
 export interface ParamUsed {
   /** $n, 1-based. */
@@ -63,8 +68,14 @@ export interface QueryFinding {
 
 export interface QueryCoverage {
   found: number;
+  /** Queries Crashpad attempted to run (every finding, whatever its outcome). */
   tested: number;
+  /** Baseline queries that ran on both databases and were compared. */
+  compared: number;
+  /** Of `compared`, those that behaved the same. */
   same: number;
+  /** Candidate-only queries that ran on the migrated database (nothing to compare). */
+  runsOnMigrated: number;
   regressions: number;
   changed: number;
   couldNotRunAtBaseline: number;
@@ -283,6 +294,8 @@ interface Exec {
   rows: Row[];
   /** Write queries: target table contents (as JSON rows) before rollback. */
   state: string[] | null;
+  /** Why the stored state wasn't captured, when it wasn't. */
+  stateSkipped?: string;
 }
 
 function writeTarget(sql: string): string | null {
@@ -323,17 +336,21 @@ async function exec(s: PgSession, q: DiscoveredQuery, values: (string | null)[],
       affected = r.rowCount;
     }
     let state: string[] | null = null;
+    let stateSkipped: string | undefined;
     const target = q.category === "write" ? writeTarget(q.sql) : null;
     if (target) {
+      // Only a complete copy is comparable: a LIMIT without a total order would pick
+      // different rows on the two databases (a rewritten table has a different layout).
       const sr = await c.query({ text: `SELECT row_to_json(t)::text FROM ${target} t LIMIT ${o.maxRows + 1}`, rowMode: "array" });
-      state = sr.rows.map((x: unknown[]) => String(x[0])).sort();
+      if (sr.rows.length > o.maxRows) stateSkipped = `the table holds more than ${o.maxRows} rows`;
+      else state = sr.rows.map((x: unknown[]) => String(x[0])).sort();
     }
     const columns: Column[] = [];
     for (const f of fields) {
       const t = await c.query("SELECT format_type($1::oid, $2::int) AS t", [f.dataTypeID, f.dataTypeModifier]);
       columns.push({ name: f.name, type: String(t.rows[0].t) });
     }
-    return { run: { status: truncated ? "truncated" : "ok", columns, rowCount: rows.length, ...(affected !== null ? { affectedRows: affected } : {}), durationMs: Date.now() - started }, rows, state };
+    return { run: { status: truncated ? "truncated" : "ok", columns, rowCount: rows.length, ...(affected !== null ? { affectedRows: affected } : {}), durationMs: Date.now() - started }, rows, state, ...(stateSkipped ? { stateSkipped } : {}) };
   } catch (err) {
     const e = toDbError(err);
     return { run: { status: e.timeout ? "timeout" : "error", error: { code: e.code, name: pgErrorName(e.code), message: e.message }, durationMs: Date.now() - started }, rows: [], state: null };
@@ -412,7 +429,9 @@ export async function compareQuery(base: PgSession, cand: PgSession, q: Discover
   if (c1.run.status !== "ok") return { ...head, params, status: "inconclusive", message: c1.run.status === "timeout" ? "The migrated database exceeded the statement time limit" : c1.run.status === "truncated" ? `The migrated database returned more than ${o.maxRows} rows` : "Not run: the total time limit was reached", baseline: b1.run, candidate: c1.run, notes };
   // Values that change between identical baseline runs aren't compared.
   const b2 = await exec(base, q, p.values, o);
-  const volatile = b2.run.status === "ok" ? volatileColumns(b1, b2) : new Set<string>();
+  // Without a repeat run, values that differ between runs can't be told apart from real differences.
+  if (b2.run.status !== "ok") return { ...head, params, status: "inconclusive", message: `The repeat baseline run, used to find values that differ between identical runs, didn't complete: ${b2.run.status === "not-run" ? "the total time limit was reached" : errText(b2.run)}`, baseline: b1.run, candidate: c1.run, notes };
+  const volatile = volatileColumns(b1, b2);
   if (volatile.size) notes.push(`values of ${[...volatile].join(", ")} differ between identical runs (for example now(), random() or generated ids), so they weren't compared`);
   // Columns: names and types.
   const bc = b1.run.columns ?? [];
@@ -464,6 +483,9 @@ export async function compareQuery(base: PgSession, cand: PgSession, q: Discover
       return { ...head, params, status: "changed-result", message: `The table holds different data after the statement: ${sd.missing.length} row(s) differ from the baseline (compared on ${common.length} shared column(s))`, baseline: b1.run, candidate: c1.run, notes, diff: { state: `${sd.missing.length} baseline row(s) not matched, ${sd.extra.length} new row(s)` } };
     }
     if (bOnly.length) notes.push(`the table no longer has ${bOnly.join(", ")} after the migration; stored state was compared on the remaining columns`);
+  } else if (q.category === "write") {
+    const why = b1.stateSkipped ?? c1.stateSkipped ?? "the written table couldn't be identified";
+    notes.push(`what the statement left in its table wasn't compared: ${why}; only the result and affected rows were`);
   }
   return { ...head, params, status: "same", message: "Same result before and after the migration", baseline: b1.run, candidate: c1.run, notes };
 }
@@ -484,7 +506,7 @@ async function compareCandidateOnly(cand: PgSession, q: DiscoveredQuery, o: Diff
   const c1 = await exec(cand, q, p.values, o);
   if (c1.run.status === "error") return { ...head, params: p.used, status: "regression", message: `New or changed query fails on the migrated database: ${errText(c1.run)}`, baseline: { status: "not-run" }, candidate: c1.run, notes };
   if (c1.run.status !== "ok") return { ...head, params: p.used, status: "inconclusive", message: `New or changed query: ${c1.run.status === "timeout" ? "exceeded the statement time limit" : c1.run.status === "truncated" ? `returned more than ${o.maxRows} rows` : "not run (time limit)"}`, baseline: { status: "not-run" }, candidate: c1.run, notes };
-  return { ...head, params: p.used, status: "same", message: "New or changed query runs on the migrated database", baseline: { status: "not-run" }, candidate: c1.run, notes: [...notes, "a query that is new or changed in this commit has no baseline result to compare; only whether it runs was checked"] };
+  return { ...head, params: p.used, status: "runs-on-migrated", message: "New or changed query runs on the migrated database", baseline: { status: "not-run" }, candidate: c1.run, notes: [...notes, "a query that is new or changed in this commit has no baseline result to compare; only whether it runs was checked"] };
 }
 
 /** Run every discovered query and summarize coverage honestly. */
@@ -502,7 +524,9 @@ export async function runQueries(base: PgSession, cand: PgSession, d: { base: Qu
     coverage: {
       found: d.base.queries.length + candOnly.length + unsupported.length,
       tested: findings.length,
+      compared: findings.filter((f) => f.question === "baseline-query-on-migrated-schema" && (f.status === "same" || f.status === "regression" || f.status === "changed-result")).length,
       same: count("same"),
+      runsOnMigrated: count("runs-on-migrated"),
       regressions: count("regression"),
       changed: count("changed-result"),
       couldNotRunAtBaseline: count("could-not-run-at-baseline"),

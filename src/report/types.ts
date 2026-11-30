@@ -81,6 +81,20 @@ export interface MigrationEntry {
   status: "applied" | "failed" | "not-run";
   error?: ReportedError;
   durationMs?: number;
+  /** For a failed migration: what data it failed on, and whether it also fails without data. */
+  failureEvidence?: FailureEvidence;
+}
+
+/**
+ * A migration that fails on an empty database fails whatever the data. One that applies to an
+ * empty database but fails with data depends on that data: on Crashpad's synthetic rows, the
+ * rows satisfy the schema but whether the application can produce them is unknown.
+ */
+export interface FailureEvidence {
+  data: "none" | "synthetic" | "seed" | "seed-and-synthetic";
+  withoutData: "failed" | "applied" | "not-checked";
+  /** Plain-language classification, shown with the failure. */
+  summary: string;
 }
 
 export interface HistoryIssue {

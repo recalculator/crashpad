@@ -4,7 +4,7 @@ import path from "node:path";
 import { parseStatements, SqlParseError, walk, maxParamNumber, ensureParser } from "../sql/parser.ts";
 import type { Source } from "../source.ts";
 import { InterpretedFn, Interpreter, isMarkedLib, markLib, Placeholder, Runtime, Unsupported, lookup, text, type Host, type Scope } from "./interpret.ts";
-import { parseModule, readAliases, readWorkspaces, resolveImport, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
+import { parseModule, projectLibraryVersions, readAliases, readWorkspaces, resolveImport, sameCompileLine, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
 import { extractSqlFile } from "./sql-files.ts";
 import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type DiscoveryVia, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
 
@@ -81,7 +81,27 @@ export async function discoverQueries(source: Source, root = ".", opts: Discover
     }
   }
   for (const path of scan.files.filter((f) => f.kind === "code").map((f) => f.path)) d.extract(path);
-  queries.push(...d.queries);
+  // Builder queries were compiled with Crashpad's bundled libraries. They only stand in for the
+  // application's SQL when the project uses a compatible version; otherwise they aren't tested.
+  const compiled = d.queries.filter((q) => q.compiledWith);
+  if (compiled.length) {
+    const versions = await projectLibraryVersions(source, root, ["kysely", "drizzle-orm"]);
+    for (const q of d.queries) {
+      if (!q.compiledWith) {
+        queries.push(q);
+        continue;
+      }
+      const [lib, bundled] = q.compiledWith.split(" ") as [string, string];
+      const found = versions[lib] ?? [];
+      const bad = found.filter((v) => !sameCompileLine(bundled, v.version));
+      if (bad.length) {
+        unsupported.push({ via: q.via, origin: q.origin, construct: q.sql, reason: `the project uses ${lib} ${bad.map((v) => `${v.version} (${v.from})`).join(", ")}, but Crashpad compiles with ${lib} ${bundled}; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's` });
+        continue;
+      }
+      q.compiledWith = found.length ? `${lib} ${bundled}; project ${found.map((v) => `${v.version}${v.resolved ? "" : " (declared)"}`).join(", ")}` : `${lib} ${bundled}; project version not found`;
+      queries.push(q);
+    }
+  } else queries.push(...d.queries);
   unsupported.push(...d.unsupported);
   for (const m of d.parseFailures) scan.excluded.push(m);
   let stoppedEarly = scan.stoppedEarly;
@@ -181,6 +201,9 @@ class Discoverer {
     const dummyDialect = { createAdapter: () => new k.PostgresAdapter(), createDriver: () => new k.DummyDriver(), createIntrospector: (db: any) => new k.PostgresIntrospector(db), createQueryCompiler: () => new k.PostgresQueryCompiler() };
     class CrashpadKysely extends k.Kysely<any> {
       constructor(cfg?: { plugins?: unknown[] }) {
+        // A configuration Crashpad can't see could add plugins that change the SQL.
+        if (cfg instanceof Placeholder || (cfg as { plugins?: unknown })?.plugins instanceof Placeholder) throw new Unsupported("the Kysely instance's configuration is only known at runtime, so its plugins (which can change the SQL) aren't known");
+        if (cfg?.plugins !== undefined && !Array.isArray(cfg.plugins)) throw new Unsupported("the Kysely instance's plugins aren't a list Crashpad can read");
         const plugins = (cfg?.plugins ?? []).map((p) => {
           const name = (p as object)?.constructor?.name;
           if (!name || !KYSELY_PLUGINS.has(name)) throw new Unsupported(`the Kysely instance uses the plugin ${name ?? "(unknown)"}, which can change the SQL in ways Crashpad doesn't model`);
@@ -198,6 +221,19 @@ class Discoverer {
     this.libs["drizzle-orm"] = wrap(dorm as Record<string, unknown>);
     this.libs["drizzle-orm/pg-core"] = wrap(pgcore as Record<string, unknown>);
     const drizzleFactory = (...args: unknown[]) => {
+      // drizzle(client), drizzle(url), drizzle(client, config) or drizzle({ connection, ...config }).
+      // A configuration that is only known at runtime may set `casing`, which changes every
+      // column name in the SQL, so it is refused rather than assumed absent.
+      args.forEach((a, i) => {
+        if (a instanceof Placeholder && i > 0) throw new Unsupported(`the Drizzle instance's configuration (${a.expr}) is only known at runtime, so its casing option isn't known`);
+      });
+      for (const a of args) {
+        if (!a || typeof a !== "object" || a instanceof Placeholder) continue;
+        const c = (a as { casing?: unknown }).casing;
+        if (c instanceof Placeholder) throw new Unsupported(`the Drizzle instance's casing option (${c.expr}) is only known at runtime`);
+        if (c !== undefined && c !== "snake_case" && c !== "camelCase") throw new Unsupported(`the Drizzle instance's casing option has a value Crashpad doesn't model (${String(c)})`);
+        if ((a as { schema?: unknown }).schema instanceof Placeholder) throw new Unsupported("the Drizzle instance's schema is only known at runtime");
+      }
       const cfg = (args.find((a) => a && typeof a === "object" && !Array.isArray(a) && ("schema" in (a as object) || "casing" in (a as object))) ?? {}) as { schema?: Record<string, unknown>; casing?: string };
       const schema = cfg.schema ? Object.fromEntries(Object.entries(cfg.schema).filter(([, v]) => v && typeof v === "object")) : undefined;
       return (npg.drizzle as any).mock({ ...(schema ? { schema } : {}), ...(cfg.casing ? { casing: cfg.casing } : {}) });

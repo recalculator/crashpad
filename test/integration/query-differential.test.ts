@@ -80,9 +80,9 @@ describe("differential testing of discovered queries (no scenario file)", () => 
     expect(db.data!.rowsInserted).toBeGreaterThan(8);
     expect(db.data!.tables.map((t) => [t.table, t.inserted])).toEqual([["public.customers", 4], ["public.orders", 4], ["public.order_items", 4]]);
     const cov = db.queries!.coverage;
-    expect(cov).toMatchObject({ tested: 6, same: 6, regressions: 0, changed: 0, unsupported: 1 });
+    expect(cov).toMatchObject({ found: 7, tested: 6, compared: 6, same: 6, runsOnMigrated: 0, regressions: 0, changed: 0, unsupported: 1 });
     expect(r.report.exitCode).toBe(0);
-    expect(db.headline).toBe("6 of 6 tested application queries behave the same after the migration; 1 found but not tested (see coverage)");
+    expect(db.headline).toBe("6 of 6 compared application queries behave the same after the migration; 1 of 7 found weren't tested (see coverage)");
     const dbCov = r.report.coverage.find((c) => c.area === "database")!;
     expect(dbCov.status).toBe("partial");
     expect(dbCov.missing.join("\n")).toMatch(/1 query was found in source but couldn't be resolved/);
@@ -135,9 +135,41 @@ describe("differential testing of discovered queries (no scenario file)", () => 
       "src/phones.js": 'const { pool } = require("./db");\nexports.byPhone = (p) => pool.query("SELECT id FROM customers WHERE phone = $1", [p]);\nexports.broken = () => pool.query("SELECT id FROM customers WHERE mobile IS NOT NULL");\n',
     }, "new-code");
     const ok = q(r, "src/phones.js", 2);
-    expect(ok).toMatchObject({ question: "candidate-query-on-migrated-schema", status: "same" });
+    // Nothing to compare it with: it ran, which is reported separately from "same".
+    expect(ok).toMatchObject({ question: "candidate-query-on-migrated-schema", status: "runs-on-migrated" });
+    expect(r.report.database!.queries!.coverage).toMatchObject({ runsOnMigrated: 1, regressions: 1 });
     const bad = q(r, "src/phones.js", 3);
     expect(bad).toMatchObject({ question: "candidate-query-on-migrated-schema", status: "regression" });
     expect(bad.message).toMatch(/column "mobile" does not exist/);
   }, 180_000);
+});
+
+describe("comparison details (direct, real PostgreSQL)", () => {
+  it("doesn't compare a write's stored state from a partial copy of a large table, and says so", async () => {
+    const { PgServer } = await import("../../src/db/postgres.ts");
+    const { compareQuery } = await import("../../src/queries/differential.ts");
+    const { server } = await import("../helpers/project.ts");
+    const a = PgServer.uniqueName("t_base");
+    const b = PgServer.uniqueName("t_cand");
+    await server.createDatabase(a);
+    try {
+      const s = await server.connect(a);
+      await s.client.query("CREATE TABLE t (id int PRIMARY KEY, v text); INSERT INTO t SELECT g, 'x' FROM generate_series(1, 50) g;");
+      await s.close();
+      await server.createDatabase(b, a);
+      const base = await server.connect(a);
+      const cand = await server.connect(b);
+      // A rewrite on the candidate changes the physical row order.
+      await cand.client.query("ALTER TABLE t ALTER COLUMN v TYPE varchar(10); CLUSTER t USING t_pkey;");
+      const q = { id: "w", via: "pg" as const, origin: { path: "w.js", line: 1, column: 1 }, sql: "UPDATE t SET v = 'y' WHERE id = 1", params: [], category: "write" as const };
+      const f = await compareQuery(base, cand, q, { maxRows: 10, statementTimeoutMs: 5000, deadline: Date.now() + 60_000, sampleLimit: 3 }, "baseline-query-on-migrated-schema");
+      expect(f.status).toBe("same");
+      expect(f.notes.join(" ")).toMatch(/left in its table wasn't compared: the table holds more than 10 rows/);
+      await base.close();
+      await cand.close();
+    } finally {
+      await server.dropDatabase(b).catch(() => {});
+      await server.dropDatabase(a).catch(() => {});
+    }
+  }, 60_000);
 });

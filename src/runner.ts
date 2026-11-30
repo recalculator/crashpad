@@ -1,4 +1,4 @@
-import { ACTIONABLE, REPORT_SCHEMA, UNDECIDED, type CheckFinding, type Classification, type HistoryIssue, type MigrationEntry, type Problem, type Report, type ReportedError, type SideOutcome, type SourceLocation } from "./report/types.ts";
+import { ACTIONABLE, REPORT_SCHEMA, UNDECIDED, type CheckFinding, type Classification, type FailureEvidence, type HistoryIssue, type MigrationEntry, type Problem, type Report, type ReportedError, type SideOutcome, type SourceLocation } from "./report/types.ts";
 import { checkSourcePath, ConfigError, loadProject, type Limits, type LoadedProject } from "./config.ts";
 import { loadFixtures, type Fixture } from "./fixtures.ts";
 import { planMigrations, type MigrationPlan } from "./migrations.ts";
@@ -251,13 +251,17 @@ export function exitCodeFor(report: Pick<Report, "problems" | "checks" | "migrat
 function headline(r: Report): string {
   if (r.problems.length) return `Could not complete: ${r.problems[0]!.message}`;
   const failed = r.migrations.new.find((m) => m.status === "failed");
-  if (failed) return `Migration ${failed.file} failed: ${failed.error?.message ?? "error"}`;
+  if (failed) {
+    const ev = failed.failureEvidence;
+    const on = ev?.withoutData === "applied" ? (ev.data === "synthetic" ? " (only with synthetic data; application validity unknown)" : ev.data === "none" ? "" : " (only with the loaded data)") : ev?.withoutData === "failed" ? " (also without data)" : "";
+    return `Migration ${failed.file} failed${on}: ${failed.error?.message ?? "error"}`;
+  }
   const s = r.summary;
   const q = r.queries?.coverage;
   const qBad = q ? q.regressions + q.changed : 0;
   const bad = s.regression + s["changed-result"] + s["failed-assertion"] + s.removed;
   if (bad || qBad) {
-    const parts = [...(bad ? [`${bad} of ${s.total} check(s) broke`] : []), ...(qBad ? [`${qBad} of ${q!.tested} application quer${q!.tested === 1 ? "y" : "ies"} behave differently after the migration`] : [])];
+    const parts = [...(bad ? [`${bad} of ${s.total} check(s) broke`] : []), ...(qBad ? [`${qBad} application quer${qBad === 1 ? "y behaves" : "ies behave"} differently after the migration`] : [])];
     return parts.join("; ");
   }
   const undecided = s["baseline-failure"] + s["invalid-fixture"] + s.inconclusive + s.skipped;
@@ -266,8 +270,12 @@ function headline(r: Report): string {
   if (q) {
     const untested = q.unsupported + q.couldNotRunAtBaseline + q.inconclusive;
     const checks = s.total ? `; ${s.total} configured check(s) passed` : "";
-    if (!q.tested) return `No application query could be tested${q.unsupported ? ` (${q.unsupported} found but not resolvable)` : ""}${checks}`;
-    return `${q.same} of ${q.tested} tested application quer${q.tested === 1 ? "y behaves" : "ies behave"} the same after the migration${untested ? `; ${untested} found but not tested (see coverage)` : ""}${checks}`;
+    if (!q.compared && !q.runsOnMigrated) return `No application query could be compared${q.found ? ` (${q.found} found, ${untested} not tested; see coverage)` : ""}${checks}`;
+    const parts = [
+      ...(q.compared ? [`${q.same} of ${q.compared} compared application quer${q.compared === 1 ? "y behaves" : "ies behave"} the same after the migration`] : []),
+      ...(q.runsOnMigrated ? [`${q.runsOnMigrated} new quer${q.runsOnMigrated === 1 ? "y runs" : "ies run"} on the migrated database`] : []),
+    ];
+    return `${parts.join("; ")}${untested ? `; ${untested} of ${q.found} found weren't tested (see coverage)` : ""}${checks}`;
   }
   return `All ${s.total} check(s) passed`;
 }
@@ -472,6 +480,59 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
         newMigrations.push({ file: m.path, status: "failed", error: scriptError(r.error, m.path, m.sql), durationMs: Date.now() - t });
         if (r.error.infrastructure) problems.push({ kind: "infrastructure", message: `Migration ${m.path} could not complete: ${errorText(r.error)}` });
       }
+    }
+
+    // A failed migration: does it also fail without data? This separates a failure that holds
+    // whatever the data from one that depends on rows Crashpad loaded.
+    const failedIdx = newMigrations.findIndex((m) => m.status === "failed");
+    if (failedIdx >= 0 && !problems.some((p) => p.kind === "infrastructure")) {
+      const generated = (dataGeneration?.rowsInserted ?? 0) > 0;
+      const data: FailureEvidence["data"] = seedSql !== null ? (generated ? "seed-and-synthetic" : "seed") : generated ? "synthetic" : "none";
+      let withoutData: FailureEvidence["withoutData"] = data === "none" ? "failed" : "not-checked";
+      let why = "";
+      if (data !== "none" && Date.now() < deadline) {
+        const emptyDb = PgServer.uniqueName("nodata");
+        try {
+          await server.createDatabase(emptyDb);
+          created.push(emptyDb);
+          const s = await server.connect(emptyDb);
+          try {
+            let ok = true;
+            for (const sc of baselineScripts(baseProject, schemaSql, null, plan)) {
+              const r = await runScript(s, sc.sql, limits.migrationTimeoutMs);
+              if (!r.ok) {
+                ok = false;
+                why = `the baseline doesn't build without its seed (${sc.path}: ${errorText(r.error)})`;
+                break;
+              }
+            }
+            for (let i = 0; ok && i <= failedIdx; i++) {
+              const r = await runScript(s, plan.added[i]!.sql, limits.migrationTimeoutMs);
+              if (i === failedIdx) withoutData = r.ok ? "applied" : "failed";
+              else if (!r.ok) {
+                ok = false;
+                why = `an earlier migration, ${plan.added[i]!.path}, fails without data`;
+              }
+            }
+          } finally {
+            await s.close();
+          }
+        } catch (err) {
+          why = `the comparison database couldn't be built (${(err as Error).message})`;
+        }
+      } else if (data !== "none") why = "the time limit was reached";
+      const rows = data === "synthetic" ? "Crashpad's synthetic rows" : data === "seed" ? "your seed data" : "your seed data plus Crashpad's synthetic rows";
+      const summary =
+        withoutData === "failed"
+          ? data === "none"
+            ? "Fails on a database with no rows, so the failure doesn't depend on data."
+            : "Also fails on a database with no rows, so the failure doesn't depend on data."
+          : withoutData === "applied"
+            ? data === "synthetic"
+              ? "Applies to a database with no rows, and fails on Crashpad's synthetic rows. Those rows satisfy the schema's constraints, but whether your application can produce them is unknown: this shows the migration doesn't handle every schema-valid state, not that it fails on your data."
+              : `Applies to a database with no rows, and fails on ${rows}. The failure depends on that data.`
+            : `Fails on ${rows}; whether it fails without data wasn't checked: ${why}.`;
+      newMigrations[failedIdx]!.failureEvidence = { data, withoutData, summary };
     }
 
     if (plan.added.length) {

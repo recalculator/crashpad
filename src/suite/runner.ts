@@ -143,7 +143,7 @@ function queryFindings(r: Report): Finding[] {
   const out: Finding[] = [];
   for (const q of r.queries?.findings ?? []) {
     if (q.status === "could-not-run-at-baseline") continue; // coverage, not a verdict
-    const classification = q.status === "same" ? "pass" : q.status === "regression" ? "regression" : q.status === "changed-result" ? "changed-result" : "inconclusive";
+    const classification = q.status === "same" || q.status === "runs-on-migrated" ? "pass" : q.status === "regression" ? "regression" : q.status === "changed-result" ? "changed-result" : "inconclusive";
     const side = (x: typeof q.baseline): Finding["baseline"] => ({ status: x.status === "ok" ? "pass" : x.status === "not-run" ? "not-run" : x.status === "error" ? "fail" : "error", summary: x.status === "ok" ? `${x.rowCount ?? 0} row(s)${x.affectedRows !== undefined && x.affectedRows !== null ? `, ${x.affectedRows} affected` : ""}` : x.error ? `${x.error.name}: ${x.error.message}` : x.status, ...(x.durationMs !== undefined ? { durationMs: x.durationMs } : {}) });
     out.push({
       id: `database:query:${q.id}`,
@@ -179,7 +179,7 @@ export function databaseFindings(r: Report): Finding[] {
       title: `Migration ${m.file}`,
       classification: cls,
       reason: m.status === "failed" ? (m.error?.code ? pgErrorName(m.error.code) : "migration-failed") : m.status,
-      message: m.status === "applied" ? "Applied on top of the baseline database" : m.status === "failed" ? `Migration failed: ${m.error?.message}` : "Not run: an earlier migration failed",
+      message: m.status === "applied" ? "Applied on top of the baseline database" : m.status === "failed" ? `Migration failed: ${m.error?.message}${m.failureEvidence ? `. ${m.failureEvidence.summary}` : ""}` : "Not run: an earlier migration failed",
       isNew: true,
       subject: { file: m.error?.at?.path ?? m.file, ...(m.error?.at ? { line: m.error.at.line } : {}) },
       baseline: { status: "not-present", summary: "new in this change" },
@@ -436,7 +436,8 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
         const q = r.queries?.coverage;
         if (q) {
           const failedMigration = r.migrations.new.some((m) => m.status === "failed");
-          if (q.tested) ran.database.push(`${q.tested} application quer${q.tested === 1 ? "y" : "ies"} found in source and run on both databases (${q.same} same, ${q.regressions + q.changed} different)`);
+          if (q.compared) ran.database.push(`${q.compared} application quer${q.compared === 1 ? "y" : "ies"} found in source and compared on both databases (${q.same} same, ${q.compared - q.same} different)`);
+          if (q.runsOnMigrated) ran.database.push(`${q.runsOnMigrated} quer${q.runsOnMigrated === 1 ? "y" : "ies"} new in the candidate ran on the migrated database (no baseline to compare)`);
           else if (failedMigration && q.found > q.unsupported) missing.database.push(`${q.found - q.unsupported} application quer${q.found - q.unsupported === 1 ? "y was" : "ies were"} found in source but not run, because a candidate migration failed`);
           if (q.unsupported) missing.database.push(`${q.unsupported} quer${q.unsupported === 1 ? "y was" : "ies were"} found in source but couldn't be resolved to SQL (see the query coverage list)`);
           if (q.couldNotRunAtBaseline) missing.database.push(`${q.couldNotRunAtBaseline} quer${q.couldNotRunAtBaseline === 1 ? "y" : "ies"} didn't run on the baseline database with synthetic inputs, so they weren't compared`);

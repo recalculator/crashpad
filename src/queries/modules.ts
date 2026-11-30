@@ -146,7 +146,8 @@ export interface PathAliases {
  * `import { prisma } from "@acme/db"` resolves to the package's source like a path alias.
  * Only one-level globs such as `packages/*` are expanded.
  */
-export async function readWorkspaces(source: Source, root: string): Promise<PathAliases[]> {
+/** Workspace package directories (npm/yarn `workspaces`, pnpm-workspace.yaml), relative to root. */
+export async function workspaceDirs(source: Source, root: string): Promise<string[]> {
   const join = (d: string, n: string) => (d === "." ? n : `${d}/${n}`);
   const globs: string[] = [];
   const pkg = await source.readFile(join(root, "package.json"));
@@ -169,6 +170,12 @@ export async function readWorkspaces(source: Source, root: string): Promise<Path
       for (const d of (await source.listDirs(join(root, parent))) ?? []) dirs.push(`${parent}/${d}`);
     } else if (!g.includes("*")) dirs.push(g);
   }
+  return dirs;
+}
+
+export async function readWorkspaces(source: Source, root: string): Promise<PathAliases[]> {
+  const join = (d: string, n: string) => (d === "." ? n : `${d}/${n}`);
+  const dirs = await workspaceDirs(source, root);
   const paths: PathAliases["paths"] = [];
   for (const d of dirs) {
     const t = await source.readFile(join(root, `${d}/package.json`));
@@ -251,4 +258,72 @@ export function resolveImport(spec: string, fromFile: string, files: Set<string>
     for (const t of tries) if (files.has(t)) return t;
   }
   return null;
+}
+
+// ------------------------------------------------------------ library versions
+
+export interface ProjectLibVersion {
+  /** The version, or the lowest version a declared range allows. */
+  version: string;
+  /** Where it was read: a lockfile (resolved) or a package.json range (declared). */
+  from: string;
+  resolved: boolean;
+}
+
+/**
+ * The versions of `names` the project uses, read from lockfiles (resolved) and, when no
+ * lockfile names them, from package.json ranges (declared). Nothing is installed or run.
+ */
+export async function projectLibraryVersions(source: Source, root: string, names: string[]): Promise<Record<string, ProjectLibVersion[]>> {
+  const join = (d: string, n: string) => (d === "." ? n : `${d}/${n}`);
+  const out: Record<string, ProjectLibVersion[]> = Object.fromEntries(names.map((n) => [n, []]));
+  const esc = (n: string) => n.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+  const add = (name: string, v: ProjectLibVersion) => {
+    if (!out[name]!.some((x) => x.version === v.version && x.resolved === v.resolved)) out[name]!.push(v);
+  };
+  const lock = await source.readFile(join(root, "package-lock.json"));
+  if (lock) {
+    try {
+      const j = JSON.parse(lock) as { packages?: Record<string, { version?: string }>; dependencies?: Record<string, { version?: string }> };
+      for (const [key, v] of Object.entries(j.packages ?? {})) {
+        for (const n of names) if ((key === `node_modules/${n}` || key.endsWith(`/node_modules/${n}`)) && v.version) add(n, { version: v.version, from: "package-lock.json", resolved: true });
+      }
+      for (const n of names) if (j.dependencies?.[n]?.version) add(n, { version: j.dependencies[n]!.version!, from: "package-lock.json", resolved: true });
+    } catch {
+      /* unreadable lockfile: fall back to declarations */
+    }
+  }
+  const pnpm = await source.readFile(join(root, "pnpm-lock.yaml"));
+  if (pnpm) for (const n of names) for (const m of pnpm.matchAll(new RegExp(`^\\s+['"]?/?${esc(n)}[@/](\\d+\\.\\d+\\.\\d+[^('":\\s]*)`, "gm"))) add(n, { version: m[1]!, from: "pnpm-lock.yaml", resolved: true });
+  const yarn = await source.readFile(join(root, "yarn.lock"));
+  if (yarn) for (const n of names) for (const m of yarn.matchAll(new RegExp(`^"?${esc(n)}@[^\\n]*:\\n\\s+version:? "?(\\d+\\.\\d+\\.\\d+[^"\\s]*)`, "gm"))) add(n, { version: m[1]!, from: "yarn.lock", resolved: true });
+  for (const n of names) {
+    if (out[n]!.length) continue;
+    for (const d of [root, ...(await workspaceDirs(source, root)).map((w) => join(root, w))]) {
+      const t = await source.readFile(join(d, "package.json"));
+      if (!t) continue;
+      try {
+        const j = JSON.parse(t) as Record<string, Record<string, string> | undefined>;
+        for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+          const range = j[field]?.[n];
+          const v = typeof range === "string" ? /(\d+\.\d+\.\d+)/.exec(range)?.[1] ?? /(\d+\.\d+)/.exec(range)?.[1]?.concat(".0") : undefined;
+          if (v) add(n, { version: v, from: `${join(d, "package.json")} (${range})`, resolved: false });
+        }
+      } catch {
+        /* not JSON */
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether SQL compiled with `bundled` can stand in for `project`: the same major version,
+ * and for 0.x releases the same minor, which is where these libraries make breaking changes.
+ */
+export function sameCompileLine(bundled: string, project: string): boolean {
+  const a = /^(\d+)\.(\d+)/.exec(bundled);
+  const b = /^(\d+)\.(\d+)/.exec(project);
+  if (!a || !b) return false;
+  return a[1] === b[1] && (a[1] !== "0" || a[2] === b[2]);
 }

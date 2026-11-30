@@ -167,6 +167,32 @@ describe("query discovery: edge cases", () => {
     expect(d.clients.join("\n")).toMatch(/created through remember\(\).*assumes remember\(\) returns it/);
   });
 
+  it("refuses a Drizzle or Kysely configuration that is only known at runtime instead of assuming it away", async () => {
+    const d = await discoverQueries(new MemSource({
+      "d.ts": 'import { drizzle } from "drizzle-orm/node-postgres";\nimport { pgTable, text } from "drizzle-orm/pg-core";\nexport const users = pgTable("users", { firstName: text() });\nconst db = drizzle(process.env.DATABASE_URL!, { casing: process.env.CASING as any });\nexport const r = () => db.select().from(users);\n',
+      "e.ts": 'import { drizzle } from "drizzle-orm/node-postgres";\nimport { pgTable, text } from "drizzle-orm/pg-core";\nexport const people = pgTable("people", { firstName: text() });\nconst db = drizzle(process.env.DATABASE_URL!, { casing: "snake_case" });\nexport const r = () => db.select().from(people);\n',
+      "k.ts": 'import { Kysely } from "kysely";\nconst db = new Kysely<any>(process.env.CFG as any);\nexport const f = () => db.selectFrom("t").selectAll().execute();\n',
+    }));
+    // Only the instance whose casing is written in the source is compiled.
+    expect(d.queries.map((q) => q.sql)).toEqual(['select "first_name" from "people"']);
+    expect(d.unsupported.find((u) => u.origin.path === "d.ts")?.reason).toMatch(/casing option \(process\.env\.CASING\) is only known at runtime/);
+    expect(d.unsupported.find((u) => u.origin.path === "k.ts")?.reason).toMatch(/configuration is only known at runtime/);
+  });
+
+  it("doesn't trust SQL compiled with a library version incompatible with the project's", async () => {
+    const app = 'import { Kysely } from "kysely";\nconst db = new Kysely<any>({} as any);\nexport const f = (id: number) => db.selectFrom("users").select("email").where("id", "=", id).execute();\n';
+    const lock = (v: string) => JSON.stringify({ lockfileVersion: 3, packages: { "": {}, "node_modules/kysely": { version: v } } });
+    const old = await discoverQueries(new MemSource({ "package.json": JSON.stringify({ dependencies: { kysely: "^0.26.0" } }), "package-lock.json": lock("0.26.3"), "a.ts": app }));
+    expect(old.queries).toEqual([]);
+    expect(old.unsupported[0]?.reason).toMatch(/project uses kysely 0\.26\.3 \(package-lock\.json\), but Crashpad compiles with kysely 0\.29\.\d+/);
+    const declared = await discoverQueries(new MemSource({ "package.json": JSON.stringify({ dependencies: { kysely: "^0.29.0" } }), "a.ts": app }));
+    expect(declared.queries[0]?.compiledWith).toMatch(/^kysely 0\.29\.\d+; project 0\.29\.0 \(declared\)$/);
+    const unknown = await discoverQueries(new MemSource({ "a.ts": app }));
+    expect(unknown.queries[0]?.compiledWith).toMatch(/project version not found$/);
+    const pnpm = await discoverQueries(new MemSource({ "pnpm-lock.yaml": "packages:\n\n  kysely@0.27.4:\n    resolution: {}\n", "a.ts": app }));
+    expect(pnpm.unsupported[0]?.reason).toMatch(/kysely 0\.27\.4 \(pnpm-lock\.yaml\)/);
+  });
+
   it("stops at the file limit and says so", async () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 12; i++) files[`f${String(i).padStart(2, "0")}.ts`] = "export const x = 1;\n";
