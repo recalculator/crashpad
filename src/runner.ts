@@ -10,7 +10,7 @@ import { PathError } from "./paths.ts";
 import { VERSION } from "./version.ts";
 import { pgErrorName } from "./db/errors.ts";
 import { generateData, type DataGeneration } from "./data/generate.ts";
-import { compareSnapshots, EFFECT_NOTES, sampleLocks, snapshot, staticWarnings, type MigrationEffects } from "./effects.ts";
+import { compareSnapshots, EFFECT_NOTES, HELD_LOCKS, sampleLocks, snapshot, staticWarnings, type MigrationEffects } from "./effects.ts";
 import { runQueries, type QueryReport } from "./queries/differential.ts";
 import type { QueryDiscovery } from "./queries/types.ts";
 
@@ -97,9 +97,9 @@ export function baselineScripts(p: LoadedProject, schemaSql: string, seedSql: st
 }
 
 /** Run a schema/seed/migration script, statement by statement when possible. */
-export async function runScript(session: PgSession, sql: string, timeoutMs: number): Promise<Outcome<null>> {
+export async function runScript(session: PgSession, sql: string, timeoutMs: number, beforeCommit?: Parameters<PgSession["runStatements"]>[2]): Promise<Outcome<null>> {
   const parts = splitScript(sql);
-  return parts ? session.runStatements(parts, timeoutMs) : session.runScript(sql, timeoutMs);
+  return parts ? session.runStatements(parts, timeoutMs, beforeCommit) : session.runScript(sql, timeoutMs);
 }
 
 interface SideRun {
@@ -451,10 +451,21 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
       staticW.push(...staticWarnings(m.path, m.sql));
       const t = Date.now();
       const session = candSession;
-      const sampled = await sampleLocks(server, candDb, pid, () => runScript(session, m.sql, limits.migrationTimeoutMs));
+      // Locks are held until COMMIT, so the migration's own locks read just before COMMIT are
+      // complete for a transactional script; sampling covers scripts that can't be split.
+      const held: Array<{ relation: string; mode: string }> = [];
+      const sampled = await sampleLocks(server, candDb, pid, () => runScript(session, m.sql, limits.migrationTimeoutMs, async (c) => {
+        const r = await c.query(HELD_LOCKS);
+        held.push(...(r.rows as Array<{ relation: string; mode: string }>));
+      }));
       const r = sampled.result;
       durations.push({ migration: m.path, ms: Date.now() - t });
-      for (const l of sampled.locks) locks.push({ migration: m.path, ...l });
+      const seen = new Set<string>();
+      for (const l of [...held, ...sampled.locks]) {
+        if (seen.has(`${l.relation}:${l.mode}`)) continue;
+        seen.add(`${l.relation}:${l.mode}`);
+        locks.push({ migration: m.path, ...l });
+      }
       if (r.ok) newMigrations.push({ file: m.path, status: "applied", durationMs: Date.now() - t });
       else {
         migrationFailed = true;

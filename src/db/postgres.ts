@@ -152,7 +152,7 @@ export class PgSession {
    * atomicity as a multi-statement simple query), so a failure can be attributed
    * to the exact statement. Error positions are made relative to the whole script.
    */
-  async runStatements(stmts: Array<{ text: string; start: number; firstToken: number }>, timeoutMs: number): Promise<Outcome<null>> {
+  async runStatements(stmts: Array<{ text: string; start: number; firstToken: number }>, timeoutMs: number, beforeCommit?: (c: pg.Client) => Promise<void>): Promise<Outcome<null>> {
     const c = this.client;
     let current: { start: number; firstToken: number } | null = null;
     try {
@@ -163,6 +163,7 @@ export class PgSession {
         await c.query(s.text);
       }
       current = null;
+      if (beforeCommit) await beforeCommit(c);
       await c.query("COMMIT");
       return { ok: true, value: null };
     } catch (err) {

@@ -139,6 +139,12 @@ export function staticWarnings(file: string, sql: string): MigrationEffects["sta
   return out;
 }
 
+/** Table locks held by the current transaction (run just before COMMIT). */
+export const HELD_LOCKS = `SELECT n.nspname || '.' || c.relname AS relation, l.mode
+    FROM pg_locks l JOIN pg_class c ON c.oid = l.relation JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE l.pid = pg_backend_pid() AND l.granted AND l.locktype = 'relation' AND c.relkind IN ('r', 'p')
+     AND n.nspname NOT IN ('pg_catalog', 'information_schema')`;
+
 /** Sample the locks a backend holds while `work` runs. */
 export async function sampleLocks<T>(server: PgServer, db: string, pid: number, work: () => Promise<T>, intervalMs = 5): Promise<{ result: T; locks: Array<{ relation: string; mode: string }> }> {
   const mon = await server.connect(db);
@@ -169,6 +175,6 @@ export async function sampleLocks<T>(server: PgServer, db: string, pid: number, 
 
 export const EFFECT_NOTES = [
   "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
-  "Locks were sampled every few milliseconds from a second connection; a lock held only briefly can be missed, and a sampled lock doesn't mean anything waited on it here.",
+  "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
   "A destructive change can be intentional; these are facts about what happened, not judgements.",
 ];
