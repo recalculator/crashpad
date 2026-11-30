@@ -12,6 +12,7 @@ import { verifiedHandoff, type Connection, type Session, type User } from "./sto
 import { HttpError, readBody, type CrashpadService, type RouteResult } from "./server.ts";
 import { WIZARD_CSS, WIZARD_HTML, WIZARD_JS } from "./wizard-page.ts";
 import { APPLE_TOUCH_PNG, FAVICON_SVG, ICON_64_PNG } from "./brand.ts";
+import { SUPPORT_HTML } from "./support-page.ts";
 
 /**
  * The browser setup wizard: sign in with GitHub, install the App, see what Crashpad
@@ -408,6 +409,7 @@ export class Onboarding {
     if (req.method === "GET" && p === "/setup/apple-touch-icon.png") return { status: 200, raw: APPLE_TOUCH_PNG, headers: { "content-type": "image/png" } };
     if (req.method === "GET" && p === "/setup/app.js") return { status: 200, raw: WIZARD_JS, headers: { "content-type": "text/javascript; charset=utf-8" } };
     if (req.method === "GET" && p === "/setup/app.css") return { status: 200, raw: WIZARD_CSS, headers: { "content-type": "text/css; charset=utf-8" } };
+    if (req.method === "GET" && p === "/support") return { status: 200, html: SUPPORT_HTML };
     const { id: sid, s, created } = this.session(req);
     const setCookie: Record<string, string> = created ? { "set-cookie": this.cookieHeader(sid) } : {};
     const redirect = (to: string): RouteResult => ({ status: 302, raw: "", headers: { location: to, ...setCookie } });

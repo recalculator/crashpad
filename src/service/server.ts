@@ -692,7 +692,7 @@ export class CrashpadService {
     }
     if (p === "/api/cloud/plan" && req.method === "POST") return { status: 200, body: await this.cloud.plan(JSON.parse((await readBody(req, 64 * 1024)).toString("utf8") || "{}")) };
     if (p === "/api/cloud/report" && req.method === "POST") return { status: 200, body: await this.cloud.report(JSON.parse((await readBody(req)).toString("utf8") || "{}")) };
-    if (p === "/" || p === "/setup" || p === "/favicon.svg" || p === "/favicon.ico" || p.startsWith("/setup/") || p.startsWith("/auth/") || p.startsWith("/api/onboarding/")) return this.onboarding.route(req, url);
+    if (p === "/" || p === "/setup" || p === "/support" || p === "/favicon.svg" || p === "/favicon.ico" || p.startsWith("/setup/") || p.startsWith("/auth/") || p.startsWith("/api/onboarding/")) return this.onboarding.route(req, url);
     if (req.method === "POST" && p === "/api/companions/register") return { status: 200, body: await this.register(JSON.parse((await readBody(req, 64 * 1024)).toString("utf8") || "{}")) };
     if (!p.startsWith("/api/companion/")) return { status: 404, body: { error: "not found" } };
     const auth = String(req.headers.authorization ?? "");

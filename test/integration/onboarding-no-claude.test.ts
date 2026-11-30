@@ -139,6 +139,18 @@ describe("checks without Claude", () => {
     expect(st.repos[0].policy.autoRepair ?? false).toBe(false);
   });
 
+  it("serves a public support and coverage page without a session, and says it isn't a status page", async () => {
+    const r = await fetch(`${url}/support`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("set-cookie")).toBeNull();
+    const html = await r.text();
+    expect(html).toContain("It is not a service-status page");
+    expect(html).toContain("PostgreSQL 13, 14, 15, 17 and 18");
+    expect(html).toContain("Prisma Client model calls");
+    expect(html).not.toMatch(/all systems operational/i);
+    expect(html).not.toContain('style="');
+  });
+
   it("serves a page whose required steps don't include Claude", async () => {
     const js = await (await fetch(`${url}/setup/app.js`)).text();
     expect(js).toContain('"Set up cloud checks in each repository", "Optional: choose how repairs are proposed"');

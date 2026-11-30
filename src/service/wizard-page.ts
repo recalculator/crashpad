@@ -30,10 +30,10 @@ export const WIZARD_HTML = `<!doctype html>
 <main id="main">
   <section class="hero">
     <h1>Catch regressions. Verify repairs.</h1>
-    <p class="lede">Crashpad checks pull requests for regressions. When you request a repair, your Claude cloud task proposes a fix, and Crashpad independently verifies it before opening a draft pull request.</p>
+    <p class="lede">Crashpad checks each pull request's database changes: it runs your application's queries against the database before and after the new migrations, with generated data, and reports what breaks. Repairs with your Claude cloud task are optional.</p>
     <ul class="facts">
-      <li>Checks run on your repository's GitHub Actions, so your laptop doesn't need to be on.</li>
-      <li>Supported in this beta: Node.js and TypeScript projects (GitHub Actions Ubuntu runners, Node 22, PostgreSQL 16).</li>
+      <li>Checks run on your repository's GitHub Actions, so your laptop doesn't need to be on. No Claude account is needed for checks.</li>
+      <li>Supported in this beta: Node.js and TypeScript projects with PostgreSQL migrations (SQL, Prisma or Drizzle). <a href="/support">What's supported</a></li>
       <li>Crashpad reports what it checked and what it couldn't. It can't promise to catch every bug.</li>
     </ul>
   </section>
@@ -41,7 +41,7 @@ export const WIZARD_HTML = `<!doctype html>
   <p id="error" class="alert" role="alert" hidden></p>
   <ol id="steps" class="steps"></ol>
 </main>
-<footer class="foot"><span>Crashpad beta.</span> <a href="https://github.com/recalculator/crashpad/blob/main/docs/cloud.md" target="_blank" rel="noopener">How the cloud setup works</a></footer>
+<footer class="foot"><span>Crashpad beta.</span> <a href="/support">Support and coverage</a> <a href="https://github.com/recalculator/crashpad/blob/main/docs/cloud.md" target="_blank" rel="noopener">How the cloud setup works</a></footer>
 </body>
 </html>
 `;
@@ -117,6 +117,7 @@ ol.plain li,ul.plain li{margin:5px 0}
 .outcome b{font-weight:650}
 .note{border-left:3px solid var(--wait);padding:4px 0 4px 12px;margin:12px 0}
 .note.bad{border-color:var(--bad)}
+.doc{max-width:760px}.doc h2{font-size:19px;margin:30px 0 8px}.doc code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 4px;border-radius:4px}.doc li{margin:6px 0}
 .divider{list-style:none;margin:30px 0 6px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:600}
 pre.code{overflow:auto;max-height:320px;background:var(--soft);padding:10px 12px;border-radius:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
 .note.ok{border-color:var(--ok)}
