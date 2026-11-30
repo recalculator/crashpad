@@ -8,28 +8,33 @@
 
 Crashpad tests database changes before they merge. It runs your application's queries against the database before and after a pull request's migrations, using generated data, and reports what breaks and what the migration did to the data. Repairs with Claude are optional.
 
+> **Prisma projects: model calls aren't tested.** Crashpad tests Prisma's raw queries (`$queryRaw`, `$executeRaw` and their `Unsafe` forms). It doesn't test Prisma model calls (`findMany`, `update`, …); it lists them as not tested. In a Prisma codebase those are usually nearly all the queries. On the pinned Documenso revisions in the backtests, 2 or 3 of about 700 query sites could be tested. On such a project, Crashpad mainly checks whether the migrations apply to generated data. Improving this is the [proposed next milestone](docs/plans/prisma-model-coverage.md).
+
 ## A real finding
 
-This is from an actual run on [`examples/rename-column`](examples/rename-column). The migration renames `customers.full_name` and adds a column; the application code isn't changed. Recorded with [`record.sh`](examples/rename-column/record.sh); the full report is [here](examples/rename-column/recorded-report.md).
+This is abridged from an actual run on [`examples/rename-column`](examples/rename-column). Lines are copied from the report with the Markdown formatting removed, and some lines are left out. The migration renames `customers.full_name` and adds a column; the application code isn't changed. Recorded with [`record.sh`](examples/rename-column/record.sh); the full report is [here](examples/rename-column/recorded-report.md).
 
 ```
-❌ Crashpad: 1 of 3 check(s) broke (exit 1)
+❌ Crashpad: 1 of 3 check(s) broke (partial coverage; see Coverage) (exit 1)
 
-Database compatibility · database:query:pg:src/orders.js:4:3 · ❌ regression
-Works on the baseline schema, fails after the migration:
-undefined_column (42703): column c.full_name does not exist
+database:query:pg:src/orders.js:4:3: Read query at src/orders.js:4
+Works on the baseline schema, fails after the migration: undefined_column (42703): column c.full_name does not exist
 
-  SELECT o.id, o.total_cents, c.full_name
-    FROM orders o JOIN customers c ON c.id = o.customer_id
-   WHERE c.id = $1 ORDER BY o.placed_at DESC
-  $1 = "1" (sampled-from-data: customers.id)
+SELECT o.id, o.total_cents, c.full_name
+       FROM orders o
+       JOIN customers c ON c.id = o.customer_id
+      WHERE c.id = $1
+      ORDER BY o.placed_at DESC
+$1 = "1" (sampled-from-data: customers.id)
 
-Application queries: 2 found, 2 tested on both databases, 1 same, 1 different
-Migration effects (observed in the disposable database):
-  - column public.customers.full_name (text) removed: 3 non-null value(s) lost
-  - locks observed: AccessExclusiveLock on public.customers, public.orders
-Statement warnings (from the SQL, not observed):
-  - 002_split_name.sql:2: renames column full_name to display_name
+Application queries: 2 found in source, 2 compared on both databases, 1 same, 1 different
+
+Migration effects (observed in the disposable database)
+- column public.customers.full_name (text) removed: 3 non-null value(s) lost
+- locks observed: AccessExclusiveLock on public.orders (db/migrations/002_split_name.sql); AccessExclusiveLock on public.customers (db/migrations/002_split_name.sql)
+
+Statement warnings (from the SQL itself, not observed):
+- db/migrations/002_split_name.sql:2: renames column full_name to display_name: queries using the old name fail until the application changes
 ```
 
 Crashpad found the query in `src/orders.js` without any configuration. It took the query's input from generated data, ran it on both databases, and reported the PostgreSQL error with the query's location.
@@ -89,12 +94,19 @@ Measured once, on an Apple Silicon Mac with an empty npm cache: installing the a
 - **Queries found and run:**
   - node-postgres (including wrapper functions);
   - postgres.js;
-  - Prisma `$queryRaw`/`$executeRaw` and `$kysely`;
-  - Drizzle and Kysely builder chains, compiled with the real libraries;
+  - Prisma raw queries only: `$queryRaw`, `$executeRaw` and their `Unsafe` forms;
+  - Drizzle and Kysely builder chains, including Prisma's `$kysely` extension. They're compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project's lockfile or package.json names a compatible version;
   - `.sql` files.
 
   Clients are followed across modules, tsconfig aliases and workspace packages.
-- **Found but not tested:** Prisma model calls (`findMany`, …), SQL built at runtime, multi-step builders and unrecognized clients. Each is listed with its file, line and reason, and never counted as passing.
+- **Found but not tested:**
+  - Prisma model calls (`findMany`, `update`, …), usually most of a Prisma project's queries;
+  - builder chains whose library version differs from Crashpad's;
+  - SQL built at runtime;
+  - multi-step builders;
+  - unrecognized clients.
+
+  Each is listed with its file, line and reason, and never counted as passing.
 
 The full matrix, with limits and edge cases, is in [docs/support.md](docs/support.md), also served by the setup service at `/support`.
 
@@ -102,8 +114,15 @@ The full matrix, with limits and edge cases, is in [docs/support.md](docs/suppor
 
 [docs/backtests](docs/backtests/README.md) records runs on pinned commits of real public repositories, including the failures. To date:
 
-- **One confirmed reproduction, with a caveat.** Documenso's `add_organisations` migration fails on data with teams that have no subscription. That failure was reported by users in [documenso#1880](https://github.com/documenso/documenso/issues/1880). Crashpad reproduces the exact error from its generated data, and the workaround posted in that issue makes the migration pass on the same data. The caveat: the generator was changed three times while investigating this case, after two false positives, which are kept in the record.
-- **Four untuned controls:** two true negatives, one probable false positive (synthetic rows that break an application-level rule), and one inconclusive history finding.
+- **Documenso #1880: a tuned reproduction of a known issue, not a blind detection.**
+  - Users upgrading self-hosted Documenso reported that its `add_organisations` migration failed ([documenso#1880](https://github.com/documenso/documenso/issues/1880)). Crashpad's run fails with the same error on its generated data, and the workaround posted in the issue makes the migration pass on that data.
+  - Crashpad's data generator was changed three times while investigating this case, after two false positives. Both are kept in the record.
+  - Upstream never fixed the migration, so there's no fixed commit to rerun.
+  - Crashpad classifies the failure as occurring only with synthetic data. It's the users' reports, not Crashpad, that show it happens on real data.
+- **Four controls,** run after that tuning with no further changes:
+  - two passed, with 3 queries compared in each, all the same;
+  - one was inconclusive: a migration that sorts before an existing one;
+  - one failed only on synthetic data whose application validity is unknown (envelopes). Every first-party code path we found creates its own `DocumentData` row for each document or template; the server doesn't forbid sharing one, and we found no user reports of the failure.
 - **Unsupported or not attempted:**
   - Twenty, Medusa and Payload use TypeScript migrations.
   - Cal.com's candidate bugs were outside the supported scope or tied to PostgreSQL 11.
@@ -115,8 +134,9 @@ When a check fails, **Repair with Claude** starts your own Claude Code cloud tas
 ## Limitations
 
 - **Synthetic evidence.** Results come from generated data and generated inputs. A passing query is evidence for those inputs, not for every production value. A failure on synthetic data can also be a false positive, when the data breaks a rule only your application enforces.
-- **Static discovery.** Discovery can't follow arbitrary dynamic code. Most Prisma projects are mostly model calls, which aren't tested: in Documenso, 8 of about 700 queries could be resolved.
-- **Library versions.** Builder queries are compiled with Crashpad's bundled kysely and drizzle-orm versions.
+- **Static discovery.** Discovery can't follow arbitrary dynamic code. Prisma model calls aren't tested, and they're most of a Prisma project's queries: on the pinned Documenso revisions, 2 or 3 of about 700 query sites could be tested.
+- **Library versions.** Builder queries are compiled with Crashpad's bundled kysely and drizzle-orm. They're tested only when the project uses the same release line (the same major version, and the same minor for 0.x). When the project's version can't be found, the report says so next to each query.
+- **Failures on synthetic data.** A migration that fails only on generated rows is reported as such. It shows the migration doesn't handle every state the schema allows, not that it fails on your data.
 - **Timing and locks.** These come from a small, idle database and don't predict production downtime.
 - **Not a full audit.** No query plans, performance, or production data. It can't promise to catch every bug.
 

@@ -24,7 +24,7 @@ The pull request's migration renames `customers.full_name` to `display_name`. Th
 null value in column "organisationId" of relation "OrganisationGroup" violates not-null constraint
 ```
 
-A Documenso contributor confirmed the cause in that thread: teams without a subscription weren't handled. Nothing in the migration's DDL is wrong on its own terms. It fails only when the database holds a team with no subscription, which a fresh database used in CI doesn't. The backtest section below describes how Crashpad reproduced this, and the caveats.
+A Documenso contributor diagnosed the cause in that thread: teams without a subscription weren't handled. Nothing in the migration's DDL is wrong on its own terms. It fails only when the database holds a team with no subscription, which a fresh database used in CI doesn't. The backtest section below describes how Crashpad reproduced this after tuning its data generator on this very case, and what that does and doesn't show.
 
 ## The method
 
@@ -46,7 +46,7 @@ Crashpad parses the project's JavaScript and TypeScript with `@babel/parser`. It
 It then extracts four kinds of query:
 
 - **Raw SQL:** node-postgres `query(text, values)`, including functions that pass their arguments straight through; postgres.js tagged templates; Prisma's `$queryRaw` and `$executeRaw`; and `.sql` files outside migration folders.
-- **Kysely and Drizzle chains:** compiled to the SQL those libraries would generate, by running Crashpad's own copies of the libraries. A small evaluator walks the chain and evaluates literals, constants, object and array literals, and callbacks such as Kysely's `(eb) => eb("age", ">=", min)`. It calls only library functions. Any call to an application function stops the evaluation, and the construct is reported as unsupported. For Drizzle, the tables are rebuilt by evaluating only the `pgTable(...)` declarations in the schema module, with the real `drizzle-orm/pg-core` builders, so `displayName: text("display_name")` compiles to `"display_name"`.
+- **Kysely and Drizzle chains:** compiled to the SQL those libraries would generate, by running Crashpad's own copies of the libraries. A small evaluator walks the chain and evaluates literals, constants, object and array literals, and callbacks such as Kysely's `(eb) => eb("age", ">=", min)`. It calls only library functions. Any call to an application function stops the evaluation, and the construct is reported as unsupported. For Drizzle, the tables are rebuilt by evaluating only the `pgTable(...)` declarations in the schema module, with the real `drizzle-orm/pg-core` builders, so `displayName: text("display_name")` compiles to `"display_name"`. The compiled SQL is only trusted when the project uses the same release line of the library as Crashpad (the same major version, and the same minor for 0.x), read from its lockfile or package.json. A Drizzle `casing` option or Kysely configuration that's only known at runtime stops the evaluation instead of being assumed absent.
 - **Runtime values** (function parameters, request data, mutable variables) become opaque placeholders. The library turns them into bound parameters, and Crashpad reports each one as a runtime input. If a placeholder ends up inside the SQL text, a table or column name depends on runtime data, and the query is reported rather than guessed.
 - **Prisma model calls** (`prisma.user.findMany(...)`) are reported but not tested. Prisma's query engine produces that SQL at runtime, and reconstructing it from method names would be guessing.
 
@@ -132,7 +132,7 @@ The backtest harness runs Crashpad's database area on pinned commits of public r
 - **Cal.com's** candidate bugs found in its issue tracker were either Prisma model queries, which Crashpad doesn't test, or reports on PostgreSQL 11, which is older than anything Crashpad supports.
 - **Documenso** (Prisma SQL migrations) was supported, and the case above came from it.
 
-**Documenso #1880, reproduced, with a caveat.** The first run, against the commit that adds the migration (`e6dc237`, PR #1820), failed with a different error: a duplicate `Team.url`. The migration creates a personal team per user, reusing the user's `url`. Crashpad had generated the same text for a user's `url` and a team's `url`. The Documenso application checks that the two never collide (`create-team.ts`, `update-public-profile.ts`), but the schema doesn't. That run was a false positive. The generator now includes the table name in generated text, so unrelated tables don't share values.
+**Documenso #1880: a tuned reproduction of a known issue.** The first run, against the commit that adds the migration (`e6dc237`, PR #1820), failed with a different error: a duplicate `Team.url`. The migration creates a personal team per user, reusing the user's `url`. Crashpad had generated the same text for a user's `url` and a team's `url`. The Documenso application checks that the two never collide (`create-team.ts`, `update-public-profile.ts`), but the schema doesn't. That run was a false positive. The generator now includes the table name in generated text, so unrelated tables don't share values.
 
 The second run failed on `ApiToken.teamId`. Crashpad had generated tokens with neither a user nor a team, which the application never creates. Another false positive. Generated rows now keep at least one reference when a table has several optional references. The same investigation added the CHECK-constraint retry described above, after `Subscription` rows couldn't satisfy an "exactly one owner" rule.
 
@@ -140,25 +140,27 @@ The third run failed with the reported error. To check it was the same cause, no
 - in Crashpad's generated baseline, all four teams had no subscription;
 - after applying the workaround SQL posted in #1880 to a copy of that baseline, both candidate migrations applied cleanly.
 
-The caveat is real. The generator was changed three times while looking at this case, so this isn't a blind detection. Upstream Documenso didn't change the migration: the issue was closed without a code fix, and a downstream fork added pre-upgrade SQL. So there's no "fixed commit" to rerun.
+This is a reproduction of a bug that was already known, not a detection. The generator was changed three times while looking at this case, so the result isn't blind. Upstream Documenso didn't change the migration: the issue was closed without a code fix, and a downstream fork added pre-upgrade SQL. So there's no fixed commit to rerun.
 
-**Untuned controls.** Four later Documenso commits that add migrations, with no upgrade failure reports found, were run with the final generator:
+It's also worth being exact about what Crashpad showed. Rerun on a database with no rows, the migration applies, so Crashpad reports a failure that occurs only with its synthetic rows, of unknown application validity. That teams without a subscription exist in real installations comes from the users' reports, not from Crashpad.
+
+**Controls.** Four later Documenso commits that add migrations, with no upgrade failure reports found, were run with the final generator. Nothing was changed in response to them:
 
 | Control | Outcome |
 |---|---|
-| #1797 | Passed |
-| #2040 | Passed |
+| #1797 | Passed: 3 of 3 compared queries the same |
+| #2040 | Passed: 3 of 3 compared queries the same |
 | #1895 | Exit 2: the new migration sorts before an existing one, so deployed databases apply it out of order. Crashpad treats that as blocking. |
-| #2025 (envelopes) | Failed: generated `Document` and `Template` rows shared a `DocumentData` row, which the schema allows and the application apparently never creates. Probably a false positive. |
+| #2025 (envelopes) | Failed only on synthetic data, of unknown application validity. Generated `Document` and `Template` rows shared a `DocumentData` row, which the schema allows. Every first-party code path we found creates a separate row, but the server doesn't forbid sharing one through its API, and no user reports were found. Neither a demonstrated bug nor a demonstrated false positive. |
 
-**Query coverage on a Prisma codebase is low, and honestly so.** At Documenso's baseline, 8 queries were resolved: 6 Kysely chains through `prisma.$kysely` and 2 raw queries. About 700 Prisma model calls were found and reported as untested. On the controls, every resolved query behaved the same before and after.
+**Query coverage on a Prisma codebase is very low.** At the #1880 baseline, discovery found 704 query sites. Only 2, both `$queryRaw`, were tested. 696 were Prisma model calls, which Crashpad doesn't test. The other 6 were Kysely chains through `prisma.$kysely`, compiled with kysely 0.29 while Documenso resolves 0.26.3, so they aren't trusted either. On the passing controls, 3 queries were compared and each behaved the same. On this project, Crashpad mostly shows whether migrations apply to generated data.
 
 ## What this can't establish
 
 - **It can't establish the absence of bugs.** A passing query passed for the generated inputs. Production data has distributions and edge cases that a few generated rows per table don't.
-- **Synthetic data has false positives.** The schema doesn't encode every rule the application maintains. Two of the four Documenso failures that weren't the reported bug came from that, and the envelopes control is probably a third.
+- **Synthetic data has false positives.** The schema doesn't encode every rule the application maintains. Two of the three Documenso failures that weren't the reported bug came from that. The third, envelopes, is of unknown validity: neither a demonstrated bug nor a demonstrated false positive. Crashpad labels a migration failure that occurs only with generated rows as such.
 - **Static discovery can't resolve everything.** In particular: runtime-composed SQL, ORM engines that generate SQL at runtime, query builders extended over several statements, and clients behind dependency injection. These are listed in every report, never counted.
-- **Library versions may differ.** Builder SQL is compiled with Crashpad's library versions, which may produce slightly different SQL from the project's installed versions.
+- **Library versions must match.** Builder SQL is compiled with Crashpad's bundled kysely and drizzle-orm, and is tested only when the project uses the same release line. Otherwise it's listed as not tested.
 - **No production predictions.** Durations, locks and rewrites observed on a small idle database don't predict production downtime.
 
 The useful property is narrower than "catches migration bugs". When a pull request's migrations change how the application's existing queries behave on the same data, Crashpad shows exactly which query, with which input, and what PostgreSQL said. When it can't check something, it says so.

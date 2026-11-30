@@ -1,11 +1,11 @@
-<!-- Recorded by examples/narrow-type/record.sh with crashpad 0.5.0-beta.1 at commit 96d208f; exit code 1. -->
+<!-- Recorded by examples/narrow-type/record.sh with crashpad 0.5.0-beta.1 at commit a70e789; exit code 1. -->
 ## Crashpad check
 
 ❌ **Crashpad: 1 of 1 check(s) broke (partial coverage; see Coverage)** (exit 1)
 
 Project commands (the project's own build/typecheck/test scripts, reported separately; they are not Crashpad checks): none found.
 
-Baseline `main` (1e5f33319136) → candidate `change` (a9fae2799390). Configuration: discovered.
+Baseline `main` (9b4f3e68ddc0) → candidate `change` (52385fd665e2). Configuration: discovered.
 
 ### Coverage
 
@@ -36,7 +36,7 @@ _The project's own scripts, run on both versions. A result here is about the bui
 
 #### ❌ `database:migration:db/migrations/002_narrow_total.sql`: Migration db/migrations/002_narrow_total.sql
 
-Migration failed: integer out of range
+Migration failed: integer out of range. Applies to a database with no rows, and fails on Crashpad's synthetic rows. Those rows satisfy the schema's constraints, but whether your application can produce them is unknown: this shows the migration doesn't handle every schema-valid state, not that it fails on your data.
 
 <details><summary>candidate: migration error</summary>
 
@@ -47,9 +47,9 @@ Migration failed: integer out of range
 
 ### Application queries
 
-| Found in source | Tested on both databases | Same | Different | Didn't run at baseline | Inconclusive | Not resolvable to SQL |
-|---|---|---|---|---|---|---|
-| 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Found in source | Compared on both databases | Same | Different | New, ran on migrated only | Didn't run at baseline | Inconclusive | Not tested (unsupported) |
+|---|---|---|---|---|---|---|---|
+| 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Database clients recognized: `node-postgres client (src/db.js:3)`.
 
@@ -69,7 +69,7 @@ _Performance, query plans and production data volumes are not evaluated._
 
 - no change to existing tables, columns or values was observed
 - locks observed: AccessExclusiveLock on public.orders (db/migrations/002_narrow_total.sql)
-- duration: db/migrations/002_narrow_total.sql 36 ms
+- duration: db/migrations/002_narrow_total.sql 10 ms
 
 Statement warnings (from the SQL itself, not observed):
 
@@ -88,4 +88,4 @@ _A destructive change can be intentional; these are facts about what happened, n
 
 </details>
 
-<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 2.7s</sub>
+<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 1.7s</sub>

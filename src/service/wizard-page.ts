@@ -33,7 +33,7 @@ export const WIZARD_HTML = `<!doctype html>
     <p class="lede">Crashpad checks each pull request's database changes: it runs your application's queries against the database before and after the new migrations, with generated data, and reports what breaks. Repairs with your Claude cloud task are optional.</p>
     <ul class="facts">
       <li>Checks run on your repository's GitHub Actions, so your laptop doesn't need to be on. No Claude account is needed for checks.</li>
-      <li>Supported in this beta: Node.js and TypeScript projects with PostgreSQL migrations (SQL, Prisma or Drizzle). <a href="/support">What's supported</a></li>
+      <li>Supported in this beta: Node.js and TypeScript projects with PostgreSQL migrations (SQL, Prisma or Drizzle). Prisma model queries aren't tested yet. <a href="/support">What's supported</a></li>
       <li>Crashpad reports what it checked and what it couldn't. It can't promise to catch every bug.</li>
     </ul>
   </section>

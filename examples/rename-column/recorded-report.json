@@ -4,16 +4,16 @@
     "name": "crashpad",
     "version": "0.5.0-beta.1"
   },
-  "generatedAt": "2026-11-30T10:35:54.290Z",
-  "durationMs": 2560,
+  "generatedAt": "2026-11-30T19:17:33.757Z",
+  "durationMs": 2037,
   "project": ".",
   "base": {
     "ref": "main",
-    "commit": "1d776ae3272e87ca498aedd196557360db84133b"
+    "commit": "6a51209e5cf1519557cc912fcdb601996e89a7a9"
   },
   "candidate": {
     "label": "`change`",
-    "commit": "d9df693f6b879c1f080f24695cba50d9be9d8598"
+    "commit": "94e21ca3d390a4fe8d2581569ee04376ad89b100"
   },
   "configSources": [
     "discovered"
@@ -30,7 +30,7 @@
         "baseline database built (1 baseline migration(s)); 1 new migration(s) applied to the candidate",
         "migration history validated",
         "synthetic data generated in the baseline before cloning: 8 row(s) across 2 table(s)",
-        "2 application queries found in source and run on both databases (1 same, 1 different)"
+        "2 application queries found in source and compared on both databases (1 same, 1 different)"
       ],
       "missing": []
     },
@@ -92,7 +92,7 @@
       "candidate": {
         "status": "pass",
         "summary": "applied",
-        "durationMs": 12
+        "durationMs": 10
       },
       "evidence": []
     },
@@ -148,7 +148,7 @@
       "baseline": {
         "status": "pass",
         "summary": "2 row(s)",
-        "durationMs": 2
+        "durationMs": 1
       },
       "candidate": {
         "status": "pass",
@@ -188,23 +188,23 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:35:54.289Z",
-    "durationMs": 461,
+    "generatedAt": "2026-11-30T19:17:33.757Z",
+    "durationMs": 500,
     "project": ".",
     "base": {
       "ref": "main",
-      "commit": "1d776ae3272e87ca498aedd196557360db84133b"
+      "commit": "6a51209e5cf1519557cc912fcdb601996e89a7a9"
     },
     "candidate": {
       "label": "`change`",
-      "commit": "d9df693f6b879c1f080f24695cba50d9be9d8598"
+      "commit": "94e21ca3d390a4fe8d2581569ee04376ad89b100"
     },
     "database": {
       "serverVersionNum": 160014
     },
     "exitCode": 1,
     "status": "fail",
-    "headline": "1 of 2 application queries behave differently after the migration",
+    "headline": "1 application query behaves differently after the migration",
     "problems": [],
     "checks": [],
     "migrations": {
@@ -215,7 +215,7 @@
         {
           "file": "db/migrations/002_split_name.sql",
           "status": "applied",
-          "durationMs": 12
+          "durationMs": 10
         }
       ]
     },
@@ -224,7 +224,9 @@
       "coverage": {
         "found": 2,
         "tested": 2,
+        "compared": 2,
         "same": 1,
+        "runsOnMigrated": 0,
         "regressions": 1,
         "changed": 0,
         "couldNotRunAtBaseline": 0,
@@ -323,7 +325,7 @@
               }
             ],
             "rowCount": 2,
-            "durationMs": 2
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
@@ -391,7 +393,7 @@
       ],
       "skipped": [],
       "rowsInserted": 8,
-      "durationMs": 14
+      "durationMs": 26
     },
     "effects": {
       "observed": {
@@ -424,19 +426,19 @@
         "locks": [
           {
             "migration": "db/migrations/002_split_name.sql",
-            "relation": "public.orders",
+            "relation": "public.customers",
             "mode": "AccessExclusiveLock"
           },
           {
             "migration": "db/migrations/002_split_name.sql",
-            "relation": "public.customers",
+            "relation": "public.orders",
             "mode": "AccessExclusiveLock"
           }
         ],
         "durations": [
           {
             "migration": "db/migrations/002_split_name.sql",
-            "ms": 11
+            "ms": 10
           }
         ]
       },

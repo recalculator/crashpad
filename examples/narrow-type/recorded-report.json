@@ -4,16 +4,16 @@
     "name": "crashpad",
     "version": "0.5.0-beta.1"
   },
-  "generatedAt": "2026-11-30T10:44:12.877Z",
-  "durationMs": 2723,
+  "generatedAt": "2026-11-30T19:17:35.878Z",
+  "durationMs": 1658,
   "project": ".",
   "base": {
     "ref": "main",
-    "commit": "1e5f33319136c264de9def96856b43af487c5ade"
+    "commit": "9b4f3e68ddc0d1f69428af537a47df96ec1e66f7"
   },
   "candidate": {
     "label": "`change`",
-    "commit": "a9fae27993909f94301f6fae2a9ad0451a538ebe"
+    "commit": "52385fd665e213d98284b7eacb07f05999656e25"
   },
   "configSources": [
     "discovered"
@@ -81,7 +81,7 @@
       "title": "Migration db/migrations/002_narrow_total.sql",
       "classification": "regression",
       "reason": "numeric_value_out_of_range",
-      "message": "Migration failed: integer out of range",
+      "message": "Migration failed: integer out of range. Applies to a database with no rows, and fails on Crashpad's synthetic rows. Those rows satisfy the schema's constraints, but whether your application can produce them is unknown: this shows the migration doesn't handle every schema-valid state, not that it fails on your data.",
       "isNew": true,
       "subject": {
         "file": "db/migrations/002_narrow_total.sql",
@@ -94,7 +94,7 @@
       "candidate": {
         "status": "fail",
         "summary": "failed",
-        "durationMs": 36
+        "durationMs": 10
       },
       "evidence": [
         {
@@ -125,23 +125,23 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:44:12.877Z",
-    "durationMs": 549,
+    "generatedAt": "2026-11-30T19:17:35.876Z",
+    "durationMs": 443,
     "project": ".",
     "base": {
       "ref": "main",
-      "commit": "1e5f33319136c264de9def96856b43af487c5ade"
+      "commit": "9b4f3e68ddc0d1f69428af537a47df96ec1e66f7"
     },
     "candidate": {
       "label": "`change`",
-      "commit": "a9fae27993909f94301f6fae2a9ad0451a538ebe"
+      "commit": "52385fd665e213d98284b7eacb07f05999656e25"
     },
     "database": {
       "serverVersionNum": 160014
     },
     "exitCode": 1,
     "status": "fail",
-    "headline": "Migration db/migrations/002_narrow_total.sql failed: integer out of range",
+    "headline": "Migration db/migrations/002_narrow_total.sql failed (only with synthetic data; application validity unknown): integer out of range",
     "problems": [],
     "checks": [],
     "migrations": {
@@ -161,7 +161,12 @@
               "column": 1
             }
           },
-          "durationMs": 36
+          "durationMs": 10,
+          "failureEvidence": {
+            "data": "synthetic",
+            "withoutData": "applied",
+            "summary": "Applies to a database with no rows, and fails on Crashpad's synthetic rows. Those rows satisfy the schema's constraints, but whether your application can produce them is unknown: this shows the migration doesn't handle every schema-valid state, not that it fails on your data."
+          }
         }
       ]
     },
@@ -170,7 +175,9 @@
       "coverage": {
         "found": 2,
         "tested": 0,
+        "compared": 0,
         "same": 0,
+        "runsOnMigrated": 0,
         "regressions": 0,
         "changed": 0,
         "couldNotRunAtBaseline": 0,
@@ -233,7 +240,7 @@
       ],
       "skipped": [],
       "rowsInserted": 8,
-      "durationMs": 14
+      "durationMs": 10
     },
     "effects": {
       "observed": {
@@ -255,7 +262,7 @@
         "durations": [
           {
             "migration": "db/migrations/002_narrow_total.sql",
-            "ms": 36
+            "ms": 10
           }
         ]
       },

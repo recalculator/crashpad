@@ -29,6 +29,8 @@ export const SUPPORT_HTML = `<!doctype html>
   <h1>Support and coverage</h1>
   <p class="lede">What Crashpad ${esc(VERSION)} checks, for which projects, and how that was tested. This page is about compatibility. It is not a service-status page: the hosted setup service has no public uptime monitoring, so nothing here says whether it is up.</p>
 
+  <p class="lede"><strong>Prisma projects:</strong> only Prisma's raw queries are tested. Prisma model calls (findMany, update, …) are found and listed but not tested, and they're usually nearly all of a Prisma project's queries: on the pinned Documenso revisions in the backtests, 2 or 3 of about 700 query sites could be tested.</p>
+
   <h2>What a check does</h2>
   ${li([
     "Builds the baseline database from the baseline commit's migrations, fills it with deterministic synthetic rows generated from the schema (or loads your seed file), clones it, and applies only the pull request's new migrations to the clone.",
@@ -56,9 +58,10 @@ export const SUPPORT_HTML = `<!doctype html>
   ${li([
     `node-postgres (${code("pg")}): ${code("pool.query(text, values)")}, clients from ${code("pool.connect()")}, ${code("{ text, values }")} objects, and functions that pass their arguments straight to ${code("query")}.`,
     `postgres.js: tagged templates and ${code("sql.unsafe(text, values)")}.`,
-    `Prisma Client raw queries: ${code("$queryRaw`…`")}, ${code("$executeRaw`…`")} and their ${code("Unsafe")} forms; ${code("$kysely")} chains from prisma-extension-kysely.`,
+    `Prisma Client raw queries only: ${code("$queryRaw`…`")}, ${code("$executeRaw`…`")} and their ${code("Unsafe")} forms. Not Prisma model calls (see below).`,
     "Drizzle query builder chains, relational queries and sql templates, compiled with drizzle-orm against tables rebuilt from your schema module's pgTable declarations.",
-    "Kysely query builder chains, expression-builder callbacks and sql templates, compiled with kysely (CamelCasePlugin and other SQL-neutral plugins supported).",
+    `Kysely query builder chains, expression-builder callbacks and sql templates, compiled with kysely (CamelCasePlugin and other SQL-neutral plugins supported), including ${code("$kysely")} chains from prisma-extension-kysely.`,
+    "Builder chains are compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when your lockfile (or, without one, package.json) names the same release line: the same major version, and the same minor for 0.x. A Drizzle casing option or Kysely configuration known only at runtime isn't assumed; those queries are listed as not tested.",
     `${code(".sql")} files outside migration folders, with $1…$n parameters.`,
     "Text is resolved when it is a literal, a constant (also imported from another module), or a template without runtime values. Clients are followed across modules, tsconfig path aliases and workspace packages.",
   ])}
@@ -67,6 +70,7 @@ export const SUPPORT_HTML = `<!doctype html>
   <p>Listed in every report with the file, line and reason; never counted as passing.</p>
   ${li([
     "Prisma Client model calls (findMany, update, …): Prisma's query engine writes that SQL at runtime.",
+    "Builder chains compiled with a library version incompatible with yours, or whose configuration is only known at runtime.",
     "SQL built at runtime: string concatenation with variables, table or column names from variables, Prisma.sql/Prisma.join fragments, postgres.js fragments and helpers.",
     "Builder queries built over several statements (a let variable extended conditionally), and chains that call your own helper functions.",
     "Clients Crashpad doesn't recognize: class fields, dependency injection, other libraries (TypeORM, MikroORM, Sequelize, Knex, pg-promise). SQL passed to an unrecognized query() is listed as such.",
@@ -78,13 +82,14 @@ export const SUPPORT_HTML = `<!doctype html>
     "Generated from the catalog: column types and lengths, nullability, defaults, identity and generated columns, primary keys, unique constraints and indexes, foreign keys (including composite ones), enums, domains, and CHECK lists; rows include boundary values and NULLs.",
     "Rows are inserted with every constraint and trigger active; a row PostgreSQL rejects is retried and otherwise reported. Cycles of required foreign keys, and types without a generator (ranges, geometry, custom base types), are reported.",
     "Synthetic rows can break rules your application enforces but the schema doesn't (for example two columns that must never share a value). That can make a migration fail on Crashpad's data and not on yours: the backtests record such false positives.",
+    "When a migration fails, Crashpad runs it again on a database with no rows. If it applies there, the report says the failure occurs only with the loaded data, and for generated data that its application validity is unknown. If it fails there too, the report says the failure doesn't depend on data.",
   ])}
 
   <h2>Current limitations</h2>
   ${li([
     "A result is evidence for the synthetic data and inputs used, not for every production value.",
     "Durations and locks are measured on a small, idle, synthetic database. They don't predict production timing or downtime.",
-    "Builder queries are compiled with Crashpad's bundled kysely and drizzle-orm versions, which can differ from your installed versions.",
+    "Builder queries are tested only with a compatible library release line; when your version can't be found, each query says so.",
     "No performance, query-plan or production-data checks, and no security audit.",
   ])}
 

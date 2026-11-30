@@ -2,6 +2,8 @@
 
 What Crashpad 0.5.0-beta.1 checks, for which projects, and how that was tested. The same information is on the service's `/support` page. This is about compatibility. It isn't a service-status page: the hosted setup service has no public uptime monitoring.
 
+> **Prisma projects:** only Prisma's raw queries are tested. Prisma model calls (`findMany`, `update`, …) are found and listed but not tested, and they're usually nearly all of a Prisma project's queries. On the pinned Documenso revisions in the [backtests](backtests/README.md#query-coverage), 2 or 3 of about 700 query sites could be tested.
+
 ## What a check does
 
 1. **Builds the baseline database.** It applies the baseline commit's migrations to a disposable PostgreSQL database and fills it with deterministic synthetic rows generated from the schema (or loads your seed file).
@@ -51,10 +53,16 @@ Discovery is static. Files are parsed with `@babel/parser`, never imported. Buil
 |---|---|
 | node-postgres (`pg`) | `pool.query(text, values)`, clients from `pool.connect()`, `{ text, values }` objects, functions that pass their arguments straight to `query` |
 | postgres.js | tagged templates (interpolations become parameters), `sql.unsafe(text, values)` |
-| Prisma Client raw | `$queryRaw\`…\``, `$executeRaw\`…\``, `$queryRawUnsafe`, `$executeRawUnsafe`; `$kysely` chains from prisma-extension-kysely |
+| Prisma Client raw queries (not model calls) | `$queryRaw\`…\``, `$executeRaw\`…\``, `$queryRawUnsafe`, `$executeRawUnsafe` |
 | Drizzle | query-builder chains, relational queries, `db.execute(sql\`…\`)`, compiled against tables rebuilt from the schema module's `pgTable` declarations; `casing` option honoured |
-| Kysely | query-builder chains, expression-builder callbacks, `sql\`…\`.execute(db)`; CamelCasePlugin, DeduplicateJoinsPlugin, WithSchemaPlugin, ParseJSONResultsPlugin, HandleEmptyInListsPlugin |
+| Kysely | query-builder chains, expression-builder callbacks, `sql\`…\`.execute(db)`, and `$kysely` chains from prisma-extension-kysely; CamelCasePlugin, DeduplicateJoinsPlugin, WithSchemaPlugin, ParseJSONResultsPlugin, HandleEmptyInListsPlugin |
 | `.sql` files | statements outside migration folders, `$1…$n` parameters; schema and seed scripts are skipped |
+
+**Library versions.** Builder chains are compiled with Crashpad's bundled kysely (0.29) and drizzle-orm (0.45). They're tested only when the project uses the same release line: the same major version, and the same minor for 0.x, where these libraries make breaking changes. Crashpad reads the version from `package-lock.json`, `pnpm-lock.yaml` or `yarn.lock`, and otherwise from the lowest version a `package.json` range allows, including workspace packages.
+- An incompatible version: the query is listed as not tested, with both versions.
+- No version found: the query is tested, and the report says so next to it.
+
+A Drizzle `casing` option, schema or Kysely configuration that's only known at runtime isn't assumed absent. Those queries are listed as not tested.
 
 SQL text is resolved when it's a literal, a constant (also one imported from another module), or a template without runtime values. Clients are followed across modules, CommonJS `require`, tsconfig path aliases and workspace packages. They're also followed through singleton helpers such as `remember("db", () => new PrismaClient())`; there, Crashpad assumes the helper returns what the function creates, and the report says so.
 
@@ -81,6 +89,7 @@ Every report lists these with the file, line and reason. They're never counted a
   - `Prisma.sql` and `Prisma.join` fragments;
   - postgres.js fragments and helpers.
 - **Builder queries Crashpad can't follow:** queries built over several statements (a `let` variable extended conditionally), and chains that call your own helper functions.
+- **Builder queries compiled with an incompatible library version,** or whose configuration is only known at runtime (see above).
 - **Unrecognized clients:**
   - class fields;
   - dependency injection;
@@ -109,6 +118,13 @@ Also reported:
 - cycles of required foreign keys;
 - types without a generator, such as ranges, geometry and custom base types.
 
+**Failed migrations.** When a candidate migration fails, Crashpad runs the baseline and candidate migrations again on a database with no rows. The report then says one of three things:
+- it **also fails without data**, so the failure doesn't depend on data;
+- it **fails only with the loaded data.** For Crashpad's synthetic rows, that means the rows satisfy the schema but their application validity is unknown. It shows the migration doesn't handle every state the schema allows, not that it fails on your data;
+- the rerun **couldn't be done**, and why.
+
+The exit code is 1 in each case.
+
 **Known limitation:** synthetic rows can break rules your application enforces but the schema doesn't. For example, two columns that must never share a value, or a row that must reference an owner. A migration can then fail on Crashpad's data but not on yours. The [backtests](backtests/README.md) record such false positives.
 
 ## Measured installation time
@@ -123,7 +139,7 @@ That's one measurement, not a guarantee: install time depends on your network, a
 
 - A result is evidence for the synthetic data and inputs used, not for every production value.
 - Durations and locks are measured on a small, idle, synthetic database. They don't predict production timing or downtime.
-- Builder queries are compiled with Crashpad's bundled kysely and drizzle-orm versions, which can differ from your installed versions.
+- Builder queries are tested only with a compatible library release line. When your version can't be found, each query says so.
 - No performance, query-plan or production-data checks, and no security audit.
 - The package isn't on npm yet; see [releases](releases/).
 

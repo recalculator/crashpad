@@ -101,7 +101,7 @@ export interface QueryReport {
 export const METHOD_LIMITS = [
   "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
   "Only queries Crashpad could resolve statically were run. Queries built at runtime, Prisma model calls and unrecognized clients are listed as not tested.",
-  "Builder queries were compiled with Crashpad's bundled library versions, which may differ slightly from the project's installed versions.",
+  "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
   "Performance, query plans and production data volumes are not evaluated.",
 ];
 

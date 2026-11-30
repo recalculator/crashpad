@@ -1,17 +1,17 @@
-<!-- Recorded by examples/rename-column/record.sh with crashpad 0.5.0-beta.1 at commit deaca8d; exit code 1. -->
+<!-- Recorded by examples/rename-column/record.sh with crashpad 0.5.0-beta.1 at commit a70e789; exit code 1. -->
 ## Crashpad check
 
 ❌ **Crashpad: 1 of 3 check(s) broke (partial coverage; see Coverage)** (exit 1)
 
 Project commands (the project's own build/typecheck/test scripts, reported separately; they are not Crashpad checks): none found.
 
-Baseline `main` (1d776ae3272e) → candidate `change` (d9df693f6b87). Configuration: discovered.
+Baseline `main` (6a51209e5cf1) → candidate `change` (94e21ca3d390). Configuration: discovered.
 
 ### Coverage
 
 | Area | Status | What ran | Not covered |
 |---|---|---|---|
-| Database compatibility | ✅ complete | baseline database built (1 baseline migration(s)); 1 new migration(s) applied to the candidate; migration history validated; synthetic data generated in the baseline before cloning: 8 row(s) across 2 table(s); 2 application queries found in source and run on both databases (1 same, 1 different) | — |
+| Database compatibility | ✅ complete | baseline database built (1 baseline migration(s)); 1 new migration(s) applied to the candidate; migration history validated; synthetic data generated in the baseline before cloning: 8 row(s) across 2 table(s); 2 application queries found in source and compared on both databases (1 same, 1 different) | — |
 | API contracts | ○ optional, not set up | — | no OpenAPI document found (looked for openapi.{yaml,yml,json} in the project root, openapi/, api/, docs/, spec/) |
 | Configuration and startup | ○ not configured | — | no lockfile: dependency versions may differ between the baseline and the candidate install; no "start" script in package.json; set app.start so Crashpad can run startup, runtime API, permission, and workflow checks; no environment schema (.env.example or env.schema.json); required variables cannot be validated; the environment schema does not name the database URL variable; Crashpad sets DATABASE_URL; no health endpoint is known (there is no OpenAPI document); readiness means the port accepts connections |
 | Permissions | ○ optional, not set up | — | no permission scenarios (crashpad.http.json): access expectations must be stated explicitly and are never inferred |
@@ -58,9 +58,9 @@ $1 = "1" (sampled-from-data: customers.id)
 
 ### Application queries
 
-| Found in source | Tested on both databases | Same | Different | Didn't run at baseline | Inconclusive | Not resolvable to SQL |
-|---|---|---|---|---|---|---|
-| 2 | 2 | 1 | 1 | 0 | 0 | 0 |
+| Found in source | Compared on both databases | Same | Different | New, ran on migrated only | Didn't run at baseline | Inconclusive | Not tested (unsupported) |
+|---|---|---|---|---|---|---|---|
+| 2 | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 
 Database clients recognized: `node-postgres client (src/db.js:3)`.
 
@@ -80,8 +80,8 @@ _Performance, query plans and production data volumes are not evaluated._
 - column public.customers.full_name (text) removed: 3 non-null value(s) lost
 - column public.customers.display_name (text) added
 - column public.orders.currency (text) added
-- locks observed: AccessExclusiveLock on public.orders (db/migrations/002_split_name.sql); AccessExclusiveLock on public.customers (db/migrations/002_split_name.sql)
-- duration: db/migrations/002_split_name.sql 11 ms
+- locks observed: AccessExclusiveLock on public.customers (db/migrations/002_split_name.sql); AccessExclusiveLock on public.orders (db/migrations/002_split_name.sql)
+- duration: db/migrations/002_split_name.sql 10 ms
 
 Statement warnings (from the SQL itself, not observed):
 
@@ -109,4 +109,4 @@ _A destructive change can be intentional; these are facts about what happened, n
 
 </details>
 
-<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 2.6s</sub>
+<sub>crashpad 0.5.0-beta.1 · crashpad.suite/v1 · 2s</sub>
