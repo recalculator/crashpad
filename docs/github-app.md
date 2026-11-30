@@ -106,7 +106,7 @@ The code works once and expires after an hour. Existing files are never overwrit
 
 `crashpad service manifest --url https://crashpad.example.com` prints the same manifest, if you prefer GitHub's manual **New GitHub App** form. The manifest:
 
-- requests **Checks: write**, **Contents: write** (to create fix branches), **Pull requests: write** (draft fix PRs), and **Metadata: read**;
+- requests **Checks: write**, **Contents: write** (to create fix branches), **Pull requests: write** (draft fix PRs), **Metadata: read**, and optionally **Workflows: write** for the cloud path's setup pull request. [permissions.md](permissions.md) lists the API calls behind each one;
 - subscribes to `pull_request` and `check_run`; GitHub also sends `installation` and `installation_repositories` to every App;
 - keeps the App **private**.
 

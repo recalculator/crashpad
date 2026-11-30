@@ -1,0 +1,284 @@
+{
+  "schemaVersion": "crashpad.suite/v1",
+  "tool": {
+    "name": "crashpad",
+    "version": "0.5.0-beta.1"
+  },
+  "generatedAt": "2026-11-30T10:44:12.877Z",
+  "durationMs": 2723,
+  "project": ".",
+  "base": {
+    "ref": "main",
+    "commit": "1e5f33319136c264de9def96856b43af487c5ade"
+  },
+  "candidate": {
+    "label": "`change`",
+    "commit": "a9fae27993909f94301f6fae2a9ad0451a538ebe"
+  },
+  "configSources": [
+    "discovered"
+  ],
+  "exitCode": 1,
+  "status": "fail",
+  "complete": false,
+  "headline": "1 of 1 check(s) broke (partial coverage; see Coverage)",
+  "coverage": [
+    {
+      "area": "database",
+      "status": "partial",
+      "ran": [
+        "baseline database built (1 baseline migration(s)); 1 new migration(s) applied to the candidate",
+        "migration history validated",
+        "synthetic data generated in the baseline before cloning: 8 row(s) across 2 table(s)"
+      ],
+      "missing": [
+        "2 application queries were found in source but not run, because a candidate migration failed"
+      ]
+    },
+    {
+      "area": "api",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no OpenAPI document found (looked for openapi.{yaml,yml,json} in the project root, openapi/, api/, docs/, spec/)"
+      ]
+    },
+    {
+      "area": "config",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no lockfile: dependency versions may differ between the baseline and the candidate install",
+        "no \"start\" script in package.json; set app.start so Crashpad can run startup, runtime API, permission, and workflow checks",
+        "no environment schema (.env.example or env.schema.json); required variables cannot be validated",
+        "the environment schema does not name the database URL variable; Crashpad sets DATABASE_URL",
+        "no health endpoint is known (there is no OpenAPI document); readiness means the port accepts connections"
+      ]
+    },
+    {
+      "area": "permissions",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no permission scenarios (crashpad.http.json): access expectations must be stated explicitly and are never inferred"
+      ]
+    },
+    {
+      "area": "workflows",
+      "status": "not-configured",
+      "ran": [],
+      "missing": [
+        "no workflow scenarios (crashpad.http.json)"
+      ]
+    }
+  ],
+  "problems": [],
+  "findings": [
+    {
+      "id": "database:migration:db/migrations/002_narrow_total.sql",
+      "area": "database",
+      "kind": "migration",
+      "title": "Migration db/migrations/002_narrow_total.sql",
+      "classification": "regression",
+      "reason": "numeric_value_out_of_range",
+      "message": "Migration failed: integer out of range",
+      "isNew": true,
+      "subject": {
+        "file": "db/migrations/002_narrow_total.sql",
+        "line": 2
+      },
+      "baseline": {
+        "status": "not-present",
+        "summary": "new in this change"
+      },
+      "candidate": {
+        "status": "fail",
+        "summary": "failed",
+        "durationMs": 36
+      },
+      "evidence": [
+        {
+          "kind": "sql",
+          "side": "candidate",
+          "label": "migration error",
+          "detail": "22003 integer out of range at db/migrations/002_narrow_total.sql:2:1"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "regression": 1,
+    "changed-result": 0,
+    "failed-assertion": 0,
+    "baseline-failure": 0,
+    "invalid-fixture": 0,
+    "inconclusive": 0,
+    "skipped": 0,
+    "removed": 0,
+    "retired": 0
+  },
+  "database": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-11-30T10:44:12.877Z",
+    "durationMs": 549,
+    "project": ".",
+    "base": {
+      "ref": "main",
+      "commit": "1e5f33319136c264de9def96856b43af487c5ade"
+    },
+    "candidate": {
+      "label": "`change`",
+      "commit": "a9fae27993909f94301f6fae2a9ad0451a538ebe"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 1,
+    "status": "fail",
+    "headline": "Migration db/migrations/002_narrow_total.sql failed: integer out of range",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "db/migrations/001_init.sql"
+      ],
+      "new": [
+        {
+          "file": "db/migrations/002_narrow_total.sql",
+          "status": "failed",
+          "error": {
+            "code": "22003",
+            "message": "integer out of range",
+            "at": {
+              "path": "db/migrations/002_narrow_total.sql",
+              "line": 2,
+              "column": 1
+            }
+          },
+          "durationMs": 36
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 2,
+        "tested": 0,
+        "same": 0,
+        "regressions": 0,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 0,
+        "candidateQueries": 0,
+        "excludedFiles": 1,
+        "stoppedEarly": null,
+        "clients": [
+          "node-postgres client (src/db.js:3)"
+        ]
+      },
+      "findings": [],
+      "unsupported": [],
+      "excluded": [
+        {
+          "path": "db/migrations/",
+          "reason": "migrations (applied as migrations, not application queries)"
+        }
+      ],
+      "limits": [
+        "A candidate migration failed, so no query was run against the migrated database.",
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries built at runtime, Prisma model calls and unrecognized clients are listed as not tested.",
+        "Builder queries were compiled with Crashpad's bundled library versions, which may differ slightly from the project's installed versions.",
+        "Performance, query plans and production data volumes are not evaluated."
+      ]
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.customers",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.orders",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 8,
+      "durationMs": 14
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [],
+        "columnsRemoved": [],
+        "columnsAdded": [],
+        "typeChanges": [],
+        "rowCountChanges": [],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [
+          {
+            "migration": "db/migrations/002_narrow_total.sql",
+            "relation": "public.orders",
+            "mode": "AccessExclusiveLock"
+          }
+        ],
+        "durations": [
+          {
+            "migration": "db/migrations/002_narrow_total.sql",
+            "ms": 36
+          }
+        ]
+      },
+      "static": [
+        {
+          "migration": "db/migrations/002_narrow_total.sql",
+          "line": 2,
+          "warning": "changes the type of total_cents, which can rewrite the table and change query results"
+        }
+      ],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  },
+  "projectCommands": {
+    "headline": "none found",
+    "results": [],
+    "missing": [
+      "no build command (package.json has no \"build\" script)",
+      "no test or typecheck command (package.json has no \"test\" or \"typecheck\" script, and none is configured as tests)"
+    ]
+  }
+}

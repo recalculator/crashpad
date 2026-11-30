@@ -8,28 +8,31 @@
     "projectDir": "packages/prisma"
   },
   "crashpad": {
-    "version": "0.4.0-beta.1",
-    "commit": "218035b27c69d4a8191511f00d5ba1e40b3bac6b"
+    "version": "0.5.0-beta.1",
+    "commit": "c90bbaa0dcfafbdda281ea4892d23a7631d1ea42",
+    "dirty": false
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T10:19:19.726Z",
-  "durationMs": 127659,
+  "ranAt": "2026-11-30T10:43:55.082Z",
+  "durationMs": 122493,
   "exitCode": 0,
   "headline": "10 of 10 tested application queries behave the same after the migration; 686 found but not tested (see coverage)",
   "discoveryFacts": [
     "Node.js project (package.json) using npm without a lockfile",
     "build script: prisma generate",
     "PostgreSQL client dependency: @prisma/client",
-    "Prisma migrations (migrations, 132 migration(s), provider postgresql)"
+    "Prisma migrations (migrations, 132 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source"
   ],
   "report": {
     "schemaVersion": "crashpad.report/v1",
     "tool": {
       "name": "crashpad",
-      "version": "0.4.0-beta.1"
+      "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:19:19.708Z",
-    "durationMs": 7387,
+    "generatedAt": "2026-11-30T10:43:55.044Z",
+    "durationMs": 7175,
     "project": "packages/prisma",
     "base": {
       "ref": "e3ce7f94e67b5068e194d756d0c2496659724c44",
@@ -185,7 +188,7 @@
         {
           "file": "packages/prisma/migrations/20250611052525_add_session_revoke_enum/migration.sql",
           "status": "applied",
-          "durationMs": 13
+          "durationMs": 14
         }
       ]
     },
@@ -312,7 +315,7 @@
               }
             ],
             "rowCount": 0,
-            "durationMs": 2
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
@@ -331,7 +334,7 @@
               }
             ],
             "rowCount": 0,
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
         },
@@ -431,7 +434,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 1
+            "durationMs": 8
           },
           "notes": []
         },
@@ -467,7 +470,7 @@
             "columns": [],
             "rowCount": 0,
             "affectedRows": 2,
-            "durationMs": 6
+            "durationMs": 2
           },
           "candidate": {
             "status": "ok",
@@ -8759,14 +8762,14 @@
         "durations": [
           {
             "migration": "packages/prisma/migrations/20250611052525_add_session_revoke_enum/migration.sql",
-            "ms": 13
+            "ms": 14
           }
         ]
       },
       "static": [],
       "notes": [
         "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
-        "Locks were sampled every few milliseconds from a second connection; a lock held only briefly can be missed, and a sampled lock doesn't mean anything waited on it here.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
         "A destructive change can be intentional; these are facts about what happened, not judgements."
       ]
     }

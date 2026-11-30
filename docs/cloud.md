@@ -1,10 +1,11 @@
-# Cloud checks and Claude subscription repairs
+# Cloud checks and optional Claude subscription repairs
 
-The cloud path lets Crashpad check pull requests and propose verified repairs while your computer is off. It needs:
+The cloud path lets Crashpad check pull requests while your computer is off. Checks need:
 
-- the Crashpad GitHub App, as before;
-- one workflow file in each repository, added by a setup pull request that you review;
-- a Claude Code cloud task in your own Claude account, connected once in the browser setup page.
+- the Crashpad GitHub App;
+- one workflow file in each repository, added by a setup pull request that you review, or by you on GitHub (then the App needs no Workflows permission; see [permissions](permissions.md)).
+
+Checks don't need Claude. **Repairs are optional**: connect a Claude Code cloud task in your own Claude account, once, in the browser setup page, and failing checks offer **Repair with Claude**.
 
 You don't need a desktop app, a local companion or a model API key.
 
@@ -117,7 +118,7 @@ Unchanged from the companion path:
 
 The cloud path doesn't run fork PRs at all, because GitHub issues no OIDC token to them. A launch that Anthropic refuses doesn't count against the limits, because no session started.
 
-**Trust boundary.** A same-repository pull request can change any file, including the workflow. So the service refuses results from any pull request that changes `.github/workflows/crashpad.yml`. The only exception is its own setup PR, and only if the file is byte-for-byte what it generated. Proposals that touch `.github/` are rejected before their run is trusted.
+**Trust boundary.** A same-repository pull request can change any file, including the workflow. So the service refuses results from any pull request that changes `.github/workflows/crashpad.yml`. The exceptions are its own setup PR, and a pull request adding the file you were given to add yourself, and only if the file is exactly what it generated (for a hand-added file, CRLF line endings and the final newline are tolerated). Proposals that touch `.github/` are rejected before their run is trusted.
 
 ## Setting it up (browser only)
 
@@ -130,8 +131,12 @@ Open `https://<service>/setup`. The page keeps all progress on the server, so yo
    - Limits per repository: 2 MiB for one file, 12 MiB in total, 150 GitHub requests and 60 seconds. Existence checks, for example for a lockfile, don't download the file.
    - A relevant file that exists but wasn't read (over a limit, a symbolic link, or in a directory GitHub listed incompletely) is shown by name with the reason, and its area is marked **couldn't be read**: unknown, not detected and not covered. That is different from a file that doesn't exist.
    - If GitHub refuses access or its rate limit is reached, the page says so and offers to try again. Nothing about that repository is shown as checked.
-4. **Choose "Use my Claude subscription."**
-5. **Create the task** at claude.ai. The page lists the same steps with your repository names filled in.
+4. **Set up cloud checks.** Either click **Open setup pull request** (the App needs the Workflows permission) or **Add the workflow file yourself**, which opens GitHub's new-file page with the exact file filled in. The first Crashpad run reports back, and the repository is **Ready for checks**. That's all checks need.
+
+Steps 5 to 7 are optional and set up repairs:
+
+5. **Choose "Use my Claude subscription."**
+6. **Create the task** at claude.ai. The page lists the same steps with your repository names filled in.
    1. On the setup page, click **Copy instructions**.
    2. Open https://claude.ai/code/routines and click **New task** (on some accounts, **New routine**).
    3. Give it a name, and paste the instructions into the prompt box.
@@ -144,7 +149,6 @@ Open `https://<service>/setup`. The page keeps all progress on the server, so yo
    10. Click **Connect task**.
 
    The service accepts only the documented trigger URL structure. It stores the token encrypted, and never shows it again or keeps it in the browser. Values you've typed but not saved survive switching tabs.
-6. **Set up cloud checks.** Click **Open setup pull request**. Crashpad opens a pull request that adds the workflow. Its own Crashpad check is the first cloud run. Merge it when you're satisfied.
 7. **Test the connection.** This **starts a real session of your task and uses some of your usage.** The task pushes an empty `claude/crashpad-handoff-<id>` commit. Crashpad reads it from GitHub, checks it, and deletes it. Test once, and look at the session if it doesn't arrive, before testing again.
 
 **Adding repositories later.** Add them to the App's installation on GitHub. The setup page and the service read the installation's current repository access from GitHub, so a repository shows up even if GitHub's notification to the service was missed. Removed repositories stop being served.
@@ -153,15 +157,12 @@ Screenshots from a local preview (the real service with a faked GitHub): [entry 
 
 **The page explains every step.** Each step says what you're doing and why, names the exact button, and says what success looks like and what to do if it fails. You select repositories you already have; there's no special repository to create. Progress is saved on the server. A trigger URL you've typed survives a reload; the token doesn't, because it's never stored in the browser.
 
-**Readiness** is shown per repository, as three separate states:
+**Readiness** is shown per repository, with checks and repairs kept apart:
 
-- the App is installed;
-- cloud execution is verified, meaning a workflow run reported;
-- the Claude handoff is verified **for that repository**, meaning a test branch from your task arrived there. One connected task isn't assumed to work for repositories it hasn't been tested on.
+- **Ready for checks**: the workflow is on the default branch and a workflow run reported. No Claude setup is involved.
+- **Repairs** (optional): the Claude handoff is verified **for that repository**, meaning a test branch from your task arrived there. One connected task isn't assumed to work for repositories it hasn't been tested on, and a launched session alone is never shown as verified.
 
-A repository shows **Ready, partial coverage** when some areas can't be checked (no OpenAPI document, no scenarios). It shows **Blocked** when it isn't supported, when the App lacks the Workflows permission, or when the task's token was rejected.
-
-**Ready** appears only when all three are verified and the workflow is on the default branch. A launched session alone is never shown as a verified handoff.
+A repository shows **Ready for checks, partial coverage** when some of its queries or areas can't be checked. It shows **Blocked** when it isn't supported. A missing Workflows permission isn't blocking: the page offers adding the workflow file yourself.
 
 **Advanced settings** are collapsed on the page: automatic repair, opt-in per repository; the repair limit per PR; and turning cloud checks off.
 
@@ -205,7 +206,7 @@ The service is the same process. The cloud path needs:
 
 Changes on GitHub, in the App settings:
 
-- **Repository permission "Workflows: Read and write"**, so the App can add the workflow file in the setup PR. The page names this permission when it's missing.
+- **Repository permission "Workflows: Read and write"**, only if you want the App to open setup pull requests. Without it, owners add the workflow file themselves. See [permissions](permissions.md) for what each permission is used for.
 - **Callback URL** `https://<service>/auth/github/callback`, only if you set the client secret.
 - Optionally, **Setup URL** `https://<service>/setup` with "Redirect on update", so that GitHub returns to the page after you install.
 
@@ -213,9 +214,9 @@ After a permission change, the installation owner must accept the new permission
 
 ## Supported stack and coverage
 
-- **Projects.** Node.js and TypeScript, run with `ubuntu-latest`, Node 22, and PostgreSQL 16 when a database is detected.
-- **Discovery.** It finds package scripts, OpenAPI documents, SQL migrations and Drizzle schemas, the environment example, the start command and readiness, and in-repository scenarios (`crashpad.http.json`).
-- **Not covered.** Areas Crashpad can't set up are reported as **not configured** or **partial** in every check, never as passed. That applies to permissions and workflows without scenarios (business rules are never invented), and to API contracts without an OpenAPI document. The setup page lists them under "What Crashpad found and what it cannot check".
+- **Projects.** Node.js and TypeScript with PostgreSQL migrations (SQL, Prisma or Drizzle), run with `ubuntu-latest`, Node 22, and PostgreSQL 16 in the workflow. The full support matrix is on the [support page](support.md).
+- **Discovery.** It finds migrations and schemas, application queries in source (see [support](support.md)), package scripts, the start command and readiness, and optionally OpenAPI documents and in-repository scenarios (`crashpad.http.json`).
+- **Not covered.** Queries Crashpad can't resolve and areas it can't set up are listed in every check, never counted as passed. API contracts, permissions and workflows are optional: when nothing is set up for them they're reported as "optional, not set up".
 - **Settings on a computer.** Scenarios and settings saved with Crashpad on a computer (`crashpad scenarios`, `crashpad settings`) are **not available to cloud runs**. Put scenarios in the repository to use them in the cloud.
 
 ## Limits
