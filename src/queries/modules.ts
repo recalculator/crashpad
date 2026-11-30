@@ -133,10 +133,58 @@ export function parseModule(path: string, text: string): ParsedModule {
   return { path, text, ast: null };
 }
 
-/** tsconfig/jsconfig `paths` aliases, e.g. "@/*" → ["src/*"]. */
+/** tsconfig/jsconfig `paths` aliases, e.g. "@/*" → ["src/*"]; workspace packages are expressed the same way. */
 export interface PathAliases {
   baseDir: string;
   paths: Array<{ prefix: string; wildcard: boolean; targets: string[] }>;
+  /** Workspace package mappings don't resolve bare specifiers against baseDir (unlike tsconfig baseUrl). */
+  noBaseUrl?: boolean;
+}
+
+/**
+ * Workspace packages of a monorepo (npm/yarn `workspaces`, pnpm-workspace.yaml), so that
+ * `import { prisma } from "@acme/db"` resolves to the package's source like a path alias.
+ * Only one-level globs such as `packages/*` are expanded.
+ */
+export async function readWorkspaces(source: Source, root: string): Promise<PathAliases[]> {
+  const join = (d: string, n: string) => (d === "." ? n : `${d}/${n}`);
+  const globs: string[] = [];
+  const pkg = await source.readFile(join(root, "package.json"));
+  if (pkg) {
+    try {
+      const j = JSON.parse(pkg);
+      const ws = Array.isArray(j.workspaces) ? j.workspaces : Array.isArray(j.workspaces?.packages) ? j.workspaces.packages : [];
+      globs.push(...ws.filter((x: unknown) => typeof x === "string"));
+    } catch {
+      /* not a workspace root */
+    }
+  }
+  const pnpm = await source.readFile(join(root, "pnpm-workspace.yaml"));
+  if (pnpm) for (const m of pnpm.matchAll(/^\s*-\s*['"]?([^'"\n#]+?)['"]?\s*$/gm)) globs.push(m[1]!.trim());
+  const dirs: string[] = [];
+  for (const g of globs) {
+    if (g.startsWith("!")) continue;
+    if (g.endsWith("/*") || g.endsWith("/**")) {
+      const parent = g.replace(/\/\*\*?$/, "");
+      for (const d of (await source.listDirs(join(root, parent))) ?? []) dirs.push(`${parent}/${d}`);
+    } else if (!g.includes("*")) dirs.push(g);
+  }
+  const paths: PathAliases["paths"] = [];
+  for (const d of dirs) {
+    const t = await source.readFile(join(root, `${d}/package.json`));
+    if (!t) continue;
+    try {
+      const j = JSON.parse(t);
+      if (typeof j.name !== "string") continue;
+      const dot = typeof j.exports === "string" ? j.exports : j.exports?.["."];
+      const entry = [typeof dot === "string" ? dot : dot?.import ?? dot?.default ?? dot?.types, j.main, j.types, j.module].find((x) => typeof x === "string") as string | undefined;
+      paths.push({ prefix: j.name, wildcard: false, targets: [entry ? `${d}/${entry.replace(/^\.\//, "")}` : d] });
+      paths.push({ prefix: `${j.name}/`, wildcard: true, targets: [`${d}/`, `${d}/src/`] });
+    } catch {
+      /* unreadable package.json: that package's imports stay unresolved */
+    }
+  }
+  return paths.length ? [{ baseDir: root, paths, noBaseUrl: true }] : [];
 }
 
 function stripJsonComments(t: string): string {
@@ -194,7 +242,7 @@ export function resolveImport(spec: string, fromFile: string, files: Set<string>
           for (const t of p.targets) candidates.push(normalize(`${a.baseDir}/${t}${p.wildcard ? spec.slice(p.prefix.length) : ""}`));
         }
       }
-      if (!a.paths.length || !a.paths.some((p) => spec.startsWith(p.prefix))) candidates.push(normalize(`${a.baseDir}/${spec}`));
+      if (!a.noBaseUrl && (!a.paths.length || !a.paths.some((p) => spec.startsWith(p.prefix)))) candidates.push(normalize(`${a.baseDir}/${spec}`));
     }
   }
   for (const c of candidates) {

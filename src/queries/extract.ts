@@ -4,7 +4,7 @@ import path from "node:path";
 import { parseStatements, SqlParseError, walk, maxParamNumber, ensureParser } from "../sql/parser.ts";
 import type { Source } from "../source.ts";
 import { InterpretedFn, Interpreter, isMarkedLib, markLib, Placeholder, Runtime, Unsupported, lookup, text, type Host, type Scope } from "./interpret.ts";
-import { parseModule, readAliases, resolveImport, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
+import { parseModule, readAliases, readWorkspaces, resolveImport, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
 import { extractSqlFile } from "./sql-files.ts";
 import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type DiscoveryVia, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
 
@@ -40,7 +40,7 @@ type ClientKind =
   | { kind: "pg" }
   | { kind: "pg-wrapper"; textArg: number; valuesArg: number | null; via: string }
   | { kind: "postgres-js" }
-  | { kind: "prisma" }
+  | { kind: "prisma"; kysely?: boolean; via?: string }
   | { kind: "drizzle"; init: AstNode | null; module: ParsedModule | null }
   | { kind: "kysely"; init: AstNode | null; module: ParsedModule | null };
 
@@ -67,7 +67,7 @@ export async function discoverQueries(source: Source, root = ".", opts: Discover
   await ensureParser();
   const limits = { ...DEFAULT_DISCOVERY_LIMITS, ...(opts.limits ?? {}) };
   const scan = await scanFiles(source, root, limits);
-  const aliases = await readAliases(source, root);
+  const aliases = [...(await readWorkspaces(source, root)), ...(await readAliases(source, root))];
   const d = new Discoverer(source, aliases, limits);
   await d.load(scan.files.filter((f) => f.kind === "code").map((f) => ({ path: f.path, text: f.text })));
   const queries: DiscoveredQuery[] = [];
@@ -348,6 +348,7 @@ class Discoverer {
   private valueOf(info: ModuleInfo, local: string): unknown {
     const client = this.classifyName(info, local);
     if (client?.kind === "drizzle" || client?.kind === "kysely") return this.mockFor(info, local, client);
+    if (client?.kind === "prisma" && client.kysely) return markLib({ $kysely: new (this.libs.kysely!.Kysely as new () => unknown)() });
     const sb = info.scope.vars.get(local);
     if (sb) return this.it.evalBinding(sb, local);
     const top = info.top.get(local);
@@ -420,6 +421,11 @@ class Discoverer {
         return this.classifyName(info, e.name, depth + 1);
       }
       case "MemberExpression": {
+        // prisma.$kysely (prisma-extension-kysely) is a Kysely instance.
+        if (!e.computed && e.property.name === "$kysely") {
+          const o = this.classifyExpr(e.object, info, scope, depth + 1);
+          if (o?.kind === "prisma" && o.kysely) return { kind: "kysely", init: null, module: null };
+        }
         // globalThis.prisma / global.db patterns are runtime caches; the initializer is elsewhere.
         return null;
       }
@@ -433,6 +439,28 @@ class Discoverer {
       case "CallExpression": {
         const lib = this.libRef(e.callee, info);
         if (lib && lib.source === "postgres" && (lib.name === "default" || lib.name === "*")) return this.seen({ kind: "postgres-js" }, info, e);
+        // prisma.$extends(kyselyExtension({ kysely: … })) from prisma-extension-kysely: Prisma Client with $kysely.
+        if (e.callee.type === "MemberExpression" && e.callee.property.name === "$extends") {
+          const recv = this.classifyExpr(e.callee.object, info, scope, depth + 1);
+          const arg = e.arguments[0];
+          const ext = arg?.type === "CallExpression" ? this.libRef(arg.callee, info) : null;
+          if (recv?.kind === "prisma" && ext?.source === "prisma-extension-kysely") return this.seen({ kind: "prisma", kysely: true }, info, e);
+          if (recv?.kind === "prisma") return recv;
+        }
+        // Singleton helpers: remember("db", () => new PrismaClient()), cache(() => new Pool()) …
+        // Assumes the helper returns what the function creates; the clients list says so.
+        const last = e.arguments[e.arguments.length - 1];
+        const isDbLib = !!lib && /^(pg|postgres|kysely|@prisma\/client|drizzle-orm(\/.*)?)$/.test(lib.source);
+        if (!isDbLib && e.callee.type === "Identifier" && last && (last.type === "ArrowFunctionExpression" || last.type === "FunctionExpression")) {
+          const body = last.body.type === "BlockStatement" ? last.body.body.find((st: AstNode) => st.type === "ReturnStatement")?.argument : last.body;
+          if (body) {
+            const inner = this.classifyExpr(body, info, scope, depth + 1);
+            if (inner) {
+              this.clientsSeen.add(`${describe(inner)} created through ${e.callee.name}() (${info.m.path}:${e.loc?.start.line ?? 1}); Crashpad assumes ${e.callee.name}() returns it`);
+              return inner;
+            }
+          }
+        }
         if (lib && /^drizzle-orm\//.test(lib.source) && lib.name === "drizzle") return this.seen({ kind: "drizzle", init: e, module: info.m }, info, e);
         if (e.callee.type === "MemberExpression") {
           const recv = this.classifyExpr(e.callee.object, info, scope, depth + 1);
@@ -440,6 +468,8 @@ class Discoverer {
           if (recv?.kind === "pg" && method === "connect") return { kind: "pg" };
           if (recv?.kind === "prisma" && method === "$extends") return { kind: "prisma" };
           if (recv?.kind === "kysely" && (method === "withSchema" || method === "withPlugin" || method === "withoutPlugins")) return null;
+          // A builder chain (db.selectFrom(…).where(…)) is still that library's builder.
+          if (recv && (recv.kind === "kysely" || recv.kind === "drizzle")) return recv;
         }
         return null;
       }
@@ -604,6 +634,18 @@ class Discoverer {
       }
       case "prisma": {
         const prop = callee.type === "MemberExpression" ? callee.property.name : null;
+        if (n.type === "CallExpression" && prop && (KYSELY_TERMINALS.has(prop) || prop === "compile") && chainHas(callee.object, "$kysely")) {
+          if (!c.kysely) {
+            this.unsupported.push({ via: "kysely-builder", origin: loc(m, n), construct: text(m, n), reason: "a $kysely chain on a Prisma client Crashpad didn't see extended with prisma-extension-kysely" });
+            return true;
+          }
+          this.compileWith(n, m, "kysely-builder", () => {
+            const b = this.it.eval(callee.object, m, interp) as { compile?: () => { sql: string; parameters: readonly unknown[] } };
+            if (!b || typeof b.compile !== "function") throw new Unsupported("this chain doesn't end in a Kysely query");
+            return b.compile();
+          });
+          return true;
+        }
         if (n.type === "TaggedTemplateExpression" && (prop === "$queryRaw" || prop === "$executeRaw") && callee.object === chain.root) {
           this.template(n, m, interp, "prisma-raw");
           return true;
@@ -635,7 +677,7 @@ class Discoverer {
           return true;
         }
         if (this.storedChain(parent)) {
-          this.unsupported.push({ via: "kysely-builder", origin: loc(m, n), construct: text(m, n), reason: "the query is built in several steps (stored in a variable and extended later); Crashpad resolves single-expression chains only" });
+          if (!this.constDeclarator(ancestors)) this.unsupported.push({ via: "kysely-builder", origin: loc(m, n), construct: text(m, n), reason: "the query is built in several steps (stored in a variable and extended later); Crashpad resolves single-expression chains and unmodified const builders only" });
           return true;
         }
         return false;
@@ -660,7 +702,7 @@ class Discoverer {
         const terminal = DRIZZLE_TERMINALS.has(prop);
         const executed = terminal || this.awaitedOrReturned(ancestors);
         if (!executed) {
-          if (this.storedChain(parent)) this.unsupported.push({ via: "drizzle-builder", origin: loc(m, n), construct: text(m, n), reason: "the query is built in several steps (stored in a variable and extended later); Crashpad resolves single-expression chains only" });
+          if (this.storedChain(parent) && !this.constDeclarator(ancestors)) this.unsupported.push({ via: "drizzle-builder", origin: loc(m, n), construct: text(m, n), reason: "the query is built in several steps (stored in a variable and extended later); Crashpad resolves single-expression chains and unmodified const builders only" });
           return this.storedChain(parent);
         }
         const via: QueryVia = "drizzle-builder";
@@ -675,6 +717,13 @@ class Discoverer {
       }
     }
     return false;
+  }
+
+  /** The chain is the initializer of a `const` declaration (resolved where it is executed). */
+  private constDeclarator(ancestors: AstNode[]): boolean {
+    const d = ancestors[ancestors.length - 1];
+    const decl = ancestors[ancestors.length - 2];
+    return d?.type === "VariableDeclarator" && decl?.type === "VariableDeclaration" && decl.kind === "const";
   }
 
   private storedChain(parent: AstNode | undefined): boolean {
@@ -871,6 +920,18 @@ class LocalScope {
     }
     return null;
   }
+}
+
+/** Whether a member/call chain passes through `.name`. */
+function chainHas(e: AstNode, name: string): boolean {
+  for (let cur = e; cur; ) {
+    if ((cur.type === "MemberExpression" || cur.type === "OptionalMemberExpression") && !cur.computed && cur.property.name === name) return true;
+    if (cur.type === "CallExpression" || cur.type === "OptionalCallExpression") cur = cur.callee;
+    else if (cur.type === "MemberExpression" || cur.type === "OptionalMemberExpression") cur = cur.object;
+    else if (cur.type === "TSNonNullExpression" || cur.type === "AwaitExpression") cur = cur.expression ?? cur.argument;
+    else return false;
+  }
+  return false;
 }
 
 function isFunction(n: AstNode): boolean {

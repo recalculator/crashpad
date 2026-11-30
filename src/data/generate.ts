@@ -76,6 +76,36 @@ interface Table {
   uniques: string[][];
   fks: Fk[];
   checks: string[];
+  /** CHECK definition → constraint name. */
+  conNames: Map<string, string>;
+}
+
+/** Column names a constraint definition refers to. */
+export function columnsIn(def: string): string[] {
+  const out = new Set<string>();
+  try {
+    const st = parseStatements(`SELECT 1 WHERE ${def.replace(/^CHECK\s*/i, "").replace(/\s+NOT VALID$/i, "")}`)[0];
+    const visit = (n: any) => {
+      if (!n || typeof n !== "object") return;
+      if (n.ColumnRef?.fields) {
+        const f = n.ColumnRef.fields;
+        const name = f[f.length - 1]?.String?.sval;
+        if (name) out.add(name);
+      }
+      for (const v of Object.values(n)) {
+        if (Array.isArray(v)) v.forEach(visit);
+        else if (v && typeof v === "object") visit(v);
+      }
+    };
+    visit(st?.node.whereClause);
+  } catch {
+    /* an unparseable definition only loses this retry strategy */
+  }
+  return [...out];
+}
+
+function conName(def: string, name: string, names: Map<string, string>): boolean {
+  return names.get(def) === name;
 }
 
 /** Introspect user tables in the connected database. */
@@ -104,7 +134,7 @@ export async function introspect(s: PgSession): Promise<Table[]> {
      ORDER BY a.attrelid, a.attnum`, [tables.map((t) => t.oid)])).rows.map((r: any) => ({ ...r, rel: Number(r.rel), typmod: Number(r.typmod), baseoid: Number(r.baseoid) })) as any[];
   const enums = (await c.query("SELECT enumtypid::int AS typid, array_agg(enumlabel ORDER BY enumsortorder) AS labels FROM pg_enum GROUP BY enumtypid")).rows as Array<{ typid: number; labels: string | string[] }>;
   const enumMap = new Map(enums.map((e) => [Number(e.typid), Array.isArray(e.labels) ? e.labels : parseTextArray(e.labels)]));
-  const cons = (await c.query(`SELECT conrelid::int AS rel, contype, conkey::int[] AS conkey, confrelid::int AS frel, confkey::int[] AS confkey, condeferrable AS deferrable, pg_get_constraintdef(oid) AS def
+  const cons = (await c.query(`SELECT conrelid::int AS rel, conname, contype, conkey::int[] AS conkey, confrelid::int AS frel, confkey::int[] AS confkey, condeferrable AS deferrable, pg_get_constraintdef(oid) AS def
       FROM pg_constraint WHERE contype IN ('p', 'u', 'f', 'c') AND conrelid = ANY($1::oid[])`, [tables.map((t) => t.oid)])).rows.map((r: any) => ({ ...r, rel: Number(r.rel), frel: Number(r.frel) })) as any[];
   const uidx = (await c.query(`SELECT indrelid::int AS rel, indkey::text AS keys FROM pg_index WHERE indisunique AND NOT indisprimary AND indexprs IS NULL AND indpred IS NULL AND indrelid = ANY($1::oid[])`, [tables.map((t) => t.oid)])).rows.map((r: any) => ({ ...r, rel: Number(r.rel) })) as Array<{ rel: number; keys: string }>;
   const attnames = (await c.query(`SELECT attrelid::int AS rel, attnum::int AS num, attname AS name FROM pg_attribute WHERE attnum > 0 AND NOT attisdropped AND attrelid = ANY($1::oid[])`, [tables.map((t) => t.oid)])).rows.map((r: any) => ({ ...r, rel: Number(r.rel), num: Number(r.num) })) as Array<{ rel: number; num: number; name: string }>;
@@ -112,7 +142,7 @@ export async function introspect(s: PgSession): Promise<Table[]> {
   const nums = (v: unknown): number[] => (Array.isArray(v) ? v.map(Number) : parseTextArray(String(v)).map(Number));
   const byOid = new Map<number, Table>();
   const out = tables.map((t) => {
-    const tbl: Table = { oid: t.oid, key: `${t.schema}.${t.name}`, ident: `${quoteIdent(t.schema)}.${quoteIdent(t.name)}`, cols: [], pk: [], uniques: [], fks: [], checks: [] };
+    const tbl: Table = { oid: t.oid, key: `${t.schema}.${t.name}`, ident: `${quoteIdent(t.schema)}.${quoteIdent(t.name)}`, cols: [], pk: [], uniques: [], fks: [], checks: [], conNames: new Map() };
     byOid.set(t.oid, tbl);
     return tbl;
   });
@@ -127,7 +157,10 @@ export async function introspect(s: PgSession): Promise<Table[]> {
     const names = nums(r.conkey).map((n) => nameOf(r.rel, n));
     if (r.contype === "p") t.pk = names;
     else if (r.contype === "u") t.uniques.push(names);
-    else if (r.contype === "c") t.checks.push(r.def);
+    else if (r.contype === "c") {
+      t.checks.push(r.def);
+      t.conNames.set(r.def, r.conname);
+    }
     else if (r.contype === "f") {
       const parent = byOid.get(r.frel);
       if (parent) t.fks.push({ cols: names, parent: parent.key, parentCols: nums(r.confkey).map((n) => nameOf(r.frel, n)), deferrable: r.deferrable === true || r.deferrable === "t" });
@@ -270,12 +303,15 @@ export function valueFor(c: Col, row: number, variant: Variant, seed: string, un
     case "name": {
       const len = lengthOf(c);
       if (variant === "boundary") {
-        const s = `Zoë ☃ 漢字 «${c.name}» ${n} `;
+        const s = `Zoë ☃ 漢字 «${(seed.split(".").pop() ?? "")}.${c.name}» ${n} `;
         const target = len ?? 120;
         return (s.repeat(Math.ceil(target / s.length)) as string).slice(0, target - String(n).length) + String(n);
       }
       if (variant === "minimal" && !unique && !c.notnull) return "";
-      const s = /e?mail/i.test(c.name) ? `user${n}@example.test` : /url|link|website/i.test(c.name) ? `https://example.test/${n}` : /slug|handle|username|login/i.test(c.name) ? `${c.name}-${n}` : `${c.name} ${n}${variant === "alternate" ? " (alt)" : ""}`;
+      // The table's name is part of every text value, so different tables never share a value by
+      // accident (an application may keep two columns' values disjoint without a constraint).
+      const tbl = (seed.split(".").pop() ?? "t").replace(/[^A-Za-z0-9]+/g, "").toLowerCase().slice(0, 12) || "t";
+      const s = /e?mail/i.test(c.name) ? `${tbl}${n}@example.test` : /^url$|link|website|href/i.test(c.name) ? `${tbl}-${c.name.toLowerCase()}-${n}` : /slug|handle|username|login|url/i.test(c.name) ? `${tbl}-${c.name.toLowerCase()}-${n}` : `${tbl} ${c.name} ${n}${variant === "alternate" ? " (alt)" : ""}`;
       return len ? s.slice(0, Math.max(1, len - String(n).length)) + (len >= String(n).length + 1 ? String(n) : "") : s;
     }
     case "uuid":
@@ -388,14 +424,17 @@ export async function generateData(s: PgSession, opts: GenerateOptions = DEFAULT
         const r = await c.query({ text: `SELECT ${fk.parentCols.map(quoteIdent).join(", ")} FROM ${pt.ident} WHERE ${fk.parentCols.map((x) => `${quoteIdent(x)} IS NOT NULL`).join(" AND ")} ORDER BY ${fk.parentCols.map((_, i) => i + 1).join(", ")} LIMIT 200`, rowMode: "array" });
         parents.set(fk, r.rows.map((row: unknown[]) => row.map((v) => (v === null ? null : String(v))) as string[]));
       }
+      const checkCols = new Map<string, string[]>();
+      for (const def of t.checks) checkCols.set(def, columnsIn(def).filter((x) => t.cols.some((cc) => cc.name === x && !cc.notnull)));
       for (let row = 0; row < opts.rowsPerTable; row++) {
         res.attempted++;
         let ok = false;
         let lastErr = "";
         // First the row's own variant, then plainer values if PostgreSQL rejects it.
-        const tries: Variant[] = [VARIANTS[row % VARIANTS.length]!, "typical", "alternate"];
-        for (let attempt = 0; attempt < tries.length && !ok; attempt++) {
-          const variant = tries[attempt]!;
+        const tries: Array<{ variant: Variant; nulls: Set<string> }> = [VARIANTS[row % VARIANTS.length]!, "typical", "alternate"].map((v) => ({ variant: v as Variant, nulls: new Set<string>() }));
+        for (let attempt = 0; attempt < tries.length && !ok && attempt < 12; attempt++) {
+          const variant = tries[attempt]!.variant;
+          const nulls = tries[attempt]!.nulls;
           const names: string[] = [];
           const vals: string[] = [];
           const casts: string[] = [];
@@ -411,13 +450,21 @@ export async function generateData(s: PgSession, opts: GenerateOptions = DEFAULT
             }
             const cand = parents.get(fk) ?? [];
             const nullableFk = fk.cols.every((x) => !t.cols.find((cc) => cc.name === x)?.notnull);
+            if (nullableFk && fk.cols.some((x) => nulls.has(x))) {
+              for (const x of fk.cols) fkCols.add(x);
+              continue;
+            }
             if (!cand.length) {
               if (!nullableFk) impossible = `the referenced table ${fk.parent} has no rows`;
               for (const x of fk.cols) fkCols.add(x);
               continue;
             }
-            // Leave nullable foreign keys empty in the "minimal" variant to cover NULL references.
-            if (variant === "minimal" && nullableFk) {
+            // Leave nullable foreign keys empty in the "minimal" variant to cover NULL references,
+            // except the first one when a table has several: a row that references nothing at all
+            // is usually an orphan the application never creates.
+            const nullableFks = t.fks.filter((f) => f.parent !== t.key && f.cols.every((x) => !t.cols.find((cc) => cc.name === x)?.notnull));
+            const keepOne = nullableFks.length > 1 && nullableFks[0] === fk;
+            if (variant === "minimal" && nullableFk && !keepOne) {
               for (const x of fk.cols) fkCols.add(x);
               continue;
             }
@@ -436,7 +483,7 @@ export async function generateData(s: PgSession, opts: GenerateOptions = DEFAULT
             break;
           }
           for (const col of t.cols) {
-            if (fkCols.has(col.name) || deferredCols.has(col.name)) continue;
+            if (fkCols.has(col.name) || deferredCols.has(col.name) || nulls.has(col.name)) continue;
             if (col.generated || col.identity === "a") continue;
             const serial = col.identity === "d" || (col.hasDefault && SERIAL_DEFAULT.test(col.defaultExpr ?? ""));
             if (serial) continue;
@@ -470,9 +517,18 @@ export async function generateData(s: PgSession, opts: GenerateOptions = DEFAULT
             ok = true;
           } catch (err) {
             await c.query("ROLLBACK TO SAVEPOINT crashpad_row");
-            const e = err as { code?: string; message: string };
+            const e = err as { code?: string; message: string; constraint?: string };
             lastErr = `${e.code ? `${e.code} ` : ""}${e.message}`;
             if (e.code === "57014") break;
+            if (e.code === "23514" && e.constraint) {
+              // e.g. CHECK ((a IS NULL) <> (b IS NULL)): try each nullable column it mentions as NULL.
+              const def = [...checkCols.keys()].find((d) => conName(d, e.constraint!, t.conNames));
+              for (const col of def ? checkCols.get(def)! : []) {
+                if (nulls.has(col)) continue;
+                const next = new Set([...nulls, col]);
+                if (!tries.some((x) => x.variant === variant && [...x.nulls].sort().join() === [...next].sort().join())) tries.push({ variant, nulls: next });
+              }
+            }
           }
         }
         if (ok) {

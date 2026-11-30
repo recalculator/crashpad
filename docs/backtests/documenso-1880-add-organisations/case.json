@@ -1,0 +1,7 @@
+{
+  "id": "documenso-1880-add-organisations",
+  "repository": "documenso/documenso",
+  "baseline": "0b37f19641ff121de1aa81fab1c4fcc8aac56843",
+  "candidate": "e6dc237ad26eac13451d735fa73c82c9da9a948b",
+  "projectDir": "packages/prisma"
+}

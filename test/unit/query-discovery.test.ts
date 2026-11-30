@@ -154,6 +154,19 @@ describe("query discovery: edge cases", () => {
     expect(d.queries.map((q) => q.sql)).toEqual(['select "first_name" from "user_account"']);
   });
 
+  it("resolves workspace packages, singleton helpers and prisma-extension-kysely chains", async () => {
+    const d = await discoverQueries(new MemSource({
+      "package.json": JSON.stringify({ workspaces: ["apps/*", "packages/*"] }),
+      "packages/db/package.json": JSON.stringify({ name: "@acme/db", main: "./index.ts" }),
+      "packages/db/index.ts": "import { PrismaClient } from '@prisma/client';\nimport kyselyExtension from 'prisma-extension-kysely';\nimport { Kysely } from 'kysely';\nimport { remember } from './remember';\nexport const prisma = remember('prisma', () => new PrismaClient({}));\nexport const kprisma = prisma.$extends(kyselyExtension({ kysely: (driver: any) => new Kysely<any>({ dialect: driver }) }));\n",
+      "packages/db/remember.ts": "export function remember<T>(name: string, fn: () => T): T { return fn(); }\n",
+      "apps/web/src/a.ts": "import { prisma, kprisma } from '@acme/db';\nexport const f = (id: number) => prisma.user.findMany({ where: { id } });\nexport const g = (id: number) => prisma.$queryRaw`SELECT 1 FROM \"User\" WHERE id = ${id}`;\nexport const h = (id: number) => kprisma.$kysely.selectFrom('User').select('email').where('id', '=', id).execute();\n",
+    }));
+    expect(d.queries.map((q) => [q.via, q.sql])).toEqual([["prisma-raw", 'SELECT 1 FROM "User" WHERE id = $1'], ["kysely-builder", 'select "email" from "User" where "id" = $1']]);
+    expect(d.unsupported.map((u) => u.via)).toEqual(["prisma-model"]);
+    expect(d.clients.join("\n")).toMatch(/created through remember\(\).*assumes remember\(\) returns it/);
+  });
+
   it("stops at the file limit and says so", async () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 12; i++) files[`f${String(i).padStart(2, "0")}.ts`] = "export const x = 1;\n";

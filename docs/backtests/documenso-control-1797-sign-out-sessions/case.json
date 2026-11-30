@@ -1,0 +1,8 @@
+{
+  "id": "documenso-control-1797-sign-out-sessions",
+  "kind": "control",
+  "repository": "documenso/documenso",
+  "baseline": "e3ce7f94e67b5068e194d756d0c2496659724c44",
+  "candidate": "400d2a2b1a2691a65f1cd9f4b7f07a9b67b51ce6",
+  "projectDir": "packages/prisma"
+}

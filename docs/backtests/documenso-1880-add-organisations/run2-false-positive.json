@@ -1,0 +1,261 @@
+{
+  "run": 2,
+  "note": "intermediate run with an earlier generator; kept as evidence of a false positive",
+  "crashpadCommit": "218035b27c69d4a8191511f00d5ba1e40b3bac6b",
+  "exitCode": 1,
+  "headline": "Migration packages/prisma/migrations/20250522054050_add_organisations/migration.sql failed: column \"teamId\" of relation \"ApiToken\" contains null values",
+  "newMigrations": [
+    {
+      "file": "packages/prisma/migrations/20250522054049_add_id_generator/migration.sql",
+      "status": "applied",
+      "durationMs": 30
+    },
+    {
+      "file": "packages/prisma/migrations/20250522054050_add_organisations/migration.sql",
+      "status": "failed",
+      "error": {
+        "code": "23502",
+        "message": "column \"teamId\" of relation \"ApiToken\" contains null values",
+        "at": {
+          "path": "packages/prisma/migrations/20250522054050_add_organisations/migration.sql",
+          "line": 222,
+          "column": 1
+        }
+      },
+      "durationMs": 56
+    }
+  ],
+  "data": {
+    "rows": 152,
+    "tables": [
+      {
+        "table": "public.AnonymousVerificationToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.AvatarImage",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.BackgroundJob",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentData",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.BackgroundJobTask",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.User",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Account",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Passkey",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.PasswordResetToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Session",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.SiteSettings",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Team",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamPending",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.UserProfile",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.UserSecurityAuditLog",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.VerificationToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.ApiToken",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Folder",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Subscription",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamEmail",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamEmailVerification",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamGlobalSettings",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamMember",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamMemberInvite",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamProfile",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TeamTransferVerification",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Webhook",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Template",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.WebhookCall",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Document",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TemplateDirectLink",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.TemplateMeta",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentAuditLog",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentMeta",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.DocumentShareLink",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Recipient",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Field",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      },
+      {
+        "table": "public.Signature",
+        "inserted": 4,
+        "attempted": 4,
+        "failures": []
+      }
+    ]
+  }
+}

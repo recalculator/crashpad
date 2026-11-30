@@ -394,9 +394,16 @@ export class InterpretedFn {
 function bindPattern(s: Scope, p: AstNode, v: unknown, m: ParsedModule): void {
   if (p.type === "Identifier") s.vars.set(p.name, { kind: "value", value: v });
   else if (p.type === "AssignmentPattern") bindPattern(s, p.left, v === undefined ? new Runtime(text(m, p)) : v, m);
-  else if (p.type === "ObjectPattern" && v && typeof v === "object") {
+  else if (p.type === "ObjectPattern" && v && (typeof v === "object" || typeof v === "function")) {
     for (const prop of p.properties) {
-      if (prop.type === "ObjectProperty" && !prop.computed) bindPattern(s, prop.value, (v as Record<string, unknown>)[prop.key.name ?? prop.key.value], m);
+      if (prop.type === "ObjectProperty" && !prop.computed) {
+        const raw = (v as Record<string, unknown>)[prop.key.name ?? prop.key.value];
+        // Methods taken off a library object (({ fn }) => fn.count(…)) stay bound to it.
+        // Function objects with their own helpers (Kysely's fn.count) keep them; plain methods are bound.
+        const ownProps = typeof raw === "function" && Object.keys(raw).length > 0;
+        const val = typeof raw === "function" && isMarkedLib(v) ? markLib(ownProps ? raw : (raw as (...a: unknown[]) => unknown).bind(v)) : raw && typeof raw === "object" && isMarkedLib(v) ? markLib(raw) : raw;
+        bindPattern(s, prop.value, val, m);
+      }
     }
   } else if (p.type === "TSParameterProperty") bindPattern(s, p.parameter, v, m);
   else throw new Unsupported(`a callback parameter uses ${p.type}, which Crashpad doesn't evaluate`);
