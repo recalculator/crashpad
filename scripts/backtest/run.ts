@@ -90,7 +90,12 @@ const result = await runChecks({
 const r = result.report;
 const out = {
   case: c,
-  crashpad: { version: r.tool.version, commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: path.resolve(import.meta.dirname, "../.."), encoding: "utf8" }).trim() },
+  crashpad: {
+    version: r.tool.version,
+    commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: path.resolve(import.meta.dirname, "../.."), encoding: "utf8" }).trim(),
+    // Uncommitted changes to Crashpad's source make the commit above an incomplete description.
+    dirty: execFileSync("git", ["status", "--porcelain", "--", "src", "scripts"], { cwd: path.resolve(import.meta.dirname, "../.."), encoding: "utf8" }).trim() !== "",
+  },
   postgres: r.database.serverVersionNum,
   ranAt: new Date().toISOString(),
   durationMs: Date.now() - started,
