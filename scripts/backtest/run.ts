@@ -60,6 +60,10 @@ for (const sha of [c.baseline, c.candidate]) {
   if (!present) execFileSync("git", ["fetch", "-q", "--depth=1", "origin", sha], { cwd: repoDir, stdio: "inherit" });
 }
 const started = Date.now();
+// Crashpad's own revision, captured before any of its code runs.
+const self = path.resolve(import.meta.dirname, "../..");
+const crashpadCommit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: self, encoding: "utf8" }).trim();
+const crashpadDirty = execFileSync("git", ["status", "--porcelain", "--", "src", "scripts"], { cwd: self, encoding: "utf8" }).trim() !== "";
 const log = (m: string) => process.stderr.write(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${m}\n`);
 const base = new GitSource(repoDir, c.baseline, `baseline ${c.baseline.slice(0, 12)}`);
 const cand = new GitSource(repoDir, c.candidate, `candidate ${c.candidate.slice(0, 12)}`);
@@ -92,9 +96,9 @@ const out = {
   case: c,
   crashpad: {
     version: r.tool.version,
-    commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: path.resolve(import.meta.dirname, "../.."), encoding: "utf8" }).trim(),
+    commit: crashpadCommit,
     // Uncommitted changes to Crashpad's source make the commit above an incomplete description.
-    dirty: execFileSync("git", ["status", "--porcelain", "--", "src", "scripts"], { cwd: path.resolve(import.meta.dirname, "../.."), encoding: "utf8" }).trim() !== "",
+    dirty: crashpadDirty,
   },
   postgres: r.database.serverVersionNum,
   ranAt: new Date().toISOString(),

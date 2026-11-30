@@ -8,28 +8,31 @@
     "projectDir": "packages/prisma"
   },
   "crashpad": {
-    "version": "0.4.0-beta.1",
-    "commit": "218035b27c69d4a8191511f00d5ba1e40b3bac6b"
+    "version": "0.5.0-beta.1",
+    "commit": "318b4a211c0c0f711c493ca360d7992b64d400b3",
+    "dirty": true
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T10:26:06.990Z",
-  "durationMs": 142725,
+  "ranAt": "2026-11-30T10:51:11.073Z",
+  "durationMs": 170603,
   "exitCode": 1,
   "headline": "Migration packages/prisma/migrations/20250918070645_add_envelopes/migration.sql failed: could not create unique index \"EnvelopeItem_documentDataId_key\"",
   "discoveryFacts": [
     "Node.js project (package.json) using npm without a lockfile",
     "build script: prisma generate",
     "PostgreSQL client dependency: @prisma/client",
-    "Prisma migrations (migrations, 139 migration(s), provider postgresql)"
+    "Prisma migrations (migrations, 139 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source"
   ],
   "report": {
     "schemaVersion": "crashpad.report/v1",
     "tool": {
       "name": "crashpad",
-      "version": "0.4.0-beta.1"
+      "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:26:06.969Z",
-    "durationMs": 7936,
+    "generatedAt": "2026-11-30T10:51:11.033Z",
+    "durationMs": 9588,
     "project": "packages/prisma",
     "base": {
       "ref": "7b17156e567ac921cf5908371d3cafb77ed2acf9",
@@ -205,7 +208,7 @@
               "column": 1
             }
           },
-          "durationMs": 42
+          "durationMs": 50
         }
       ]
     },
@@ -11755,7 +11758,7 @@
       ],
       "skipped": [],
       "rowsInserted": 180,
-      "durationMs": 151
+      "durationMs": 296
     },
     "effects": {
       "observed": {
@@ -11787,8 +11790,18 @@
         "locks": [
           {
             "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
-            "relation": "public.TemplateMeta",
-            "mode": "AccessExclusiveLock"
+            "relation": "public.Template",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.Template",
+            "mode": "RowShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.Template",
+            "mode": "ShareRowExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
@@ -11796,23 +11809,38 @@
             "mode": "AccessExclusiveLock"
           },
           {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Recipient",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Template",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Field",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
             "relation": "public.DocumentMeta",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.DocumentMeta",
+            "mode": "RowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.DocumentMeta",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.DocumentMeta",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.DocumentMeta",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.TemplateMeta",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.Folder",
             "mode": "AccessExclusiveLock"
           },
           {
@@ -11827,22 +11855,12 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.TemplateDirectLink",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.User",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
             "relation": "public.Document",
             "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Folder",
+            "relation": "public.Template",
             "mode": "AccessExclusiveLock"
           },
           {
@@ -11852,13 +11870,38 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.Recipient",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.User",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.DocumentMeta",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
             "relation": "public.DocumentAuditLog",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.Field",
             "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
             "relation": "public.Template",
             "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.TemplateDirectLink",
+            "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
@@ -11882,12 +11925,7 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Field",
-            "mode": "RowExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.TemplateDirectLink",
+            "relation": "public.DocumentAuditLog",
             "mode": "RowExclusiveLock"
           },
           {
@@ -11897,7 +11935,12 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentAuditLog",
+            "relation": "public.TemplateDirectLink",
+            "mode": "RowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.Field",
             "mode": "RowExclusiveLock"
           }
         ],
@@ -11908,7 +11951,7 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "ms": 42
+            "ms": 50
           }
         ]
       },
@@ -12116,7 +12159,7 @@
       ],
       "notes": [
         "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
-        "Locks were sampled every few milliseconds from a second connection; a lock held only briefly can be missed, and a sampled lock doesn't mean anything waited on it here.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
         "A destructive change can be intentional; these are facts about what happened, not judgements."
       ]
     }
