@@ -9,12 +9,12 @@
   },
   "crashpad": {
     "version": "0.5.0-beta.1",
-    "commit": "c90bbaa0dcfafbdda281ea4892d23a7631d1ea42",
+    "commit": "13604218a647ac75a4f284db5388b6d579240d53",
     "dirty": false
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T10:43:55.082Z",
-  "durationMs": 122493,
+  "ranAt": "2026-11-30T11:03:20.393Z",
+  "durationMs": 123855,
   "exitCode": 0,
   "headline": "10 of 10 tested application queries behave the same after the migration; 686 found but not tested (see coverage)",
   "discoveryFacts": [
@@ -31,8 +31,8 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:43:55.044Z",
-    "durationMs": 7175,
+    "generatedAt": "2026-11-30T11:03:20.391Z",
+    "durationMs": 8232,
     "project": "packages/prisma",
     "base": {
       "ref": "e3ce7f94e67b5068e194d756d0c2496659724c44",
@@ -188,7 +188,7 @@
         {
           "file": "packages/prisma/migrations/20250611052525_add_session_revoke_enum/migration.sql",
           "status": "applied",
-          "durationMs": 14
+          "durationMs": 13
         }
       ]
     },
@@ -279,7 +279,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 2
+            "durationMs": 1
           },
           "notes": []
         },
@@ -315,7 +315,7 @@
               }
             ],
             "rowCount": 0,
-            "durationMs": 1
+            "durationMs": 2
           },
           "candidate": {
             "status": "ok",
@@ -334,7 +334,7 @@
               }
             ],
             "rowCount": 0,
-            "durationMs": 2
+            "durationMs": 1
           },
           "notes": []
         },
@@ -434,7 +434,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 8
+            "durationMs": 1
           },
           "notes": []
         },
@@ -470,14 +470,14 @@
             "columns": [],
             "rowCount": 0,
             "affectedRows": 2,
-            "durationMs": 2
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
             "columns": [],
             "rowCount": 0,
             "affectedRows": 2,
-            "durationMs": 1
+            "durationMs": 6
           },
           "notes": []
         },
@@ -8746,7 +8746,7 @@
       ],
       "skipped": [],
       "rowsInserted": 168,
-      "durationMs": 144
+      "durationMs": 151
     },
     "effects": {
       "observed": {
@@ -8762,7 +8762,7 @@
         "durations": [
           {
             "migration": "packages/prisma/migrations/20250611052525_add_session_revoke_enum/migration.sql",
-            "ms": 14
+            "ms": 13
           }
         ]
       },

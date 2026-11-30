@@ -12,6 +12,24 @@ This is what has been validated, how, and what has not. Dates are 2026-11-26 and
 
 Not tested: PostgreSQL 13–15 and 17+, and Windows. Crashpad needs PostgreSQL 13+ for `DROP DATABASE … WITH (FORCE)`. npm 11 prints harmless `allow-scripts` warnings (for `fsevents`, and for Crashpad's own build script when it is installed from Git or an archive).
 
+## Release 0.5.0-beta.1: differential testing of database changes (2026-11-30)
+
+| What | How | Result |
+|---|---|---|
+| Typecheck and full suite | macOS arm64, Node 26.3.1, PostgreSQL 16.14 | typecheck ✅, **320/320** tests ✅ (five failed once while a backtest shared the database server; they passed when rerun without the load) |
+| Database engine on other PostgreSQL versions | CI job `postgres-versions` on `postgres:13`, `14`, `15`, `17`, `18` (generated data, observed effects, differential queries, configured checks, storefront, discovery) | ✅ on every version |
+| Query discovery | `test/unit/query-discovery.test.ts`: fixture app plus in-memory cases (aliases, CommonJS, quoted identifiers, monorepo aliases, workspace packages, singleton helpers, prisma-extension-kysely, parse errors, DDL, missing parameters, refusal to call application functions, Kysely plugins, traversal limits) | ✅ 16/16 |
+| Generated data and effects | `test/integration/generate-data.test.ts` (real PostgreSQL): enums, domains, identity/generated columns, composite FKs, CHECK lists, exactly-one-of checks, self-references, a breakable and an unbreakable cycle, an unsupported type, a unique boolean, determinism; removed columns, type changes, changed values, rewrites, static warnings | ✅ 7/7 |
+| Differential execution, no scenario file | `test/integration/query-differential.test.ts` (real Git and PostgreSQL): additive change passes with explained coverage; rename caught with the PostgreSQL error and location; type change and dropped data reported as observed facts with the lock; a new constraint breaks a write; a new query checked against the migrated schema | ✅ 5/5 |
+| Checks without Claude | `test/integration/onboarding-no-claude.test.ts`: ready for checks with no Claude setup; manual workflow link; trust only for the exact generated file (CRLF and final newline tolerated); `/support` | ✅ 5/5 |
+| Setup page in a browser | Headless Chrome against a local preview (real service, faked GitHub): 11 checks including keyboard order, dark mode, 390 px without overflow and no script errors; screenshots in `docs/images/checks-without-claude/` | ✅ 11/11 |
+| GitHub's prefilled new-file page | Opened `github.com/<repo>/new/main?filename=…&value=…` on the acceptance repository in a real browser; the name and content were filled in. Nothing was committed. | ✅ |
+| Recorded runs | `examples/rename-column/record.sh`, `examples/narrow-type/record.sh` with the packaged CLI | rename caught (exit 1); narrowing fails on boundary data (exit 1) |
+| Clean install | `npm pack` (172 files, 365 KiB), installed into an empty project with an empty npm cache | 10.3 s install, first check 2.8 s (one machine) |
+| Historical backtests | [docs/backtests](backtests/README.md) | 1 reproduction with a caveat, 2 true negatives, 1 inconclusive, 1 probable false positive, 2 false positives during investigation; 4 projects unsupported or not attempted |
+
+Not validated: Windows; PostgreSQL 12 or older; install-only checks (not built; see [permissions](permissions.md)); publishing to npm (not done).
+
 ## Real-project trial (2026-11-27)
 
 **Target:** Willo (`github.com/recalculator/Willo-Story-Generation`), the owner's own project.

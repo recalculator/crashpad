@@ -42,6 +42,10 @@
     "docs/third-party.md",
     "deploy"
   ],
+  "publishConfig": {
+    "tag": "beta",
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build",

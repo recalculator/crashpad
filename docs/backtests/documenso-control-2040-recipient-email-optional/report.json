@@ -9,12 +9,12 @@
   },
   "crashpad": {
     "version": "0.5.0-beta.1",
-    "commit": "a813c59c1f37acf0b0927b528bced172e151f9a0",
-    "dirty": true
+    "commit": "13604218a647ac75a4f284db5388b6d579240d53",
+    "dirty": false
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T10:48:20.060Z",
-  "durationMs": 139314,
+  "ranAt": "2026-11-30T11:07:38.359Z",
+  "durationMs": 132174,
   "exitCode": 0,
   "headline": "11 of 11 tested application queries behave the same after the migration; 748 found but not tested (see coverage)",
   "discoveryFacts": [
@@ -31,8 +31,8 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:48:20.018Z",
-    "durationMs": 8259,
+    "generatedAt": "2026-11-30T11:07:38.356Z",
+    "durationMs": 7589,
     "project": "packages/prisma",
     "base": {
       "ref": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
@@ -193,7 +193,7 @@
         {
           "file": "packages/prisma/migrations/20250917042725_remove_recipient_unique_email_constraints/migration.sql",
           "status": "applied",
-          "durationMs": 16
+          "durationMs": 15
         }
       ]
     },
@@ -284,7 +284,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 2
+            "durationMs": 1
           },
           "notes": []
         },
@@ -482,7 +482,7 @@
             "columns": [],
             "rowCount": 0,
             "affectedRows": 2,
-            "durationMs": 0
+            "durationMs": 1
           },
           "notes": []
         },
@@ -529,7 +529,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 0
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
@@ -575,7 +575,7 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 2
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
@@ -9525,7 +9525,7 @@
       ],
       "skipped": [],
       "rowsInserted": 180,
-      "durationMs": 150
+      "durationMs": 146
     },
     "effects": {
       "observed": {
@@ -9547,7 +9547,7 @@
         "durations": [
           {
             "migration": "packages/prisma/migrations/20250917042725_remove_recipient_unique_email_constraints/migration.sql",
-            "ms": 16
+            "ms": 15
           }
         ]
       },

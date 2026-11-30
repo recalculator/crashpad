@@ -9,12 +9,12 @@
   },
   "crashpad": {
     "version": "0.5.0-beta.1",
-    "commit": "a813c59c1f37acf0b0927b528bced172e151f9a0",
+    "commit": "13604218a647ac75a4f284db5388b6d579240d53",
     "dirty": false
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T10:46:00.333Z",
-  "durationMs": 124820,
+  "ranAt": "2026-11-30T11:05:25.780Z",
+  "durationMs": 124951,
   "exitCode": 2,
   "headline": "Migration history was rewritten",
   "discoveryFacts": [
@@ -31,8 +31,8 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:46:00.302Z",
-    "durationMs": 7349,
+    "generatedAt": "2026-11-30T11:05:25.778Z",
+    "durationMs": 7384,
     "project": "packages/prisma",
     "base": {
       "ref": "07119f0e8d898293832e8902f61b47b08b823d62",
@@ -190,7 +190,7 @@
         {
           "file": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
           "status": "applied",
-          "durationMs": 22
+          "durationMs": 19
         }
       ]
     },
@@ -288,7 +288,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
         },
@@ -324,7 +324,7 @@
               }
             ],
             "rowCount": 0,
-            "durationMs": 2
+            "durationMs": 6
           },
           "candidate": {
             "status": "ok",
@@ -386,7 +386,7 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 2
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
@@ -432,7 +432,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 1
+            "durationMs": 0
           },
           "candidate": {
             "status": "ok",
@@ -579,7 +579,7 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 1
+            "durationMs": 2
           },
           "candidate": {
             "status": "ok",
@@ -666,7 +666,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
         },
@@ -9219,7 +9219,7 @@
       ],
       "skipped": [],
       "rowsInserted": 168,
-      "durationMs": 137
+      "durationMs": 135
     },
     "effects": {
       "observed": {
@@ -9308,8 +9308,18 @@
         "locks": [
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.DocumentMeta",
-            "mode": "AccessExclusiveLock"
+            "relation": "public.Organisation",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.Organisation",
+            "mode": "RowShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.Organisation",
+            "mode": "ShareRowExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
@@ -9338,38 +9348,23 @@
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationGlobalSettings",
+            "relation": "public.TeamGlobalSettings",
             "mode": "AccessShareLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationGlobalSettings",
-            "mode": "RowExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationGlobalSettings",
+            "relation": "public.TeamGlobalSettings",
             "mode": "ShareRowExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationGlobalSettings",
+            "relation": "public.TeamGlobalSettings",
             "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.Organisation",
-            "mode": "AccessShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.Organisation",
-            "mode": "RowShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.Organisation",
-            "mode": "ShareRowExclusiveLock"
+            "relation": "public.DocumentMeta",
+            "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
@@ -9403,24 +9398,29 @@
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.TeamGlobalSettings",
+            "relation": "public.OrganisationGlobalSettings",
             "mode": "AccessShareLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.TeamGlobalSettings",
+            "relation": "public.OrganisationGlobalSettings",
+            "mode": "RowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.OrganisationGlobalSettings",
             "mode": "ShareRowExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.TeamGlobalSettings",
+            "relation": "public.OrganisationGlobalSettings",
             "mode": "AccessExclusiveLock"
           }
         ],
         "durations": [
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "ms": 22
+            "ms": 19
           }
         ]
       },

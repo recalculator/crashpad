@@ -329,7 +329,8 @@ describe("cloud checks on GitHub Actions (real runner, Git and PostgreSQL)", () 
     expect(r.exit).toBe(0);
     const run = gh.run(CHECK_NAME, sha)!;
     expect(run.status).toBe("completed");
-    expect(run.conclusion).toBe("success");
+    // On failure, show the check's own report so a flaky result can be diagnosed.
+    expect(run.conclusion, `${run.output?.title}\n${run.output?.summary}\n${r.log.join("\n")}`).toBe("success");
     expect(run.actions ?? []).toEqual([]); // Crashpad's own PR is never repaired
     expect(svc.store.policy(REPO)?.cloud?.firstReport?.sha).toBe(sha);
     // The owner merges it.
