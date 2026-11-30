@@ -266,16 +266,19 @@ export class Onboarding {
       execution: cloud?.firstReport ? "verified" : "not-verified",
       claude,
     };
-    const ready = checks.cloudEnabled && checks.inspected !== "unsupported" && workflow === "on-default-branch" && checks.execution === "verified" && claude === "handoff-verified";
+    // Ready means ready for checks. Repairs with Claude are optional and reported separately.
+    const ready = checks.cloudEnabled && checks.inspected !== "unsupported" && workflow === "on-default-branch" && checks.execution === "verified";
+    const repairReady = ready && claude === "handoff-verified";
     let next: string;
     if (inspection && !inspection.supported) next = `Not supported yet: ${inspection.blockers[0] ?? "see blockers"}.`;
-    else if (!conn) next = "Connect your Claude cloud task (step 5).";
-    else if (!cloud?.enabled || workflow === "missing") next = workflowsPermission !== "write" ? "The Crashpad App needs the \"Workflows: Read and write\" permission before it can open the setup pull request (see below)." : "Set up cloud checks: Crashpad opens a setup pull request for you to review.";
+    else if (cloud?.enabled && cloud.manualWorkflow && workflow === "missing") next = "Add the workflow file on GitHub exactly as generated (step 4); this page updates once it's on the default branch or in a pull request.";
+    else if (!cloud?.enabled || workflow === "missing") next = workflowsPermission !== "write" ? "Set up cloud checks: add the workflow file yourself (step 4). The App can't open a setup pull request without the Workflows permission, and doesn't need it for this." : "Set up cloud checks: open a setup pull request, or add the workflow file yourself (step 4).";
     else if (workflow === "setup-pr-open" && checks.execution !== "verified") next = `Wait for the setup pull request's Crashpad check to finish, then merge #${setupPr?.number}.`;
     else if (workflow === "setup-pr-open") next = `Cloud checks run. Review and merge the setup pull request #${setupPr?.number}.`;
     else if (checks.execution !== "verified") next = "Open or update a pull request: the first Crashpad workflow run verifies cloud execution.";
-    else if (claude !== "handoff-verified") next = claude === "launched" ? "Waiting for the test session to push its branch. This page updates by itself." : "Test the Claude connection to verify the handoff through GitHub.";
-    else next = "Ready. Failing Crashpad checks show a “Repair with Claude” button.";
+    else if (!conn) next = "Ready for checks. Optional: connect a Claude cloud task to offer “Repair with Claude” on failing checks (step 6).";
+    else if (claude !== "handoff-verified") next = claude === "launched" ? "Ready for checks. Waiting for the Claude test session to push its branch; this page updates by itself." : "Ready for checks. Optional: test the Claude connection for this repository (step 7) to enable repairs.";
+    else next = "Ready for checks and repairs. Failing Crashpad checks show a “Repair with Claude” button.";
     return {
       repo: r.repo,
       account: r.account,
@@ -285,6 +288,7 @@ export class Onboarding {
       inspectError: inspection ? null : (this.inspectErrors.get(r.repo) ?? null),
       checks,
       ready,
+      repairReady,
       next,
       setupPr,
       workflowsPermission,
@@ -510,6 +514,15 @@ export class Onboarding {
         if (!c) return json(400, { error: "connect a Claude task first" });
         const r = await this.requireRepo(u, String(body.repo ?? ""));
         return json(200, { test: await this.svc.cloud.testConnection(c, r.repo) });
+      }
+      if (req.method === "POST" && p === "/api/onboarding/repos/manual-workflow") {
+        const r = await this.requireRepo(u, String(body.repo ?? ""));
+        const c = this.myConnection(u);
+        const insp = this.inspections.get(r.repo) ?? (await this.inspect(r.installationId, r.repo));
+        if (!insp.supported) return json(409, { error: `not supported: ${insp.blockers[0]}` });
+        const out = await this.svc.cloud.enableManualWorkflow(r.repo, u.login, { postgres: insp.postgres, connectionId: c?.id ?? null, webUrl: this.cfg.webUrl });
+        this.cache.delete(`wf:${r.repo}`);
+        return json(200, out);
       }
       if (req.method === "POST" && p === "/api/onboarding/repos/setup") {
         const r = await this.requireRepo(u, String(body.repo ?? ""));

@@ -154,10 +154,16 @@ export class CloudCoordinator {
       if (batch.length < 100) break;
     }
     if (!files.some((f) => f.filename === WORKFLOW_PATH)) return { ok: true, reason: "the pull request does not change the Crashpad workflow" };
-    const setup = this.store.policy(repo)?.cloud?.setupPr;
+    const cloud = this.store.policy(repo)?.cloud;
+    const setup = cloud?.setupPr;
     if (setup && pr.number === setup.number && pr.head.ref === setup.branch) {
       const f = await this.svc.app.asInstallation<{ sha: string }>(installationId, "GET", `/repos/${repo}/contents/${WORKFLOW_PATH}?ref=${pr.head.sha}`).catch(() => null);
       if (f?.sha === setup.blobSha) return { ok: true, reason: "Crashpad's own setup pull request, with the workflow exactly as generated" };
+    }
+    if (cloud?.manualWorkflow) {
+      // The owner added the generated file themselves; trust it only byte for byte.
+      const f = await this.svc.app.asInstallation<{ sha: string }>(installationId, "GET", `/repos/${repo}/contents/${WORKFLOW_PATH}?ref=${pr.head.sha}`).catch(() => null);
+      if (f?.sha === cloud.manualWorkflow.blobSha) return { ok: true, reason: "the workflow is exactly the file Crashpad generated for this repository" };
     }
     return { ok: false, reason: `this pull request changes ${WORKFLOW_PATH}, so a result reported by that workflow cannot be trusted` };
   }
@@ -395,6 +401,25 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
   // ---------------------------------------------------------------- setup PR
 
   /** Open the setup pull request that adds the workflow. Never writes to the default branch. */
+  /**
+   * Turn cloud checks on without the App writing to the repository: return the exact
+   * workflow file and a link to GitHub's new-file page with it filled in. The owner commits
+   * it (directly or through their own pull request). The App needs no Workflows permission.
+   */
+  async enableManualWorkflow(repo: string, by: string, opts: { postgres: boolean; connectionId: string | null; webUrl: string }): Promise<{ path: string; content: string; newFileUrl: string; defaultBranch: string }> {
+    const installationId = this.installationFor(repo);
+    if (installationId === null) throw new CloudHttpError(403, `${repo} is not in the Crashpad App's selection`);
+    if (!this.o.publicUrl || !this.o.crashpadCommit) throw new CloudHttpError(503, "The service does not know its public URL or deployed commit (CRASHPAD_PUBLIC_URL, RENDER_GIT_COMMIT/CRASHPAD_BUILD_COMMIT), so it cannot write a workflow that installs a known version of Crashpad");
+    const content = workflowYaml({ serviceUrl: this.o.publicUrl, crashpadCommit: this.o.crashpadCommit, postgres: opts.postgres });
+    const info = await this.svc.app.asInstallation<{ default_branch: string }>(installationId, "GET", `/repos/${repo}`);
+    const prev = this.store.policy(repo);
+    const cloud = { enabled: true, connectionId: prev?.cloud?.connectionId ?? opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), manualWorkflow: { blobSha: gitBlobSha(content), at: new Date().toISOString() }, ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
+    this.store.setCloud(repo, cloud, this.svc.repoPolicy(repo));
+    const newFileUrl = `${opts.webUrl.replace(/\/$/, "")}/${repo}/new/${encodeURIComponent(info.default_branch)}?filename=${encodeURIComponent(WORKFLOW_PATH)}&value=${encodeURIComponent(content)}`;
+    this.log(`manual workflow handed to ${by} for ${repo}`);
+    return { path: WORKFLOW_PATH, content, newFileUrl, defaultBranch: info.default_branch };
+  }
+
   async openSetupPr(repo: string, by: string, opts: { postgres: boolean; connectionId: string | null }): Promise<{ number: number; url: string; existing: boolean }> {
     const installationId = this.installationFor(repo);
     if (installationId === null) throw new CloudHttpError(403, `${repo} is not in the Crashpad App's selection`);

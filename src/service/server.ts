@@ -548,12 +548,15 @@ export class CrashpadService {
   /** Publish a finished check or repair result (from a companion or a cloud workflow run). */
   async completeJob(job: Job, body: { exitCode: number; headline: string; markdown: string; annotations?: Annotation[]; message?: string }): Promise<object> {
     const ann = (body.annotations ?? []).slice(0, 500);
-    const summary = body.markdown.length > MAX_SUMMARY ? `${body.markdown.slice(0, MAX_SUMMARY - 100)}\n\n…truncated` : body.markdown;
+    let summary = body.markdown.length > MAX_SUMMARY ? `${body.markdown.slice(0, MAX_SUMMARY - 100)}\n\n…truncated` : body.markdown;
     const title = body.headline.slice(0, 250);
     let conclusion: string;
     if (job.kind === "check") conclusion = body.exitCode === 0 ? "success" : "failure";
     else conclusion = body.exitCode === 0 ? "success" : "neutral";
-    const actions = job.kind === "check" && body.exitCode === 1 && job.repairable ? [{ label: "Repair with Claude", identifier: "repair", description: job.runner === "cloud" ? "Starts your Claude task (uses usage)" : "Repair on the owner's companion" }] : [];
+    // Checks don't need Claude; the repair button appears only when a Claude task is connected.
+    const repairPossible = job.runner !== "cloud" || !!this.cloud.connectionFor(job.repo);
+    if (job.kind === "check" && body.exitCode === 1 && job.repairable && !repairPossible) summary = `${summary}\n\n_Optional: connect a Claude cloud task on the Crashpad setup page to offer **Repair with Claude** here._`;
+    const actions = job.kind === "check" && body.exitCode === 1 && job.repairable && repairPossible ? [{ label: "Repair with Claude", identifier: "repair", description: job.runner === "cloud" ? "Starts your Claude task (uses usage)" : "Repair on the owner's companion" }] : [];
     await this.updateCheckRun(job, { status: "completed", conclusion, completed_at: new Date().toISOString(), output: { title, summary, annotations: ann.slice(0, 50) }, ...(actions.length ? { actions } : {}) });
     for (let i = 50; i < ann.length; i += 50) await this.updateCheckRun(job, { output: { title, summary, annotations: ann.slice(i, i + 50) } });
     this.store.update(job, { status: "completed", result: { exitCode: body.exitCode, headline: body.headline, ...(body.message ? { message: body.message } : {}) } });
