@@ -4,8 +4,26 @@
   "mode": "check",
   "expectedExit": 1,
   "replace": [
-    { "file": "server.js", "find": "return send(res, 200, { id: user.id, email: user.email, name: user.name, role: user.role });", "with": "return send(res, 200, { id: user.id, email: user.email, name: user.name });" },
-    { "file": "openapi.yaml", "find": "      required: [id, email, name, role]\n      properties:\n        id: { type: string }\n        email: { type: string }\n        name: { type: string }\n        role: { type: string, enum: [user, admin] }", "with": "      required: [id, email, name]\n      properties:\n        id: { type: string }\n        email: { type: string }\n        name: { type: string }" }
+    {
+      "file": "server.js",
+      "find": "return send(res, 200, { id: user.id, email: user.email, name: user.name, role: user.role });",
+      "with": "return send(res, 200, { id: user.id, email: user.email, name: user.name });"
+    },
+    {
+      "file": "openapi.yaml",
+      "find": "      required: [id, email, name, role]\n      properties:\n        id: { type: string }\n        email: { type: string }\n        name: { type: string }\n        role: { type: string, enum: [user, admin] }",
+      "with": "      required: [id, email, name]\n      properties:\n        id: { type: string }\n        email: { type: string }\n        name: { type: string }"
+    }
   ],
-  "expect": { "api:spec:GET /me:removed-response-field:responses/200/role": "regression", "api:me-matches-contract": "regression", "permissions:note-visible-to-owner-and-admin": "pass" }
+  "expect": {
+    "api:spec:GET /me:removed-response-field:responses/200/role": "regression",
+    "api:me-matches-contract": "regression",
+    "permissions:note-visible-to-owner-and-admin": "pass"
+  },
+  "expectCoverage": {
+    "database": "partial"
+  },
+  "expectMissing": {
+    "database": "2 queries were found in source but couldn't be resolved to SQL"
+  }
 }

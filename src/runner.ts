@@ -1,5 +1,5 @@
 import { ACTIONABLE, REPORT_SCHEMA, UNDECIDED, type CheckFinding, type Classification, type HistoryIssue, type MigrationEntry, type Problem, type Report, type ReportedError, type SideOutcome, type SourceLocation } from "./report/types.ts";
-import { ConfigError, loadProject, type Limits, type LoadedProject } from "./config.ts";
+import { checkSourcePath, ConfigError, loadProject, type Limits, type LoadedProject } from "./config.ts";
 import { loadFixtures, type Fixture } from "./fixtures.ts";
 import { planMigrations, type MigrationPlan } from "./migrations.ts";
 import { compareColumns, compareRows, dropIgnored } from "./compare.ts";
@@ -9,6 +9,10 @@ import type { Source } from "./source.ts";
 import { PathError } from "./paths.ts";
 import { VERSION } from "./version.ts";
 import { pgErrorName } from "./db/errors.ts";
+import { generateData, type DataGeneration } from "./data/generate.ts";
+import { compareSnapshots, EFFECT_NOTES, sampleLocks, snapshot, staticWarnings, type MigrationEffects } from "./effects.ts";
+import { runQueries, type QueryReport } from "./queries/differential.ts";
+import type { QueryDiscovery } from "./queries/types.ts";
 
 export { pgErrorName };
 
@@ -24,6 +28,8 @@ export interface RunInput {
    * `crashpad.config.json`; the suite passes discovered/merged configuration.
    */
   loadProject?: (source: Source, projectDir: string, side: "base" | "candidate") => Promise<LoadedProject | null>;
+  /** Application queries discovered in each version's source, run on both databases. */
+  queries?: { base: QueryDiscovery; candidate: QueryDiscovery } | null;
 }
 
 export interface RunResult {
@@ -230,10 +236,13 @@ export function classify(
   return { classification: "pass", reason: "ok", message: "Same behavior as baseline" };
 }
 
-export function exitCodeFor(report: Pick<Report, "problems" | "checks" | "migrations" | "history">): 0 | 1 | 2 {
+export function exitCodeFor(report: Pick<Report, "problems" | "checks" | "migrations" | "history"> & { queries?: QueryReport }): 0 | 1 | 2 {
   if (report.problems.length > 0) return 2;
   if (report.migrations.new.some((m) => m.status === "failed")) return 1;
   if (report.checks.some((c) => ACTIONABLE.has(c.classification))) return 1;
+  if (report.queries?.findings.some((f) => f.status === "regression" || f.status === "changed-result")) return 1;
+  // A query that ran on the baseline but couldn't be decided on the migrated database.
+  if (report.queries?.findings.some((f) => f.status === "inconclusive" && f.baseline.status === "ok")) return 2;
   if (report.checks.some((c) => UNDECIDED.has(c.classification))) return 2;
   if (report.history.some((h) => h.blocking)) return 2;
   return 0;
@@ -244,11 +253,22 @@ function headline(r: Report): string {
   const failed = r.migrations.new.find((m) => m.status === "failed");
   if (failed) return `Migration ${failed.file} failed: ${failed.error?.message ?? "error"}`;
   const s = r.summary;
+  const q = r.queries?.coverage;
+  const qBad = q ? q.regressions + q.changed : 0;
   const bad = s.regression + s["changed-result"] + s["failed-assertion"] + s.removed;
-  if (bad) return `${bad} of ${s.total} check(s) broke`;
+  if (bad || qBad) {
+    const parts = [...(bad ? [`${bad} of ${s.total} check(s) broke`] : []), ...(qBad ? [`${qBad} of ${q!.tested} application quer${q!.tested === 1 ? "y" : "ies"} behave differently after the migration`] : [])];
+    return parts.join("; ");
+  }
   const undecided = s["baseline-failure"] + s["invalid-fixture"] + s.inconclusive + s.skipped;
   if (undecided) return `${undecided} check(s) could not be decided`;
   if (r.history.some((h) => h.blocking)) return "Migration history was rewritten";
+  if (q) {
+    const untested = q.unsupported + q.couldNotRunAtBaseline + q.inconclusive;
+    const checks = s.total ? `; ${s.total} configured check(s) passed` : "";
+    if (!q.tested) return `No application query could be tested${q.unsupported ? ` (${q.unsupported} found but not resolvable)` : ""}${checks}`;
+    return `${q.same} of ${q.tested} tested application quer${q.tested === 1 ? "y behaves" : "ies behave"} the same after the migration${untested ? `; ${untested} found but not tested (see coverage)` : ""}${checks}`;
+  }
   return `All ${s.total} check(s) passed`;
 }
 
@@ -267,6 +287,9 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
   let candProject: LoadedProject | null = null;
   let candFixtures = new Map<string, Fixture>();
   let plan: MigrationPlan | null = null;
+  let dataGeneration: DataGeneration | null = null;
+  let effects: MigrationEffects | null = null;
+  let queryReport: QueryReport | null = null;
 
   const finish = (): RunResult => {
     const summary = emptySummary();
@@ -274,7 +297,7 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
       summary[c.classification]++;
       summary.total++;
     }
-    const partial = { problems, checks, migrations: { baseline: baselineMigrationNames, new: newMigrations }, history };
+    const partial = { problems, checks, migrations: { baseline: baselineMigrationNames, new: newMigrations }, history, ...(queryReport ? { queries: queryReport } : {}) };
     const exitCode = exitCodeFor(partial);
     const report: Report = {
       schemaVersion: REPORT_SCHEMA,
@@ -290,6 +313,8 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
       headline: "",
       ...partial,
       summary,
+      ...(dataGeneration ? { data: dataGeneration } : {}),
+      ...(effects ? { effects } : {}),
     };
     report.headline = headline(report);
     return { report, baselineCatalog, baseProject, candProject, candFixtures, migrations: plan };
@@ -393,6 +418,15 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
         return finish();
       }
     }
+    if (candProject.data.generate) {
+      log(`generating synthetic data (${candProject.data.rowsPerTable} row(s) per table)`);
+      try {
+        dataGeneration = await generateData(baseSession, { rowsPerTable: candProject.data.rowsPerTable, timeoutMs: limits.statementTimeoutMs });
+      } catch (err) {
+        problems.push({ kind: "infrastructure", message: `Synthetic data generation failed: ${(err as Error).message}` });
+        return finish();
+      }
+    }
     baselineCatalog = await baseSession.catalog();
     // The candidate starts as an exact copy of the baseline (same data, same sequence positions).
     await baseSession.close();
@@ -403,20 +437,35 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
     candSession = await server.connect(candDb);
 
     let migrationFailed = false;
+    const before = await snapshot(candSession);
+    const pid = Number((await candSession.client.query("SELECT pg_backend_pid() AS pid")).rows[0].pid);
+    const locks: MigrationEffects["observed"]["locks"] = [];
+    const durations: MigrationEffects["observed"]["durations"] = [];
+    const staticW: MigrationEffects["static"] = [];
     for (const m of plan.added) {
       if (migrationFailed) {
         newMigrations.push({ file: m.path, status: "not-run" });
         continue;
       }
       log(`applying ${m.path}`);
+      staticW.push(...staticWarnings(m.path, m.sql));
       const t = Date.now();
-      const r = await runScript(candSession, m.sql, limits.migrationTimeoutMs);
+      const session = candSession;
+      const sampled = await sampleLocks(server, candDb, pid, () => runScript(session, m.sql, limits.migrationTimeoutMs));
+      const r = sampled.result;
+      durations.push({ migration: m.path, ms: Date.now() - t });
+      for (const l of sampled.locks) locks.push({ migration: m.path, ...l });
       if (r.ok) newMigrations.push({ file: m.path, status: "applied", durationMs: Date.now() - t });
       else {
         migrationFailed = true;
         newMigrations.push({ file: m.path, status: "failed", error: scriptError(r.error, m.path, m.sql), durationMs: Date.now() - t });
         if (r.error.infrastructure) problems.push({ kind: "infrastructure", message: `Migration ${m.path} could not complete: ${errorText(r.error)}` });
       }
+    }
+
+    if (plan.added.length) {
+      const after = await snapshot(candSession);
+      effects = { observed: { ...compareSnapshots(before, after), locks, durations }, static: staticW, notes: EFFECT_NOTES };
     }
 
     // ---- Checks
@@ -479,6 +528,15 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
         await baseSession.close();
         baseSession = await server.connect(baseDb);
       }
+    }
+
+    // ---- Application queries discovered in source
+    if (input.queries && candProject.queries.discover) {
+      log(`running ${input.queries.base.queries.length} discovered application quer(ies) on both databases`);
+      // Files that configured checks already use are explicit checks, not discovered queries.
+      const checkFiles = new Set([baseProject, candProject].flatMap((p) => p.manifest.checks.map((c) => (c.source ? checkSourcePath(p, c) : null)).filter((x): x is string => !!x)));
+      const notChecks = (d: QueryDiscovery): QueryDiscovery => ({ ...d, queries: d.queries.filter((x) => !checkFiles.has(x.origin.path)) });
+      queryReport = await runQueries(baseSession, candSession, { base: notChecks(input.queries.base), candidate: notChecks(input.queries.candidate) }, { maxRows: limits.maxRows, statementTimeoutMs: limits.statementTimeoutMs, deadline, sampleLimit: Math.max(sampleLimit, 3) }, migrationFailed);
     }
   } finally {
     await baseSession?.close();

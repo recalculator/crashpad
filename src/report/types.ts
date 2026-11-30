@@ -2,6 +2,9 @@ import type { Column } from "../db/postgres.ts";
 import type { ColumnDiff, RowDiff } from "../compare.ts";
 
 export const REPORT_SCHEMA = "crashpad.report/v1";
+import type { DataGeneration } from "../data/generate.ts";
+import type { MigrationEffects } from "../effects.ts";
+import type { QueryReport } from "../queries/differential.ts";
 
 /**
  * - pass: behaves the same as the baseline (or a new check that passes).
@@ -110,4 +113,10 @@ export interface Report {
   history: HistoryIssue[];
   checks: CheckFinding[];
   summary: Record<Classification, number> & { total: number };
+  /** Synthetic data generated in the baseline database before it was cloned. */
+  data?: DataGeneration;
+  /** What the candidate migrations did to the disposable database. */
+  effects?: MigrationEffects;
+  /** Application queries discovered in source and run on both databases. */
+  queries?: QueryReport;
 }

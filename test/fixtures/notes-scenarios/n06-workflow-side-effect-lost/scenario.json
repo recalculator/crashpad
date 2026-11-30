@@ -4,7 +4,21 @@
   "mode": "check",
   "expectedExit": 1,
   "replace": [
-    { "file": "server.js", "find": "      await pool.query(\"INSERT INTO audit_log (actor_id, action, subject_id) VALUES ($1, 'note.updated', $2)\", [user.id, note.id]);\n", "with": "" }
+    {
+      "file": "server.js",
+      "find": "      await pool.query(\"INSERT INTO audit_log (actor_id, action, subject_id) VALUES ($1, 'note.updated', $2)\", [user.id, note.id]);\n",
+      "with": ""
+    }
   ],
-  "expect": { "workflows:signup-login-create-update": "regression", "permissions:note-visible-to-owner-and-admin": "pass", "api:me-matches-contract": "pass" }
+  "expect": {
+    "workflows:signup-login-create-update": "regression",
+    "permissions:note-visible-to-owner-and-admin": "pass",
+    "api:me-matches-contract": "pass"
+  },
+  "expectCoverage": {
+    "database": "partial"
+  },
+  "expectMissing": {
+    "database": "2 queries were found in source but couldn't be resolved to SQL"
+  }
 }

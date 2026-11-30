@@ -516,11 +516,10 @@ class Discoverer {
           }
         }
       }
-      if (n.type === "BlockStatement" || n.type === "Program") {
-        if (n !== info.m.ast!.program) {
-          s = new LocalScope(s);
-          is = { vars: new Map(), parent: is };
-        }
+      // Module-level names are resolved by the module analysis (imports, exports, require).
+      if (n.type === "BlockStatement") {
+        s = new LocalScope(s);
+        is = { vars: new Map(), parent: is };
         hoist(n.body, s, is, info.m);
       }
       if (n.type === "CallExpression" || n.type === "TaggedTemplateExpression" || n.type === "OptionalCallExpression") {
