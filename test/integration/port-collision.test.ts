@@ -42,7 +42,11 @@ vi.mock("../../src/engines/app.ts", async (importOriginal) => {
 });
 
 beforeAll(async () => {
-  squatter = net.createServer((s) => s.end("HTTP/1.1 500 Not the app\r\ncontent-length: 0\r\n\r\n"));
+  // Probes connect and disconnect at once, which resets these sockets on Linux; that's expected.
+  squatter = net.createServer((s) => {
+    s.on("error", () => {});
+    s.end("HTTP/1.1 500 Not the app\r\ncontent-length: 0\r\n\r\n");
+  });
   await new Promise<void>((r) => squatter.listen(0, "127.0.0.1", () => r()));
   squatted = (squatter.address() as net.AddressInfo).port;
 });
