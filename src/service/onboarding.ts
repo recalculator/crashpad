@@ -277,7 +277,7 @@ export class Onboarding {
     else if (workflow === "setup-pr-open" && checks.execution !== "verified") next = `Wait for the setup pull request's Crashpad check to finish, then merge #${setupPr?.number}.`;
     else if (workflow === "setup-pr-open") next = `Cloud checks run. Review and merge the setup pull request #${setupPr?.number}.`;
     else if (checks.execution !== "verified") next = "Open or update a pull request: the first Crashpad workflow run verifies cloud execution.";
-    else if (!conn) next = "Ready for checks. Optional: connect a Claude cloud task to offer “Repair with Claude” on failing checks (step 6).";
+    else if (!conn) next = "Ready for checks. Optional: connect a Claude cloud task to offer “Repair with Claude” on failing checks (steps 5 to 7).";
     else if (claude !== "handoff-verified") next = claude === "launched" ? "Ready for checks. Waiting for the Claude test session to push its branch; this page updates by itself." : "Ready for checks. Optional: test the Claude connection for this repository (step 7) to enable repairs.";
     else next = "Ready for checks and repairs. Failing Crashpad checks show a “Repair with Claude” button.";
     return {

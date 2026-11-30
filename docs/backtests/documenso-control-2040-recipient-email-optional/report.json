@@ -8,28 +8,31 @@
     "projectDir": "packages/prisma"
   },
   "crashpad": {
-    "version": "0.4.0-beta.1",
-    "commit": "218035b27c69d4a8191511f00d5ba1e40b3bac6b"
+    "version": "0.5.0-beta.1",
+    "commit": "a813c59c1f37acf0b0927b528bced172e151f9a0",
+    "dirty": true
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T10:23:43.832Z",
-  "durationMs": 136336,
+  "ranAt": "2026-11-30T10:48:20.060Z",
+  "durationMs": 139314,
   "exitCode": 0,
   "headline": "11 of 11 tested application queries behave the same after the migration; 748 found but not tested (see coverage)",
   "discoveryFacts": [
     "Node.js project (package.json) using npm without a lockfile",
     "build script: prisma generate",
     "PostgreSQL client dependency: @prisma/client",
-    "Prisma migrations (migrations, 137 migration(s), provider postgresql)"
+    "Prisma migrations (migrations, 137 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source"
   ],
   "report": {
     "schemaVersion": "crashpad.report/v1",
     "tool": {
       "name": "crashpad",
-      "version": "0.4.0-beta.1"
+      "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T10:23:43.810Z",
-    "durationMs": 7876,
+    "generatedAt": "2026-11-30T10:48:20.018Z",
+    "durationMs": 8259,
     "project": "packages/prisma",
     "base": {
       "ref": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
@@ -190,7 +193,7 @@
         {
           "file": "packages/prisma/migrations/20250917042725_remove_recipient_unique_email_constraints/migration.sql",
           "status": "applied",
-          "durationMs": 11
+          "durationMs": 16
         }
       ]
     },
@@ -281,7 +284,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
         },
@@ -317,7 +320,7 @@
               }
             ],
             "rowCount": 0,
-            "durationMs": 1
+            "durationMs": 2
           },
           "candidate": {
             "status": "ok",
@@ -425,7 +428,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 0
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
@@ -436,7 +439,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 0
+            "durationMs": 1
           },
           "notes": []
         },
@@ -479,7 +482,7 @@
             "columns": [],
             "rowCount": 0,
             "affectedRows": 2,
-            "durationMs": 1
+            "durationMs": 0
           },
           "notes": []
         },
@@ -526,7 +529,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 1
+            "durationMs": 0
           },
           "candidate": {
             "status": "ok",
@@ -572,7 +575,7 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 1
+            "durationMs": 2
           },
           "candidate": {
             "status": "ok",
@@ -659,7 +662,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 0
+            "durationMs": 1
           },
           "notes": []
         },
@@ -825,7 +828,7 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 0
+            "durationMs": 1
           },
           "candidate": {
             "status": "ok",
@@ -844,7 +847,7 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 0
+            "durationMs": 1
           },
           "notes": []
         }
@@ -9522,7 +9525,7 @@
       ],
       "skipped": [],
       "rowsInserted": 180,
-      "durationMs": 175
+      "durationMs": 150
     },
     "effects": {
       "observed": {
@@ -9544,14 +9547,14 @@
         "durations": [
           {
             "migration": "packages/prisma/migrations/20250917042725_remove_recipient_unique_email_constraints/migration.sql",
-            "ms": 11
+            "ms": 16
           }
         ]
       },
       "static": [],
       "notes": [
         "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
-        "Locks were sampled every few milliseconds from a second connection; a lock held only briefly can be missed, and a sampled lock doesn't mean anything waited on it here.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
         "A destructive change can be intentional; these are facts about what happened, not judgements."
       ]
     }

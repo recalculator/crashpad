@@ -262,7 +262,7 @@ function claudeState(r) {
   if (c === "launched") return ["wait", "Claude test running", "Waiting for your task to push its test branch. This page checks again by itself."];
   if (c === "connected-untested" && err && ["invalid-token", "not-found", "forbidden"].includes(err.failure)) return ["bad", "Claude task needs attention", err.message];
   if (c === "connected-untested") return ["wait", "Claude task configured", "Optional: not yet tested for this repository. A test proves your task can push here (step 7)."];
-  return ["", "Repairs not set up (optional)", "Checks work without Claude. Connect a Claude cloud task later to offer Repair with Claude (step 5)."];
+  return ["", "Repairs not set up (optional)", "Checks work without Claude. Connect a Claude cloud task later to offer Repair with Claude (steps 5 to 7)."];
 }
 function checksState(r) {
   const c = r.checks;
