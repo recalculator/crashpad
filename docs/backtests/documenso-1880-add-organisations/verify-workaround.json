@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-11-30T11:10:04.873Z",
+  "ranAt": "2026-11-30T19:13:27.542Z",
   "crashpadRun": {
     "exitCode": 1,
-    "headline": "Migration packages/prisma/migrations/20250522054050_add_organisations/migration.sql failed: null value in column \"organisationId\" of relation \"OrganisationGroup\" violates not-null constraint"
+    "headline": "Migration packages/prisma/migrations/20250522054050_add_organisations/migration.sql failed (only with synthetic data; application validity unknown): null value in column \"organisationId\" of relation \"OrganisationGroup\" violates not-null constraint"
   },
   "teams": {
     "n": "4"

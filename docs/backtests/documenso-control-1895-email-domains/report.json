@@ -9,12 +9,12 @@
   },
   "crashpad": {
     "version": "0.5.0-beta.1",
-    "commit": "13604218a647ac75a4f284db5388b6d579240d53",
+    "commit": "e8199597056fe5382613ca4f34f8e4e0daaa397b",
     "dirty": false
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T11:05:25.780Z",
-  "durationMs": 124951,
+  "ranAt": "2026-11-30T19:09:49.322Z",
+  "durationMs": 115350,
   "exitCode": 2,
   "headline": "Migration history was rewritten",
   "discoveryFacts": [
@@ -31,8 +31,8 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T11:05:25.778Z",
-    "durationMs": 7384,
+    "generatedAt": "2026-11-30T19:09:49.321Z",
+    "durationMs": 8368,
     "project": "packages/prisma",
     "base": {
       "ref": "07119f0e8d898293832e8902f61b47b08b823d62",
@@ -190,7 +190,7 @@
         {
           "file": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
           "status": "applied",
-          "durationMs": 19
+          "durationMs": 16
         }
       ]
     },
@@ -205,13 +205,15 @@
     "queries": {
       "coverage": {
         "found": 733,
-        "tested": 11,
-        "same": 11,
+        "tested": 3,
+        "compared": 3,
+        "same": 3,
+        "runsOnMigrated": 0,
         "regressions": 0,
         "changed": 0,
         "couldNotRunAtBaseline": 0,
         "inconclusive": 0,
-        "unsupported": 722,
+        "unsupported": 730,
         "candidateQueries": 0,
         "excludedFiles": 13,
         "stoppedEarly": null,
@@ -224,191 +226,6 @@
         ]
       },
       "findings": [
-        {
-          "id": "kysely-builder:apps/openpage-api/lib/growth/get-monthly-completed-document.ts:26:24",
-          "question": "baseline-query-on-migrated-schema",
-          "via": "kysely-builder",
-          "origin": {
-            "path": "apps/openpage-api/lib/growth/get-monthly-completed-document.ts",
-            "line": 26,
-            "column": 24
-          },
-          "category": "read",
-          "sql": "select DATE_TRUNC('MONTH', \"Document\".\"updatedAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"Document\".\"updatedAt\")) as \"cume_count\" from \"Document\" where \"Document\".\"status\" = $1::\"DocumentStatus\" group by \"month\" order by \"month\" desc limit $2",
-          "compiledWith": "kysely 0.29.9",
-          "params": [
-            {
-              "n": 1,
-              "value": "COMPLETED",
-              "source": "sampled-from-data",
-              "basis": "Document.status"
-            },
-            {
-              "n": 2,
-              "value": "12",
-              "source": "literal",
-              "basis": "written in the source"
-            }
-          ],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 2
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 2
-          },
-          "notes": []
-        },
-        {
-          "id": "kysely-builder:apps/openpage-api/lib/growth/get-signer-conversion.ts:25:24",
-          "question": "baseline-query-on-migrated-schema",
-          "via": "kysely-builder",
-          "origin": {
-            "path": "apps/openpage-api/lib/growth/get-signer-conversion.ts",
-            "line": 25,
-            "column": 24
-          },
-          "category": "read",
-          "sql": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(distinct \"Recipient\".\"email\") as \"count\", sum(count(distinct \"Recipient\".\"email\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"Recipient\" inner join \"User\" on \"Recipient\".\"email\" = \"User\".\"email\" where \"Recipient\".\"signedAt\" is not null and \"Recipient\".\"signedAt\" < \"User\".\"createdAt\" group by DATE_TRUNC('MONTH', \"User\".\"createdAt\") order by \"month\" desc",
-          "compiledWith": "kysely 0.29.9",
-          "params": [],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 0,
-            "durationMs": 6
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 0,
-            "durationMs": 2
-          },
-          "notes": []
-        },
-        {
-          "id": "kysely-builder:apps/openpage-api/lib/growth/get-user-monthly-growth.ts:23:24",
-          "question": "baseline-query-on-migrated-schema",
-          "via": "kysely-builder",
-          "origin": {
-            "path": "apps/openpage-api/lib/growth/get-user-monthly-growth.ts",
-            "line": 23,
-            "column": 24
-          },
-          "category": "read",
-          "sql": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"User\" group by \"month\" order by \"month\" desc limit $1",
-          "compiledWith": "kysely 0.29.9",
-          "params": [
-            {
-              "n": 1,
-              "value": "12",
-              "source": "literal",
-              "basis": "written in the source"
-            }
-          ],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 4,
-            "durationMs": 1
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 4,
-            "durationMs": 1
-          },
-          "notes": []
-        },
         {
           "id": "prisma-raw:apps/remix/app/routes/api+/health.ts:5:11",
           "question": "baseline-query-on-migrated-schema",
@@ -432,7 +249,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 0
+            "durationMs": 3
           },
           "candidate": {
             "status": "ok",
@@ -443,7 +260,7 @@
               }
             ],
             "rowCount": 1,
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
         },
@@ -491,64 +308,6 @@
           "notes": []
         },
         {
-          "id": "kysely-builder:packages/lib/server-only/admin/get-signing-volume.ts:79:74",
-          "question": "baseline-query-on-migrated-schema",
-          "via": "kysely-builder",
-          "origin": {
-            "path": "packages/lib/server-only/admin/get-signing-volume.ts",
-            "line": 79,
-            "column": 74
-          },
-          "category": "read",
-          "sql": "select count(*) as \"count\" from \"Subscription\" as \"s\" inner join \"Organisation\" as \"o\" on \"s\".\"organisationId\" = \"o\".\"id\" left join \"Team\" as \"t\" on \"o\".\"id\" = \"t\".\"organisationId\" where s.status = $1::\"SubscriptionStatus\" and (\"o\".\"name\" ilike $2 or \"t\".\"name\" ilike $3)",
-          "compiledWith": "kysely 0.29.9",
-          "params": [
-            {
-              "n": 1,
-              "value": "ACTIVE",
-              "source": "sampled-from-data",
-              "basis": "Subscription.status"
-            },
-            {
-              "n": 2,
-              "value": "organisation name 1 (alt)",
-              "source": "sampled-from-data",
-              "basis": "Organisation.name"
-            },
-            {
-              "n": 3,
-              "value": "Personal Team",
-              "source": "sampled-from-data",
-              "basis": "Team.name"
-            }
-          ],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "count",
-                "type": "bigint"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 1
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "count",
-                "type": "bigint"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 1
-          },
-          "notes": []
-        },
-        {
           "id": "prisma-raw:packages/lib/server-only/admin/get-users-stats.ts:33:24",
           "question": "baseline-query-on-migrated-schema",
           "via": "prisma-raw",
@@ -579,7 +338,7 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 2
+            "durationMs": 4
           },
           "candidate": {
             "status": "ok",
@@ -598,265 +357,92 @@
               }
             ],
             "rowCount": 4,
-            "durationMs": 1
+            "durationMs": 2
           },
           "notes": []
+        }
+      ],
+      "unsupported": [
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "apps/openpage-api/lib/growth/get-monthly-completed-document.ts",
+            "line": 26,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"Document\".\"updatedAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"Document\".\"updatedAt\")) as \"cume_count\" from \"Document\" where \"Document\".\"status\" = $1::\"DocumentStatus\" group by \"month\" order by \"month\" desc limit $2",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
         },
         {
-          "id": "kysely-builder:packages/lib/server-only/admin/get-users-stats.ts:78:24",
-          "question": "baseline-query-on-migrated-schema",
+          "via": "kysely-builder",
+          "origin": {
+            "path": "apps/openpage-api/lib/growth/get-signer-conversion.ts",
+            "line": 25,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(distinct \"Recipient\".\"email\") as \"count\", sum(count(distinct \"Recipient\".\"email\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"Recipient\" inner join \"User\" on \"Recipient\".\"email\" = \"User\".\"email\" where \"Recipient\".\"signedAt\" is not null and \"Recipient\".\"signedAt\" < \"User\".\"createdAt\" group by DATE_TRUNC('MONTH', \"User\".\"createdAt\") order by \"month\" desc",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "apps/openpage-api/lib/growth/get-user-monthly-growth.ts",
+            "line": 23,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"User\" group by \"month\" order by \"month\" desc limit $1",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "packages/lib/server-only/admin/get-signing-volume.ts",
+            "line": 79,
+            "column": 74
+          },
+          "construct": "select count(*) as \"count\" from \"Subscription\" as \"s\" inner join \"Organisation\" as \"o\" on \"s\".\"organisationId\" = \"o\".\"id\" left join \"Team\" as \"t\" on \"o\".\"id\" = \"t\".\"organisationId\" where s.status = $1::\"SubscriptionStatus\" and (\"o\".\"name\" ilike $2 or \"t\".\"name\" ilike $3)",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
           "via": "kysely-builder",
           "origin": {
             "path": "packages/lib/server-only/admin/get-users-stats.ts",
             "line": 78,
             "column": 24
           },
-          "category": "read",
-          "sql": "select DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\") as \"month\", count(distinct \"userId\") as \"count\", sum(count(distinct \"userId\")) over(order by DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\")) as \"cume_count\" from \"UserSecurityAuditLog\" where type = $1::\"UserSecurityAuditLogType\" group by DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\") order by \"month\" desc limit $2",
-          "compiledWith": "kysely 0.29.9",
-          "params": [
-            {
-              "n": 1,
-              "value": "ACCOUNT_PROFILE_UPDATE",
-              "source": "sampled-from-data",
-              "basis": "UserSecurityAuditLog.type"
-            },
-            {
-              "n": 2,
-              "value": "12",
-              "source": "literal",
-              "basis": "written in the source"
-            }
-          ],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 1
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 2
-          },
-          "notes": []
+          "construct": "select DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\") as \"month\", count(distinct \"userId\") as \"count\", sum(count(distinct \"userId\")) over(order by DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\")) as \"cume_count\" from \"UserSecurityAuditLog\" where type = $1::\"UserSecurityAuditLogType\" group by DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\") order by \"month\" desc limit $2",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
         },
         {
-          "id": "kysely-builder:packages/lib/server-only/user/get-monthly-completed-document.ts:24:24",
-          "question": "baseline-query-on-migrated-schema",
           "via": "kysely-builder",
           "origin": {
             "path": "packages/lib/server-only/user/get-monthly-completed-document.ts",
             "line": 24,
             "column": 24
           },
-          "category": "read",
-          "sql": "select DATE_TRUNC('MONTH', \"Document\".\"updatedAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"Document\".\"updatedAt\")) as \"cume_count\" from \"Document\" where \"Document\".\"status\" = $1::\"DocumentStatus\" group by \"month\" order by \"month\" desc limit $2",
-          "compiledWith": "kysely 0.29.9",
-          "params": [
-            {
-              "n": 1,
-              "value": "COMPLETED",
-              "source": "sampled-from-data",
-              "basis": "Document.status"
-            },
-            {
-              "n": 2,
-              "value": "12",
-              "source": "literal",
-              "basis": "written in the source"
-            }
-          ],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 1
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 1,
-            "durationMs": 1
-          },
-          "notes": []
+          "construct": "select DATE_TRUNC('MONTH', \"Document\".\"updatedAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"Document\".\"updatedAt\")) as \"cume_count\" from \"Document\" where \"Document\".\"status\" = $1::\"DocumentStatus\" group by \"month\" order by \"month\" desc limit $2",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
         },
         {
-          "id": "kysely-builder:packages/lib/server-only/user/get-signer-conversion.ts:23:24",
-          "question": "baseline-query-on-migrated-schema",
           "via": "kysely-builder",
           "origin": {
             "path": "packages/lib/server-only/user/get-signer-conversion.ts",
             "line": 23,
             "column": 24
           },
-          "category": "read",
-          "sql": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(distinct \"Recipient\".\"email\") as \"count\", sum(count(distinct \"Recipient\".\"email\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"Recipient\" inner join \"User\" on \"Recipient\".\"email\" = \"User\".\"email\" where \"Recipient\".\"signedAt\" is not null and \"Recipient\".\"signedAt\" < \"User\".\"createdAt\" group by DATE_TRUNC('MONTH', \"User\".\"createdAt\") order by \"month\" desc",
-          "compiledWith": "kysely 0.29.9",
-          "params": [],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 0,
-            "durationMs": 1
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 0,
-            "durationMs": 1
-          },
-          "notes": []
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(distinct \"Recipient\".\"email\") as \"count\", sum(count(distinct \"Recipient\".\"email\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"Recipient\" inner join \"User\" on \"Recipient\".\"email\" = \"User\".\"email\" where \"Recipient\".\"signedAt\" is not null and \"Recipient\".\"signedAt\" < \"User\".\"createdAt\" group by DATE_TRUNC('MONTH', \"User\".\"createdAt\") order by \"month\" desc",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
         },
         {
-          "id": "kysely-builder:packages/lib/server-only/user/get-user-monthly-growth.ts:22:24",
-          "question": "baseline-query-on-migrated-schema",
           "via": "kysely-builder",
           "origin": {
             "path": "packages/lib/server-only/user/get-user-monthly-growth.ts",
             "line": 22,
             "column": 24
           },
-          "category": "read",
-          "sql": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"User\" group by \"month\" order by \"month\" desc limit $1",
-          "compiledWith": "kysely 0.29.9",
-          "params": [
-            {
-              "n": 1,
-              "value": "12",
-              "source": "literal",
-              "basis": "written in the source"
-            }
-          ],
-          "status": "same",
-          "message": "Same result before and after the migration",
-          "baseline": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 4,
-            "durationMs": 1
-          },
-          "candidate": {
-            "status": "ok",
-            "columns": [
-              {
-                "name": "month",
-                "type": "timestamp without time zone"
-              },
-              {
-                "name": "count",
-                "type": "bigint"
-              },
-              {
-                "name": "cume_count",
-                "type": "numeric"
-              }
-            ],
-            "rowCount": 4,
-            "durationMs": 1
-          },
-          "notes": []
-        }
-      ],
-      "unsupported": [
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"User\" group by \"month\" order by \"month\" desc limit $1",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
         {
           "via": "prisma-model",
           "origin": {
@@ -9219,7 +8805,7 @@
       ],
       "skipped": [],
       "rowsInserted": 168,
-      "durationMs": 135
+      "durationMs": 139
     },
     "effects": {
       "observed": {
@@ -9323,77 +8909,12 @@
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.EmailDomain",
-            "mode": "AccessShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.EmailDomain",
-            "mode": "RowShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.EmailDomain",
-            "mode": "ShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.EmailDomain",
-            "mode": "ShareRowExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.EmailDomain",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.TeamGlobalSettings",
-            "mode": "AccessShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.TeamGlobalSettings",
-            "mode": "ShareRowExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.TeamGlobalSettings",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
             "relation": "public.DocumentMeta",
             "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
             "relation": "public.TemplateMeta",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationEmail",
-            "mode": "AccessShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationEmail",
-            "mode": "RowShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationEmail",
-            "mode": "ShareLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationEmail",
-            "mode": "ShareRowExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "relation": "public.OrganisationEmail",
             "mode": "AccessExclusiveLock"
           },
           {
@@ -9415,12 +8936,77 @@
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
             "relation": "public.OrganisationGlobalSettings",
             "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.TeamGlobalSettings",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.TeamGlobalSettings",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.TeamGlobalSettings",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.EmailDomain",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.EmailDomain",
+            "mode": "RowShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.EmailDomain",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.EmailDomain",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.EmailDomain",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.OrganisationEmail",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.OrganisationEmail",
+            "mode": "RowShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.OrganisationEmail",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.OrganisationEmail",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
+            "relation": "public.OrganisationEmail",
+            "mode": "AccessExclusiveLock"
           }
         ],
         "durations": [
           {
             "migration": "packages/prisma/migrations/20250710050651_add_email_domains/migration.sql",
-            "ms": 19
+            "ms": 16
           }
         ]
       },

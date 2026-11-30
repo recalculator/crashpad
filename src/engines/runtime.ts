@@ -5,7 +5,7 @@ import { errorText, runScript } from "../runner.ts";
 import type { AppConfig } from "../suite/config.ts";
 import type { Area, Evidence, Finding, SideResult } from "../suite/types.ts";
 import type { Classification } from "../report/types.ts";
-import { AppProcess, freePort, runCommand, type CommandResult, type StartOutcome } from "./app.ts";
+import { AppProcess, freePort, portInUse, runCommand, type CommandResult, type StartOutcome } from "./app.ts";
 import { buildTestEnv, redactValue, validateEnv, type EnvSchema, type EnvSchemaLoad } from "./env.ts";
 import { expandSteps, runScenario, type HttpCheck, type HttpManifest, type ScenarioRun } from "./http.ts";
 import { operations, type LoadedSpec } from "./openapi.ts";
@@ -119,6 +119,8 @@ function startSummary(o: StartOutcome, readiness: AppConfig["readiness"]): strin
       return `exited before becoming ready (exit code ${o.code ?? "none"}${o.signal ? `, signal ${o.signal}` : ""}) after ${o.afterMs} ms`;
     case "readiness-timeout":
       return `not ready within ${readiness.timeoutMs} ms (last probe: ${o.lastProbe})`;
+    case "port-in-use":
+      return `not started: port ${o.port} was already in use by another process`;
     case "spawn-failed":
       return `could not start: ${o.message}`;
   }
@@ -208,11 +210,22 @@ export async function runRuntime(input: RuntimeInput): Promise<RuntimeResult> {
 
   /** Fresh database clone + fresh app process; run `fn` once the app is ready. */
   const withApp = async <T>(p: PreparedSide, fn: ((app: AppProcess, db: PgSession | null) => Promise<T>) | null) => {
+    // The port is chosen before the app binds it, so another process can take it in between.
+    // A port already in use is skipped, and an app that exits with EADDRINUSE is started again
+    // on a new port, so a collision is never reported as the change's startup failure.
+    for (let attempt = 1; ; attempt++) {
+      const port = await freePort();
+      if (attempt < 5 && (await portInUse(port))) continue;
+      const r = await withAppOn<T>(p, fn, port);
+      if (attempt < 5 && (r.start.status === "port-in-use" || (r.start.status === "exited" && /EADDRINUSE/.test(r.logs)))) continue;
+      return r;
+    }
+  };
+  const withAppOn = async <T>(p: PreparedSide, fn: ((app: AppProcess, db: PgSession | null) => Promise<T>) | null, port: number) => {
     const app = p.side.app;
     let clone: string | null = null;
     let session: PgSession | null = null;
     const generated: Record<string, string> = {};
-    const port = await freePort();
     generated[app.portEnv] = String(port);
     if (p.template && server) {
       clone = PgServer.uniqueName("rtx");
@@ -311,6 +324,8 @@ export async function runRuntime(input: RuntimeInput): Promise<RuntimeResult> {
       ];
       if (!ok || r.logs.trim()) evidence.push({ kind: "log", side: which, label: "application output (last lines)", detail: lastLines(r.logs) || "(no output)" });
       const summary = startSummary(r.start, p.side.app.readiness);
+      // No free port after several tries is the machine's problem, not the change's.
+      if (r.start.status === "port-in-use") return { outcome: { status: "error", summary, evidence } as SideOutcome, ok: false };
       return { outcome: ok ? ({ status: "pass", summary, evidence, durationMs: (r.start as { readyMs: number }).readyMs } as SideOutcome) : ({ status: "fail", summary, evidence } as SideOutcome), ok };
     };
     log("checking startup and readiness");

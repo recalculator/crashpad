@@ -9,14 +9,14 @@
   },
   "crashpad": {
     "version": "0.5.0-beta.1",
-    "commit": "13604218a647ac75a4f284db5388b6d579240d53",
+    "commit": "e8199597056fe5382613ca4f34f8e4e0daaa397b",
     "dirty": false
   },
   "postgres": 160014,
-  "ranAt": "2026-11-30T11:09:57.137Z",
-  "durationMs": 138363,
+  "ranAt": "2026-11-30T19:11:59.012Z",
+  "durationMs": 129223,
   "exitCode": 1,
-  "headline": "Migration packages/prisma/migrations/20250918070645_add_envelopes/migration.sql failed: could not create unique index \"EnvelopeItem_documentDataId_key\"",
+  "headline": "Migration packages/prisma/migrations/20250918070645_add_envelopes/migration.sql failed (only with synthetic data; application validity unknown): could not create unique index \"EnvelopeItem_documentDataId_key\"",
   "discoveryFacts": [
     "Node.js project (package.json) using npm without a lockfile",
     "build script: prisma generate",
@@ -31,8 +31,8 @@
       "name": "crashpad",
       "version": "0.5.0-beta.1"
     },
-    "generatedAt": "2026-11-30T11:09:57.135Z",
-    "durationMs": 7630,
+    "generatedAt": "2026-11-30T19:11:59.012Z",
+    "durationMs": 5634,
     "project": "packages/prisma",
     "base": {
       "ref": "7b17156e567ac921cf5908371d3cafb77ed2acf9",
@@ -47,7 +47,7 @@
     },
     "exitCode": 1,
     "status": "fail",
-    "headline": "Migration packages/prisma/migrations/20250918070645_add_envelopes/migration.sql failed: could not create unique index \"EnvelopeItem_documentDataId_key\"",
+    "headline": "Migration packages/prisma/migrations/20250918070645_add_envelopes/migration.sql failed (only with synthetic data; application validity unknown): could not create unique index \"EnvelopeItem_documentDataId_key\"",
     "problems": [],
     "checks": [],
     "migrations": {
@@ -194,7 +194,7 @@
         {
           "file": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
           "status": "applied",
-          "durationMs": 14
+          "durationMs": 11
         },
         {
           "file": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
@@ -208,7 +208,12 @@
               "column": 1
             }
           },
-          "durationMs": 41
+          "durationMs": 30,
+          "failureEvidence": {
+            "data": "synthetic",
+            "withoutData": "applied",
+            "summary": "Applies to a database with no rows, and fails on Crashpad's synthetic rows. Those rows satisfy the schema's constraints, but whether your application can produce them is unknown: this shows the migration doesn't handle every schema-valid state, not that it fails on your data."
+          }
         }
       ]
     },
@@ -217,13 +222,15 @@
       "coverage": {
         "found": 1020,
         "tested": 0,
+        "compared": 0,
         "same": 0,
+        "runsOnMigrated": 0,
         "regressions": 0,
         "changed": 0,
         "couldNotRunAtBaseline": 0,
         "inconclusive": 0,
-        "unsupported": 1007,
-        "candidateQueries": 2,
+        "unsupported": 1016,
+        "candidateQueries": 1,
         "excludedFiles": 13,
         "stoppedEarly": null,
         "clients": [
@@ -236,6 +243,86 @@
       },
       "findings": [],
       "unsupported": [
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "apps/openpage-api/lib/growth/get-monthly-completed-document.ts",
+            "line": 26,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"Document\".\"updatedAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"Document\".\"updatedAt\")) as \"cume_count\" from \"Document\" where \"Document\".\"status\" = $1::\"DocumentStatus\" group by \"month\" order by \"month\" desc limit $2",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "apps/openpage-api/lib/growth/get-signer-conversion.ts",
+            "line": 25,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(distinct \"Recipient\".\"email\") as \"count\", sum(count(distinct \"Recipient\".\"email\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"Recipient\" inner join \"User\" on \"Recipient\".\"email\" = \"User\".\"email\" where \"Recipient\".\"signedAt\" is not null and \"Recipient\".\"signedAt\" < \"User\".\"createdAt\" group by DATE_TRUNC('MONTH', \"User\".\"createdAt\") order by \"month\" desc",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "apps/openpage-api/lib/growth/get-user-monthly-growth.ts",
+            "line": 23,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"User\" group by \"month\" order by \"month\" desc limit $1",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "packages/lib/server-only/admin/get-signing-volume.ts",
+            "line": 79,
+            "column": 74
+          },
+          "construct": "select count(*) as \"count\" from \"Subscription\" as \"s\" inner join \"Organisation\" as \"o\" on \"s\".\"organisationId\" = \"o\".\"id\" left join \"Team\" as \"t\" on \"o\".\"id\" = \"t\".\"organisationId\" where s.status = $1::\"SubscriptionStatus\" and (\"o\".\"name\" ilike $2 or \"t\".\"name\" ilike $3)",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "packages/lib/server-only/admin/get-users-stats.ts",
+            "line": 78,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\") as \"month\", count(distinct \"userId\") as \"count\", sum(count(distinct \"userId\")) over(order by DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\")) as \"cume_count\" from \"UserSecurityAuditLog\" where type = $1::\"UserSecurityAuditLogType\" group by DATE_TRUNC('MONTH', \"UserSecurityAuditLog\".\"createdAt\") order by \"month\" desc limit $2",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "packages/lib/server-only/user/get-monthly-completed-document.ts",
+            "line": 24,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"Document\".\"updatedAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"Document\".\"updatedAt\")) as \"cume_count\" from \"Document\" where \"Document\".\"status\" = $1::\"DocumentStatus\" group by \"month\" order by \"month\" desc limit $2",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "packages/lib/server-only/user/get-signer-conversion.ts",
+            "line": 23,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(distinct \"Recipient\".\"email\") as \"count\", sum(count(distinct \"Recipient\".\"email\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"Recipient\" inner join \"User\" on \"Recipient\".\"email\" = \"User\".\"email\" where \"Recipient\".\"signedAt\" is not null and \"Recipient\".\"signedAt\" < \"User\".\"createdAt\" group by DATE_TRUNC('MONTH', \"User\".\"createdAt\") order by \"month\" desc",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "packages/lib/server-only/user/get-user-monthly-growth.ts",
+            "line": 22,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"User\".\"createdAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"User\".\"createdAt\")) as \"cume_count\" from \"User\" group by \"month\" order by \"month\" desc limit $1",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
         {
           "via": "prisma-model",
           "origin": {
@@ -8542,6 +8629,16 @@
           "reason": "Prisma Client model query (team.update): Prisma's query engine generates this SQL at runtime, and Crashpad doesn't run it, so it isn't tested"
         },
         {
+          "via": "kysely-builder",
+          "origin": {
+            "path": "apps/openpage-api/lib/growth/get-monthly-completed-document.ts",
+            "line": 27,
+            "column": 24
+          },
+          "construct": "select DATE_TRUNC('MONTH', \"Envelope\".\"updatedAt\") as \"month\", count(\"id\") as \"count\", sum(count(\"id\")) over(order by DATE_TRUNC('MONTH', \"Envelope\".\"updatedAt\")) as \"cume_count\" from \"Envelope\" where \"Envelope\".\"status\" = $1::\"DocumentStatus\" and \"Envelope\".\"type\" = $2::\"EnvelopeType\" group by \"month\" order by \"month\" desc limit $3",
+          "reason": "the project uses kysely 0.26.3 (package-lock.json), but Crashpad compiles with kysely 0.29.9; across these versions the generated SQL can differ, so the compiled SQL isn't trusted to be the application's"
+        },
+        {
           "via": "prisma-model",
           "origin": {
             "path": "apps/remix/app/routes/_recipient+/sign.$token+/_index.tsx",
@@ -11758,7 +11855,7 @@
       ],
       "skipped": [],
       "rowsInserted": 180,
-      "durationMs": 153
+      "durationMs": 136
     },
     "effects": {
       "observed": {
@@ -11836,7 +11933,42 @@
           {
             "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
             "relation": "public.TemplateMeta",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
+            "relation": "public.TemplateMeta",
             "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.DocumentShareLink",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.DocumentAuditLog",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.Template",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.Template",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.DocumentData",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.Document",
+            "mode": "AccessShareLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
@@ -11850,42 +11982,7 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentData",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Team",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
             "relation": "public.Recipient",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Template",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.TemplateDirectLink",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentShareLink",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Field",
-            "mode": "AccessExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentMeta",
             "mode": "AccessExclusiveLock"
           },
           {
@@ -11895,27 +11992,42 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentAuditLog",
+            "relation": "public.DocumentMeta",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.DocumentMeta",
+            "mode": "RowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.DocumentMeta",
             "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Document",
-            "mode": "AccessShareLock"
+            "relation": "public.Field",
+            "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Template",
-            "mode": "AccessShareLock"
+            "relation": "public.Team",
+            "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentMeta",
-            "mode": "AccessShareLock"
+            "relation": "public.TemplateDirectLink",
+            "mode": "AccessExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentMeta",
+            "relation": "public.DocumentShareLink",
+            "mode": "RowExclusiveLock"
+          },
+          {
+            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
+            "relation": "public.DocumentAuditLog",
             "mode": "RowExclusiveLock"
           },
           {
@@ -11925,33 +12037,23 @@
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentAuditLog",
+            "relation": "public.Field",
             "mode": "RowExclusiveLock"
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
             "relation": "public.TemplateDirectLink",
             "mode": "RowExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.DocumentShareLink",
-            "mode": "RowExclusiveLock"
-          },
-          {
-            "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "relation": "public.Field",
-            "mode": "RowExclusiveLock"
           }
         ],
         "durations": [
           {
             "migration": "packages/prisma/migrations/20250918070643_remove_template_metadata/migration.sql",
-            "ms": 14
+            "ms": 11
           },
           {
             "migration": "packages/prisma/migrations/20250918070645_add_envelopes/migration.sql",
-            "ms": 41
+            "ms": 29
           }
         ]
       },
