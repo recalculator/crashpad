@@ -141,7 +141,7 @@ export interface CloudRepo {
    * The workflow was handed to the owner to add themselves (no Workflows permission
    * needed by the App). `blobSha` is the Git blob of the exact generated file.
    */
-  manualWorkflow?: { blobSha: string; at: string };
+  manualWorkflow?: { blobSha: string; at: string; normalizedSha256?: string };
   /** The first report a workflow run delivered: repository execution is verified. */
   firstReport?: { at: string; actionsRunId: string; sha: string };
 }

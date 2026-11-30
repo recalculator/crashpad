@@ -243,7 +243,9 @@ export class FakeGitHubServer {
       if (req.method === "GET") {
         const ref = url.searchParams.get("ref") ?? "main";
         const sha = this.tryGit(repo, ["rev-parse", "--verify", "--quiet", `${ref}:${file}`]);
-        return sha ? [200, { path: file, sha }] : [404, { message: "Not Found" }];
+        if (!sha) return [404, { message: "Not Found" }];
+        const content = execFileSync("git", ["cat-file", "blob", sha], { cwd: this.bareRepos.get(repo)! }).toString("base64");
+        return [200, { path: file, sha, content, encoding: "base64" }];
       }
       if (req.method === "PUT") {
         if (file.startsWith(".github/workflows/") && this.installationPermissions.workflows !== "write") return [403, { message: `refusing to allow a GitHub App to create or update workflow \`${file}\` without \`workflows\` permission` }];

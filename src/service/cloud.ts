@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { GitHubHttpError } from "../github/client.ts";
 import { OidcError, OidcVerifier, type ActionsClaims } from "../cloud/oidc.ts";
@@ -162,8 +163,11 @@ export class CloudCoordinator {
     }
     if (cloud?.manualWorkflow) {
       // The owner added the generated file themselves; trust it only byte for byte.
-      const f = await this.svc.app.asInstallation<{ sha: string }>(installationId, "GET", `/repos/${repo}/contents/${WORKFLOW_PATH}?ref=${pr.head.sha}`).catch(() => null);
+      const f = await this.svc.app.asInstallation<{ sha: string; content?: string; encoding?: string }>(installationId, "GET", `/repos/${repo}/contents/${WORKFLOW_PATH}?ref=${pr.head.sha}`).catch(() => null);
       if (f?.sha === cloud.manualWorkflow.blobSha) return { ok: true, reason: "the workflow is exactly the file Crashpad generated for this repository" };
+      // GitHub's editor may change line endings or the final newline; nothing else is tolerated.
+      const text = f?.content && f.encoding === "base64" ? Buffer.from(f.content, "base64").toString("utf8") : null;
+      if (text !== null && cloud.manualWorkflow.normalizedSha256 && normalizedHash(text) === cloud.manualWorkflow.normalizedSha256) return { ok: true, reason: "the workflow is the file Crashpad generated for this repository (differing only in line endings or the final newline)" };
     }
     return { ok: false, reason: `this pull request changes ${WORKFLOW_PATH}, so a result reported by that workflow cannot be trusted` };
   }
@@ -413,7 +417,7 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     const content = workflowYaml({ serviceUrl: this.o.publicUrl, crashpadCommit: this.o.crashpadCommit, postgres: opts.postgres });
     const info = await this.svc.app.asInstallation<{ default_branch: string }>(installationId, "GET", `/repos/${repo}`);
     const prev = this.store.policy(repo);
-    const cloud = { enabled: true, connectionId: prev?.cloud?.connectionId ?? opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), manualWorkflow: { blobSha: gitBlobSha(content), at: new Date().toISOString() }, ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
+    const cloud = { enabled: true, connectionId: prev?.cloud?.connectionId ?? opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), manualWorkflow: { blobSha: gitBlobSha(content), at: new Date().toISOString(), normalizedSha256: normalizedHash(content) }, ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
     this.store.setCloud(repo, cloud, this.svc.repoPolicy(repo));
     const newFileUrl = `${opts.webUrl.replace(/\/$/, "")}/${repo}/new/${encodeURIComponent(info.default_branch)}?filename=${encodeURIComponent(WORKFLOW_PATH)}&value=${encodeURIComponent(content)}`;
     this.log(`manual workflow handed to ${by} for ${repo}`);
@@ -497,4 +501,9 @@ It runs Crashpad pinned at commit \`${this.o.crashpadCommit.slice(0, 12)}\`. Cra
     }
     for (const c of this.store.connections()) if (c.test?.launched && !c.test.handoffVerifiedAt) await this.pollHandoff(c).catch(() => {});
   }
+}
+
+/** sha256 of a text with CRLF normalized and trailing whitespace at the end removed. */
+export function normalizedHash(text: string): string {
+  return createHash("sha256").update(text.replace(/\r\n/g, "\n").replace(/\s+$/, "")).digest("hex");
 }
