@@ -77,7 +77,9 @@ for (const { repository, revision } of proto.repositories) {
       expected = `${caught} of ${touches.length} calls using ${ref} flagged${outside ? `; **${outside} flagged outside**` : ""}`;
     }
     if (def.kind === "breaking-required") {
-      const creates = base.filter((f) => /^\s*INSERT INTO/im.test((f as unknown as { sql: string }).sql ?? "") && ((f as unknown as { sql: string }).sql ?? "").includes(`"${def.synthetic?.table}"`));
+      // The insert's target table, as Prisma's SQL names it: INSERT INTO "schema"."table".
+      const target = new RegExp(`INSERT INTO "[^"]+"\\."${String(def.synthetic?.table).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`);
+      const creates = base.filter((f) => target.test((f as unknown as { sql: string }).sql ?? ""));
       const ran = creates.filter((f) => f.status !== "could-not-run-at-baseline");
       expected = !creates.length ? `no insert into ${def.synthetic?.table} was run: nothing tested` : `${ran.filter((f) => f.status === "regression").length} of ${ran.length} inserts into ${def.synthetic?.table} flagged${creates.length - ran.length ? ` (${creates.length - ran.length} couldn't run at baseline)` : ""}`;
     }

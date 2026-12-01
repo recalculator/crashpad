@@ -1,0 +1,17 @@
+exit 0 after 250 s
+
+[0.0s] discovering the database configuration
+[0.3s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.3s] discovering application queries (baseline and candidate)
+[247.2s] queries: 0 resolved, 33 not resolvable, 868 files scanned at baseline
+[248.1s] building baseline database crashpad_base_mx4hy10g_857dccb5
+[248.3s] generating synthetic data (4 row(s) per table)
+[248.4s] applying packages/hoppscotch-backend/prisma/migrations/20251202154928_fix_order_index/migration.sql
+[248.4s] applying packages/hoppscotch-backend/prisma/migrations/20251203202452_cascade_delete/migration.sql
+[248.5s] running 0 discovered application quer(ies) on both databases
+[248.5s] installing Prisma 7.2.0 (prisma and @prisma/client only, lifecycle scripts disabled)
+[248.5s] generating Prisma Client 7.2.0 from packages/hoppscotch-backend/prisma/schema.prisma (baseline a998d6c49393)
+[248.5s] running 281 Prisma model call(s) with the baseline client (packages/hoppscotch-backend/prisma/schema.prisma) on both databases
+[249.7s] installing Prisma 7.2.0 (prisma and @prisma/client only, lifecycle scripts disabled)
+[249.7s] generating Prisma Client 7.2.0 from packages/hoppscotch-backend/prisma/schema.prisma (candidate 1824990980dd)
+[249.7s] running 7 new Prisma model call(s) with the candidate client (packages/hoppscotch-backend/prisma/schema.prisma) on the migrated database
