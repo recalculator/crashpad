@@ -513,4 +513,12 @@ describe("Prisma model calls: reconstruction", () => {
     });
     expect(d.prismaCalls!.map((c) => c.origin.path)).toEqual(["packages/web/src/q.ts"]);
   });
+
+  it("records where each client's PrismaClient is imported from", async () => {
+    const d = await discover({
+      "src/a.ts": 'import { PrismaClient } from "@prisma/client";\nconst p = new PrismaClient();\nexport const f = () => p.user.count();\n',
+      "src/b.ts": 'import { PrismaClient } from "../generated/prisma/client";\nconst p = new PrismaClient();\nexport const g = () => p.user.count();\n',
+    });
+    expect(Object.fromEntries(d.prismaCalls!.map((c) => [c.origin.path, c.clientImport]))).toEqual({ "src/a.ts": "@prisma/client", "src/b.ts": "generated/prisma/client" });
+  });
 });

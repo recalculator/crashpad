@@ -90,6 +90,8 @@ export interface PrismaCall {
   runtime: string[];
   /** File where the call's PrismaClient is created; picks the schema in a repository with several. */
   clientAt?: string;
+  /** Where that PrismaClient is imported from: "@prisma/client", or the repository path of a generated client. Picks the generator in a schema with several. */
+  clientImport?: string;
   /** The call is inside an interactive `$transaction(async (tx) => …)` callback. */
   inTransactionCallback: boolean;
   /** The client's static global omit (PrismaClient option), applied to Crashpad's client too. */

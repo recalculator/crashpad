@@ -8,7 +8,7 @@ import type { DiffOptions, ParamUsed, QueryFinding, QueryStatus, SideRun } from 
 import type { PrismaCall, PrismaSetup, QueryDiscovery, UnsupportedQuery } from "../queries/types.ts";
 import type { Source } from "../source.ts";
 import { projectLibraryVersions } from "../queries/modules.ts";
-import { prepareSchema, prismaVersionProblem, schemaForCall } from "./project.ts";
+import { clientGeneratorCount, prepareSchema, prismaVersionProblem, schemaForCall } from "./project.ts";
 import { ensureToolchain, generateClient, toolchainEnv } from "./toolchain.ts";
 
 /**
@@ -111,7 +111,7 @@ function exactVersion(setup: PrismaSetup | undefined): { version: string; from: 
 
 type Prepared = { ok: true; info: PrismaSideInfo; client: string; adapter: "pg" | null } | { ok: false; info: PrismaSideInfo };
 
-async function prepareSide(source: Source, setup: PrismaSetup | undefined, schemaPath: string, log: (m: string) => void): Promise<Prepared> {
+async function prepareSide(source: Source, setup: PrismaSetup | undefined, schemaPath: string, log: (m: string) => void, clientImport?: string): Promise<Prepared> {
   const info: PrismaSideInfo = { version: null, versionFrom: null, schemaPath, schemaNotes: [], problem: null };
   const v = exactVersion(setup);
   if ("problem" in v) return { ok: false, info: { ...info, problem: v.problem } };
@@ -119,7 +119,7 @@ async function prepareSide(source: Source, setup: PrismaSetup | undefined, schem
   info.versionFrom = v.from;
   const vp = prismaVersionProblem(v.version);
   if (vp) return { ok: false, info: { ...info, problem: vp } };
-  const schema = await prepareSchema(source, schemaPath, { major: Number(v.version.split(".")[0]) });
+  const schema = await prepareSchema(source, schemaPath, { major: Number(v.version.split(".")[0]), clientImport });
   if (!schema.ok) return { ok: false, info: { ...info, problem: schema.reason } };
   info.schemaNotes = schema.schema.notes;
   log(`installing Prisma ${v.version} (prisma and @prisma/client only, lifecycle scripts disabled)`);
@@ -173,18 +173,29 @@ export async function runPrismaCalls(input: PrismaRunInput): Promise<PrismaRunRe
   const candUrl = input.server.appDatabaseUrl(input.candDb);
 
   // Each call runs with the client generated from the schema its PrismaClient's package owns.
-  const bySchema = (calls: PrismaCall[], setup: PrismaSetup | undefined) => {
-    const groups = new Map<string, PrismaCall[]>();
+  // Calls are grouped by schema, and, in a schema with several Prisma Client generators, by where their client
+  // imports PrismaClient from (which picks the generator).
+  const bySchema = async (calls: PrismaCall[], setup: PrismaSetup | undefined, source: Source): Promise<[string, PrismaCall[], string | undefined][]> => {
+    const groups = new Map<string, { schema: string; clientImport: string | undefined; calls: PrismaCall[] }>();
+    const multi = new Map<string, boolean>();
     for (const c of calls) {
       const s = schemaForCall(setup, c.clientAt);
-      if ("problem" in s) notRun([c], s.problem);
-      else groups.set(s.schema, [...(groups.get(s.schema) ?? []), c]);
+      if ("problem" in s) {
+        notRun([c], s.problem);
+        continue;
+      }
+      if (!multi.has(s.schema)) multi.set(s.schema, (await clientGeneratorCount(source, s.schema)) > 1);
+      const clientImport = multi.get(s.schema) ? c.clientImport : undefined;
+      const key = `${s.schema}\u0000${clientImport ?? ""}`;
+      const g = groups.get(key) ?? { schema: s.schema, clientImport, calls: [] };
+      g.calls.push(c);
+      groups.set(key, g);
     }
-    return [...groups].sort((a, b) => b[1].length - a[1].length);
+    return [...groups.values()].sort((a, b) => b.calls.length - a.calls.length).map((g) => [g.schema, g.calls, g.clientImport]);
   };
   const sides: PrismaSideInfo[] = [];
-  for (const [schemaPath, calls] of bySchema(baseCalls, input.base.discovery.prisma)) {
-    const side = await prepareSide(input.base.source, input.base.discovery.prisma, schemaPath, log);
+  for (const [schemaPath, calls, clientImport] of await bySchema(baseCalls, input.base.discovery.prisma, input.base.source)) {
+    const side = await prepareSide(input.base.source, input.base.discovery.prisma, schemaPath, log, clientImport);
     sides.push(side.info);
     if (!side.ok) notRun(calls, side.info.problem!);
     else {
@@ -192,13 +203,13 @@ export async function runPrismaCalls(input: PrismaRunInput): Promise<PrismaRunRe
       const r = await runJob(side.client, side.adapter, "compare", baseUrl, candUrl, calls, input.options);
       if ("error" in r) notRun(calls, r.error);
       else collect(r.results, calls, "baseline-query-on-migrated-schema", side.info, findings, unsupported);
-      if (process.env.CRASHPAD_PRISMA_FIDELITY && sides.length === 1) summary.fidelity = await fidelity(input, schemaPath, side, calls, findings, baseUrl);
+      if (process.env.CRASHPAD_PRISMA_FIDELITY && sides.length === 1) summary.fidelity = await fidelity(input, schemaPath, side, calls, findings, baseUrl, clientImport);
     }
   }
   if (sides[0]) summary.baseline = sides[0];
   const candSides: PrismaSideInfo[] = [];
-  for (const [schemaPath, calls] of bySchema(candOnly, input.candidate.discovery.prisma)) {
-    const side = await prepareSide(input.candidate.source, input.candidate.discovery.prisma, schemaPath, log);
+  for (const [schemaPath, calls, clientImport] of await bySchema(candOnly, input.candidate.discovery.prisma, input.candidate.source)) {
+    const side = await prepareSide(input.candidate.source, input.candidate.discovery.prisma, schemaPath, log, clientImport);
     candSides.push(side.info);
     if (!side.ok) notRun(calls, side.info.problem!);
     else {
@@ -246,7 +257,7 @@ function fidelityCategories(c: PrismaCall): string[] {
  * loaded. Calls on extended clients get an identity query extension with the recorded scope, and read
  * replicas the real @prisma/extension-read-replicas at the project's version.
  */
-async function fidelity(input: PrismaRunInput, schemaPath: string, side: Extract<Prepared, { ok: true }>, calls: PrismaCall[], findings: QueryFinding[], baseUrl: string): Promise<FidelityReport> {
+async function fidelity(input: PrismaRunInput, schemaPath: string, side: Extract<Prepared, { ok: true }>, calls: PrismaCall[], findings: QueryFinding[], baseUrl: string, clientImport?: string): Promise<FidelityReport> {
   const [n, seed] = (process.env.CRASHPAD_PRISMA_FIDELITY ?? "30:1").split(":").map(Number) as [number, number];
   const okIds = new Set(findings.filter((f) => f.via === "prisma-model" && f.question === "baseline-query-on-migrated-schema" && f.baseline.status === "ok").map((f) => f.id));
   const ran = calls.filter((c) => okIds.has(c.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -272,7 +283,7 @@ async function fidelity(input: PrismaRunInput, schemaPath: string, side: Extract
   const sample = [...chosen];
   const result: FidelityReport = { sampled: sample.length, compared: 0, matches: 0, byDimension: { sql: 0, params: 0, result: 0, state: { compared: 0, matches: 0 } }, byCategory: {}, mismatches: [], gaps: [] };
   const major = Number(side.info.version!.split(".")[0]);
-  const schema = await prepareSchema(input.base.source, schemaPath, { projectGenerator: true, major });
+  const schema = await prepareSchema(input.base.source, schemaPath, { projectGenerator: true, major, clientImport });
   if (!schema.ok) return { ...result, notComparable: schema.reason };
   result.reference = schema.schema.notes.join("; ");
   const packages: Record<string, string> = {};

@@ -4,7 +4,7 @@ import path from "node:path";
 import { parseStatements, SqlParseError, walk, maxParamNumber, ensureParser } from "../sql/parser.ts";
 import type { Source } from "../source.ts";
 import { InterpretedFn, Interpreter, isMarkedLib, markLib, Placeholder, Runtime, Unsupported, lookup, text, type Host, type Scope } from "./interpret.ts";
-import { parseModule, projectLibraryVersions, readAliases, readWorkspaces, resolveImport, sameCompileLine, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
+import { normalize, parseModule, projectLibraryVersions, readAliases, readWorkspaces, resolveImport, sameCompileLine, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
 import { extractSqlFile } from "./sql-files.ts";
 import { prismaSetup } from "../prisma/project.ts";
 import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type PrismaCall, type DiscoveryVia, type SourceLoc, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
@@ -42,7 +42,7 @@ type ClientKind =
   | { kind: "pg-wrapper"; textArg: number; valuesArg: number | null; via: string }
   | { kind: "postgres-js" }
   /** `blocked`: why model calls on this client can't be run as written (query/result extensions…). `tx`: an interactive-transaction callback's client. */
-  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string; omit?: unknown; exts?: ExtScope[]; readReplicas?: boolean }
+  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string; omit?: unknown; exts?: ExtScope[]; readReplicas?: boolean; lib?: string }
   | { kind: "drizzle"; init: AstNode | null; module: ParsedModule | null }
   | { kind: "kysely"; init: AstNode | null; module: ParsedModule | null };
 
@@ -495,7 +495,8 @@ class Discoverer {
           const found: { omit?: unknown } = {};
           const why = prismaOptionsEffect(e.arguments[0], info.m, notes, this.resolver, found);
           for (const n of notes) this.clientsSeen.add(`Prisma Client (${info.m.path}:${e.loc?.start.line ?? 1}): ${n}`);
-          return this.seen(why ? { kind: "prisma", blocked: why, at: info.m.path } : { kind: "prisma", at: info.m.path, ...(found.omit ? { omit: found.omit } : {}) }, info, e);
+          const libAt = this.importTarget(lib.source, info.m.path);
+          return this.seen(why ? { kind: "prisma", blocked: why, at: info.m.path, lib: libAt } : { kind: "prisma", at: info.m.path, lib: libAt, ...(found.omit ? { omit: found.omit } : {}) }, info, e);
         }
         if (lib && lib.source === "kysely" && lib.name === "Kysely") return this.seen({ kind: "kysely", init: e, module: info.m }, info, e);
         return null;
@@ -705,7 +706,23 @@ class Discoverer {
     const inj = this.injections.get(key) ?? { name: decl.id.name as string, at: key, owners: new Set<string>(), notes };
     inj.owners.add(owner);
     this.injections.set(key, inj);
-    return why ? { kind: "prisma", blocked: why, at: where.m.path } : { kind: "prisma", at: where.m.path, ...(found.omit ? { omit: found.omit } : {}) };
+    const libAt = this.importTarget(lib.source, where.m.path);
+    return why ? { kind: "prisma", blocked: why, at: where.m.path, lib: libAt } : { kind: "prisma", at: where.m.path, lib: libAt, ...(found.omit ? { omit: found.omit } : {}) };
+  }
+
+  /**
+   * Where an import specifier points, without requiring the file to exist (generated clients
+   * usually aren't committed): a package name as is, a relative path normalized against the
+   * importing file, an alias through the first matching tsconfig path.
+   */
+  private importTarget(spec: string, from: string): string {
+    if (spec.startsWith(".")) return normalize(`${from.includes("/") ? from.slice(0, from.lastIndexOf("/")) : "."}/${spec}`);
+    for (const a of this.aliases) {
+      for (const p of a.paths) {
+        if (p.wildcard ? spec.startsWith(p.prefix) : spec === p.prefix) return normalize(`${a.baseDir}/${p.targets[0] ?? ""}${p.wildcard ? spec.slice(p.prefix.length) : ""}`);
+      }
+    }
+    return spec;
   }
 
   /** Cross-module lookups for the PrismaClient option checks (see OptionResolver). */
@@ -1136,7 +1153,7 @@ class Discoverer {
     from: string | null,
   ): { kind: "calls"; entries: PrismaCall[] } | { kind: "unsupported"; entry: UnsupportedQuery } {
     const { origin, model, action, category, construct, c } = b;
-    const make = (args: Record<string, unknown>, runtime: string[], suffix: string, variant?: { index: number; of: number; choices: string }): PrismaCall => ({ id: `${id}${suffix}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), ...(c.exts?.length ? { exts: c.exts.map((x) => ({ at: x.at, query: x.query })) } : {}), ...(c.readReplicas ? { readReplicas: true } : {}), ...(variant ? { variant } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
+    const make = (args: Record<string, unknown>, runtime: string[], suffix: string, variant?: { index: number; of: number; choices: string }): PrismaCall => ({ id: `${id}${suffix}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.lib ? { clientImport: c.lib } : {}), ...(c.omit ? { omit: c.omit } : {}), ...(c.exts?.length ? { exts: c.exts.map((x) => ({ at: x.at, query: x.query })) } : {}), ...(c.readReplicas ? { readReplicas: true } : {}), ...(variant ? { variant } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
     const evalArgs = (choices: boolean[] | null): { args: Record<string, unknown>; runtime: string[] } => {
       const runtime: string[] = [];
       let evaluated: unknown = {};
