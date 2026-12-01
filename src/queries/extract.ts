@@ -51,7 +51,7 @@ type TopBinding =
   | { kind: "var"; init: AstNode | null; mutable: boolean; changed?: boolean; pattern?: { key: string } }
   | { kind: "func"; node: AstNode }
   | { kind: "import"; source: string; imported: string }
-  | { kind: "class" };
+  | { kind: "class"; node: AstNode };
 
 interface ModuleInfo {
   m: ParsedModule;
@@ -313,7 +313,7 @@ class Discoverer {
         top.set(decl.id.name, { kind: "func", node: decl });
         if (st.type !== decl.type) exports.set(st.type === "ExportDefaultDeclaration" ? "default" : decl.id.name, { local: decl.id.name });
       } else if (decl?.type === "ClassDeclaration" && decl.id) {
-        top.set(decl.id.name, { kind: "class" });
+        top.set(decl.id.name, { kind: "class", node: decl });
         if (st.type !== decl.type) exports.set(st.type === "ExportDefaultDeclaration" ? "default" : decl.id.name, { local: decl.id.name });
       }
       if (st.type === "ExportNamedDeclaration" && !st.declaration) {
@@ -474,6 +474,15 @@ class Discoverer {
           const o = this.classifyExpr(e.object, info, scope, depth + 1);
           if (o?.kind === "prisma" && o.kysely) return { kind: "kysely", init: null, module: null };
         }
+        if (e.computed) return null;
+        if (e.object.type === "ThisExpression") return this.classifyThisMember(e, info, depth + 1);
+        // A property of an object literal: export default { client } / const db = { client: … }.
+        const obj = this.objectLiteral(e.object, info, scope, depth + 1);
+        if (obj) {
+          const name = e.property.name as string;
+          const prop = (obj.node.properties as AstNode[]).find((p) => p.type === "ObjectProperty" && !p.computed && (p.key.name ?? p.key.value) === name);
+          if (prop) return this.classifyExpr(prop.value, obj.info, obj.scope, depth + 1);
+        }
         // globalThis.prisma / global.db patterns are runtime caches; the initializer is elsewhere.
         return null;
       }
@@ -481,7 +490,9 @@ class Discoverer {
         const lib = this.libRef(e.callee, info);
         if (lib && lib.source === "pg" && (lib.name === "Pool" || lib.name === "Client")) return this.seen({ kind: "pg" }, info, e);
         if (lib && /(^@prisma\/client$|prisma|\/client$)/.test(lib.source) && lib.name === "PrismaClient") {
-          const why = prismaOptionsEffect(e.arguments[0], info.m);
+          const notes: string[] = [];
+          const why = prismaOptionsEffect(e.arguments[0], info.m, notes);
+          for (const n of notes) this.clientsSeen.add(`Prisma Client (${info.m.path}:${e.loc?.start.line ?? 1}): ${n}`);
           return this.seen(why ? { kind: "prisma", blocked: why, at: info.m.path } : { kind: "prisma", at: info.m.path }, info, e);
         }
         if (lib && lib.source === "kysely" && lib.name === "Kysely") return this.seen({ kind: "kysely", init: e, module: info.m }, info, e);
@@ -496,6 +507,11 @@ class Discoverer {
           const arg = e.arguments[0];
           const ext = arg?.type === "CallExpression" ? this.libRef(arg.callee, info) : null;
           if (recv?.kind === "prisma" && ext?.source === "prisma-extension-kysely") return this.seen({ ...recv, kind: "prisma", kysely: true }, info, e);
+          // @prisma/extension-read-replicas only routes reads to replica connections; the SQL is the same.
+          if (recv?.kind === "prisma" && ext?.source === "@prisma/extension-read-replicas") {
+            this.clientsSeen.add(`Prisma Client extended with @prisma/extension-read-replicas (${info.m.path}:${e.loc?.start.line ?? 1}): reads may go to a replica in production; Crashpad runs every call on one database, so replication lag isn't modeled`);
+            return recv;
+          }
           if (recv?.kind === "prisma") {
             const why = prismaExtensionEffect(arg, info.m);
             return why ? { ...recv, blocked: recv.blocked ?? why } : recv;
@@ -516,6 +532,17 @@ class Discoverer {
           }
         }
         if (lib && /^drizzle-orm\//.test(lib.source) && lib.name === "drizzle") return this.seen({ kind: "drizzle", init: e, module: info.m }, info, e);
+        // A project function that returns a client: getClient(), createPrisma() …
+        if (e.callee.type === "Identifier" && !lib) {
+          const fn = this.functionNode(e.callee.name, info, scope);
+          if (fn) {
+            const c = this.returnedClient(fn.node, fn.info, depth + 1);
+            if (c) {
+              this.clientsSeen.add(`${describe(c)} returned by ${e.callee.name}() (${fn.info.m.path}:${fn.node.loc?.start.line ?? 1})`);
+              return c;
+            }
+          }
+        }
         if (e.callee.type === "MemberExpression") {
           const recv = this.classifyExpr(e.callee.object, info, scope, depth + 1);
           const method = e.callee.property.name;
@@ -529,6 +556,138 @@ class Discoverer {
       default:
         return null;
     }
+  }
+
+  /** An object literal an expression refers to (a const, an import, a default export), with where it lives. */
+  private objectLiteral(e: AstNode, info: ModuleInfo, scope: LocalScope | null, depth: number): { node: AstNode; info: ModuleInfo; scope: LocalScope | null } | null {
+    if (depth > 12) return null;
+    if (e.type === "ObjectExpression") return { node: e, info, scope };
+    if (e.type === "TSAsExpression" || e.type === "TSSatisfiesExpression" || e.type === "ParenthesizedExpression") return this.objectLiteral(e.expression, info, scope, depth + 1);
+    if (e.type !== "Identifier") return null;
+    const local = scope?.lookup(e.name);
+    if (local) return local.init ? this.objectLiteral(local.init, info, local.scope, depth + 1) : null;
+    const b = info.top.get(e.name);
+    if (b?.kind === "var" && b.init && !b.mutable && !b.changed) return this.objectLiteral(b.init, info, null, depth + 1);
+    if (b?.kind === "import") {
+      const r = this.resolveImportName(b.source, b.imported, info.m.path);
+      if (r && !("lib" in r) && r.info && r.local !== "*") {
+        const t = r.info.top.get(r.local);
+        if (t?.kind === "var" && t.init && !t.mutable && !t.changed) return this.objectLiteral(t.init, r.info, null, depth + 1);
+      }
+    }
+    return null;
+  }
+
+  /** The declaration of a project function called by name (this module, or imported). */
+  private functionNode(name: string, info: ModuleInfo, scope: LocalScope | null): { node: AstNode; info: ModuleInfo } | null {
+    if (scope?.lookup(name)) return null;
+    const fnOf = (b: TopBinding | undefined, i: ModuleInfo): { node: AstNode; info: ModuleInfo } | null => {
+      if (b?.kind === "func") return { node: b.node, info: i };
+      if (b?.kind === "var" && !b.mutable && b.init && (b.init.type === "ArrowFunctionExpression" || b.init.type === "FunctionExpression")) return { node: b.init, info: i };
+      return null;
+    };
+    const b = info.top.get(name);
+    if (b?.kind === "import") {
+      const r = this.resolveImportName(b.source, b.imported, info.m.path);
+      return r && !("lib" in r) && r.info && r.local !== "*" ? fnOf(r.info.top.get(r.local), r.info) : null;
+    }
+    return fnOf(b, info);
+  }
+
+  /**
+   * The client a function returns, read from its return statements with its own local
+   * constants. Every return must give a Prisma client (else null); if any path's client is
+   * blocked, the result is blocked.
+   */
+  private returnedClient(fn: AstNode, info: ModuleInfo, depth: number): ClientKind | null {
+    if (depth > 12) return null;
+    if (fn.body.type !== "BlockStatement") return this.classifyExpr(fn.body, info, null, depth + 1);
+    const scope = new LocalScope(null);
+    const returns: AstNode[] = [];
+    const visit = (n: AstNode | null | undefined): void => {
+      if (!n || typeof n !== "object") return;
+      if (n !== fn && (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression" || n.type === "ClassDeclaration")) return;
+      if (n.type === "VariableDeclarator" && n.id?.type === "Identifier") scope.declare(n.id.name, { init: n.init ?? null, scope });
+      if (n.type === "ReturnStatement" && n.argument) returns.push(n.argument);
+      for (const k of Object.keys(n)) {
+        if (k === "loc" || k === "start" || k === "end" || k === "leadingComments" || k === "trailingComments") continue;
+        const c = (n as Record<string, unknown>)[k];
+        if (Array.isArray(c)) for (const x of c) visit(x as AstNode);
+        else if (c && typeof c === "object" && typeof (c as AstNode).type === "string") visit(c as AstNode);
+      }
+    };
+    visit(fn.body);
+    if (!returns.length) return null;
+    const kinds: Extract<ClientKind, { kind: "prisma" }>[] = [];
+    for (const r of returns) {
+      const c = this.classifyExpr(r, info, scope, depth + 1);
+      if (c?.kind !== "prisma") return null;
+      kinds.push(c);
+    }
+    const blocked = kinds.find((k) => k.blocked)?.blocked;
+    return blocked ? { ...kinds[0]!, blocked } : kinds[0]!;
+  }
+
+  /** this.<name> inside a class: a constructor parameter property or a field, typed or initialized as a Prisma client. */
+  private classifyThisMember(e: AstNode, info: ModuleInfo, depth: number): ClientKind | null {
+    const cls = enclosingClass(info.m.ast, e.start as number);
+    if (!cls) return null;
+    const name = e.property.name as string;
+    for (const member of cls.body.body as AstNode[]) {
+      if (member.type === "ClassMethod" && member.kind === "constructor") {
+        for (const p of member.params as AstNode[]) {
+          if (p.type !== "TSParameterProperty") continue;
+          const id = p.parameter.type === "AssignmentPattern" ? p.parameter.left : p.parameter;
+          if (id.type !== "Identifier" || id.name !== name) continue;
+          const t = id.typeAnnotation?.typeAnnotation;
+          if (t?.type === "TSTypeReference" && t.typeName.type === "Identifier") return this.injectedClient(t.typeName.name as string, info, cls, e, depth + 1);
+          return null;
+        }
+      }
+      if ((member.type === "ClassProperty" || member.type === "ClassPrivateProperty") && !member.computed && member.key?.name === name) {
+        if (member.value) return this.classifyExpr(member.value, info, null, depth + 1);
+        const t = member.typeAnnotation?.typeAnnotation;
+        if (t?.type === "TSTypeReference" && t.typeName.type === "Identifier") return this.injectedClient(t.typeName.name as string, info, cls, e, depth + 1);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The client a dependency injector provides for a parameter typed T: a project class that
+   * extends PrismaClient (its super(...) options are checked). Crashpad assumes the injector
+   * constructs that class itself (no custom provider); the clients list says so. A parameter
+   * typed PrismaClient itself is created somewhere Crashpad can't see, so its calls are blocked.
+   */
+  private injectedClient(typeName: string, info: ModuleInfo, cls: AstNode, at: AstNode, depth: number): ClientKind | null {
+    if (depth > 12) return null;
+    let b = info.top.get(typeName);
+    let where = info;
+    if (b?.kind === "import") {
+      if (/(^@prisma\/client$|prisma|\/client$)/.test(b.source) && b.imported === "PrismaClient") return { kind: "prisma", blocked: `the Prisma client is provided by dependency injection as PrismaClient (${info.m.path}:${at.loc?.start.line ?? 1}); Crashpad can't see how it's created, so its model calls aren't run`, at: info.m.path };
+      const r = this.resolveImportName(b.source, b.imported, info.m.path);
+      if (!r || "lib" in r || !r.info || r.local === "*") return null;
+      where = r.info;
+      b = r.info.top.get(r.local);
+    }
+    if (b?.kind !== "class") return null;
+    const decl = b.node;
+    const sup = decl.superClass;
+    if (!sup) return null;
+    const lib = this.libRef(sup, where);
+    if (!(lib && /(^@prisma\/client$|prisma|\/client$)/.test(lib.source) && lib.name === "PrismaClient")) {
+      return sup.type === "Identifier" ? this.injectedClient(sup.name as string, where, cls, at, depth + 1) : null;
+    }
+    const ctor = (decl.body.body as AstNode[]).find((m) => m.type === "ClassMethod" && m.kind === "constructor");
+    let superCall: AstNode | null = null;
+    if (ctor) walkAll(ctor.body, (n) => {
+      if (!superCall && n.type === "CallExpression" && n.callee.type === "Super") superCall = n;
+    });
+    const notes: string[] = [];
+    const why = superCall ? prismaOptionsEffect((superCall as AstNode).arguments[0], where.m, notes) : null;
+    const owner = cls.id?.name ?? "a class";
+    this.clientsSeen.add(`Prisma Client ${decl.id.name} (${where.m.path}:${decl.loc?.start.line ?? 1}, extends PrismaClient) injected into ${owner} (${info.m.path}); Crashpad assumes the injector constructs ${decl.id.name} itself${notes.length ? `; ${notes.join("; ")}` : ""}`);
+    return why ? { kind: "prisma", blocked: why, at: where.m.path } : { kind: "prisma", at: where.m.path };
   }
 
   private seen(c: ClientKind, info: ModuleInfo, e: AstNode): ClientKind {
@@ -628,9 +787,28 @@ class Discoverer {
       else if (["TSNonNullExpression", "TSAsExpression", "ParenthesizedExpression", "AwaitExpression"].includes(cur.type)) cur = cur.expression ?? cur.argument;
       else break;
     }
-    if (cur?.type !== "Identifier") return null;
-    const client = this.classifyExpr(cur, info, scope);
-    return client ? { root: cur, client } : null;
+    if (cur?.type === "Identifier") {
+      const client = this.classifyExpr(cur, info, scope);
+      if (client) return { root: cur, client };
+    }
+    // The client may be a property: prisma.client.user.findMany() (an exported object holding
+    // the client) or this.prisma.user.findMany() (a class member, e.g. injected by NestJS).
+    if (cur?.type !== "Identifier" && cur?.type !== "ThisExpression") return null;
+    const members: AstNode[] = [];
+    for (let x: AstNode | undefined = e; x; ) {
+      if (x.type === "MemberExpression" && !x.computed) members.push(x);
+      if (x.type === "CallExpression" || x.type === "OptionalCallExpression") x = x.callee;
+      else if (x.type === "MemberExpression" || x.type === "OptionalMemberExpression") x = x.object;
+      else if (["TSNonNullExpression", "TSAsExpression", "ParenthesizedExpression", "AwaitExpression"].includes(x.type)) x = x.expression ?? x.argument;
+      else break;
+    }
+    for (const mem of members.reverse()) {
+      if (mem.object.type !== "Identifier" && mem.object.type !== "ThisExpression") return null; // one level only
+      const client = this.classifyExpr(mem, info, scope);
+      if (client) return { root: mem, client };
+      break;
+    }
+    return null;
   }
 
   /** Handle a call/tag site. Returns true when the whole subtree was consumed. */
@@ -1227,15 +1405,16 @@ function prismaExtensionEffect(arg: AstNode | undefined, m: ParsedModule): strin
 }
 
 /** PrismaClient constructor options that change queries or results (anything beyond connection and logging). */
-function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule): string | null {
+function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule, notes: string[] = []): string | null {
   if (!arg) return null;
-  if (arg.type !== "ObjectExpression") return null;
+  if (arg.type === "Identifier") arg = findConstInit(m, arg.name as string) ?? arg;
+  if (arg.type !== "ObjectExpression") return `the PrismaClient is created with options Crashpad can't read (${m.path}:${arg.loc?.start.line ?? 1}), so its model calls aren't run`;
   const harmless = new Set(["datasourceUrl", "datasources", "log", "errorFormat", "transactionOptions", "__internal"]);
   for (const p of arg.properties as AstNode[]) {
-    if (p.type === "SpreadElement") return null;
+    if (p.type === "SpreadElement") return `the PrismaClient's options include a spread Crashpad can't read (${m.path}:${p.loc?.start.line ?? 1}), so its model calls aren't run`;
     const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
     if (k === "adapter") {
-      const why = prismaAdapterEffect(p.value, m);
+      const why = prismaAdapterEffect(p.shorthand ? p.key : p.value, m, notes);
       if (why) return `the PrismaClient's driver adapter (${m.path}:${p.loc?.start.line ?? 1}) ${why}, so its model calls aren't run`;
       continue;
     }
@@ -1252,7 +1431,7 @@ function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule): string 
  */
 const PG_ADAPTERS = new Set(["PrismaPg", "PrismaNeon"]);
 const ADAPTER_OPTIONS_OK = new Set(["connectionString", "max", "min", "idleTimeoutMillis", "connectionTimeoutMillis", "ssl", "statement_timeout", "query_timeout", "application_name", "keepAlive", "allowExitOnIdle", "maxUses", "maxLifetimeSeconds", "host", "port", "user", "password", "database"]);
-function prismaAdapterEffect(v: AstNode | undefined, m: ParsedModule): string | null {
+function prismaAdapterEffect(v: AstNode | undefined, m: ParsedModule, notes: string[] = []): string | null {
   let node = v;
   // `adapter: x` where x is a const in the same module.
   if (node?.type === "Identifier") node = findConstInit(m, node.name as string) ?? node;
@@ -1260,19 +1439,48 @@ function prismaAdapterEffect(v: AstNode | undefined, m: ParsedModule): string | 
   if (node?.type !== "NewExpression" || node.callee?.type !== "Identifier") return "can't be identified as a PostgreSQL adapter (Crashpad recognizes new PrismaPg(…) and new PrismaNeon(…))";
   const name = node.callee.name as string;
   if (!PG_ADAPTERS.has(name)) return `is ${name}, which Crashpad doesn't recognize as a PostgreSQL adapter`;
-  for (const a of (node.arguments ?? []) as AstNode[]) {
+  const args = (node.arguments ?? []) as AstNode[];
+  for (const [i, a0] of args.entries()) {
+    let a = a0;
     if (a.type !== "ObjectExpression") {
       if (a.type === "StringLiteral" || a.type === "TemplateLiteral" || a.type === "MemberExpression") continue; // a connection string
-      return `has options Crashpad can't read (${text(m, a).slice(0, 40)})`;
+      // A pg Pool (or its name) as the connection.
+      const init = a.type === "Identifier" ? findConstInit(m, a.name as string) : a;
+      if (i === 0 && init?.type === "NewExpression" && ((init.callee.type === "Identifier" && init.callee.name === "Pool") || (init.callee.type === "MemberExpression" && init.callee.property.name === "Pool"))) continue;
+      if (init?.type === "ObjectExpression") a = init;
+      else return `has options Crashpad can't read (${text(m, a).slice(0, 40)})`;
     }
     for (const p of a.properties as AstNode[]) {
       if (p.type === "SpreadElement") return "has options Crashpad can't read (a spread)";
       const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
-      if (k === "schema") return `sets the database schema (${name} option schema), which changes the tables the SQL names`;
+      if (k === "schema") {
+        const val = p.value;
+        if (val.type === "StringLiteral" && val.value === "public") continue;
+        if (val.type === "StringLiteral" || val.type === "TemplateLiteral") return `sets the database schema to ${text(m, val).slice(0, 40)} (${name} option schema), which changes the tables the SQL names`;
+        // Configured at runtime (for example ?schema= in DATABASE_URL): a deployment setting like the URL itself.
+        notes.push(`its adapter's schema comes from runtime configuration (${text(m, val).slice(0, 40)}); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema`);
+        continue;
+      }
       if (typeof k !== "string" || !ADAPTER_OPTIONS_OK.has(k)) return `has the option ${String(k)}, which Crashpad can't rule out changing queries`;
     }
   }
   return null;
+}
+
+function enclosingClass(ast: AstNode | null, pos: number): AstNode | null {
+  let best: AstNode | null = null;
+  const visit = (n: AstNode | null | undefined): void => {
+    if (!n || typeof n !== "object" || typeof n.start !== "number" || n.start > pos || (n.end ?? 0) < pos) return;
+    if (n.type === "ClassDeclaration" || n.type === "ClassExpression") best = n;
+    for (const k of Object.keys(n)) {
+      if (k === "loc" || k === "leadingComments" || k === "trailingComments") continue;
+      const c = (n as Record<string, unknown>)[k];
+      if (Array.isArray(c)) for (const x of c) visit(x as AstNode);
+      else if (c && typeof c === "object" && typeof (c as AstNode).type === "string") visit(c as AstNode);
+    }
+  };
+  visit(ast?.program ?? ast);
+  return best;
 }
 
 function findConstInit(m: ParsedModule, name: string): AstNode | undefined {

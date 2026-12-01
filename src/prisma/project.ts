@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Source } from "../source.ts";
 import { projectLibraryVersions, workspaceDirs } from "../queries/modules.ts";
 import type { PrismaSetup } from "../queries/types.ts";
+import { readPrismaConfig } from "./config.ts";
 
 /**
  * The project's Prisma setup, read statically: where its schema is and which
@@ -28,6 +29,12 @@ export async function prismaSetup(source: Source, root: string): Promise<PrismaS
   const found = new Set<string>();
   const dirs = [root, ...(await workspaceDirs(source, root)).map((w) => join(root, w))];
   for (const d of dirs) {
+    // prisma.config.ts (read statically, never run): its schema setting wins, as it does for Prisma's CLI.
+    const cfg = await readPrismaConfig(source, d);
+    if (cfg?.schema && ((await source.readFile(cfg.schema)) !== null || (await prismaFiles(source, cfg.schema)).length)) {
+      found.add(cfg.schema);
+      continue;
+    }
     // package.json "prisma": { "schema": "…" }
     const pkg = await source.readFile(join(d, "package.json"));
     if (pkg) {

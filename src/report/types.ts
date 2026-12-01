@@ -98,7 +98,7 @@ export interface FailureEvidence {
 }
 
 export interface HistoryIssue {
-  kind: "edited-migration" | "removed-migration" | "out-of-order-migration" | "schema-edited" | "seed-changed";
+  kind: "edited-migration" | "removed-migration" | "out-of-order-migration" | "schema-edited" | "seed-changed" | "not-run-migration";
   file: string;
   message: string;
   /** Blocking issues make the run undecided (exit 2) unless a regression is also found. */

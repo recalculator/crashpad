@@ -433,6 +433,7 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
         if (r.data) ran.database.push(`synthetic data generated in the baseline before cloning: ${r.data.rowsInserted} row(s) across ${r.data.tables.length} table(s)`);
         if (r.data) for (const t of r.data.tables) if (t.failures.length && t.inserted === 0) missing.database.push(`no synthetic rows could be generated for ${t.table}: ${t.failures[0]}`);
         if (r.data) for (const sk of r.data.skipped) missing.database.push(`no synthetic rows for ${sk.table}: ${sk.reason}`);
+        for (const h of r.history) if (h.kind === "not-run-migration") missing.database.push(h.message);
         const q = r.queries?.coverage;
         if (q) {
           const failedMigration = r.migrations.new.some((m) => m.status === "failed");

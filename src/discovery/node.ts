@@ -4,6 +4,7 @@ import { fileExists, type Source } from "../source.ts";
 import type { Discovery } from "../suite/runner.ts";
 import type { Area } from "../suite/types.ts";
 import { parseDotenvExample } from "../engines/env.ts";
+import { readPrismaConfig } from "../prisma/config.ts";
 
 /**
  * Discovery for ONE supported stack: Node.js / TypeScript applications backed by
@@ -153,6 +154,33 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
   let prismaBase = "prisma";
   let prismaSchema = await read("prisma/schema.prisma");
   let prismaDirs = (await source.listDirs(projectPath(dir, "prisma/migrations"))) ?? [];
+  let prismaMigrations: string | null = null;
+  // prisma.config.ts (read statically, never run) can name the schema and migrations elsewhere.
+  const pcfg = await readPrismaConfig(source, dir);
+  if (pcfg) {
+    const toProject = (p: string) => (dir === "." || dir === "" ? p : p.startsWith(`${dir}/`) ? p.slice(dir.length + 1) : p === dir ? "." : `../${p}`);
+    for (const u of pcfg.unreadable) facts.push(`Prisma config: ${u}`);
+    if (pcfg.schema) {
+      const sp = toProject(pcfg.schema);
+      const file = sp.endsWith(".prisma") ? await read(sp) : null;
+      const folder = file === null ? ((await source.listFiles(projectPath(dir, sp))) ?? []).filter((f) => f.endsWith(".prisma")) : [];
+      if (file !== null) prismaSchema = file;
+      else if (folder.length) prismaSchema = (await Promise.all(folder.map((f) => read(`${sp}/${f}`)))).join("\n");
+    }
+    if (pcfg.migrations) {
+      const mp = toProject(pcfg.migrations);
+      const dirs = (await source.listDirs(projectPath(dir, mp))) ?? [];
+      if (dirs.length) {
+        prismaDirs = dirs;
+        prismaMigrations = mp;
+        facts.push(`Prisma configuration ${pcfg.file}: schema ${pcfg.schema ?? "(default)"}, migrations ${pcfg.migrations}`);
+      } else {
+        prismaDirs = [];
+        prismaMigrations = mp;
+        need("database", `${pcfg.file} sets migrations.path to ${pcfg.migrations}, which has no migrations in the repository (it may be generated at deploy time); set database.migrations to the directory of committed migrations`, "database.migrations");
+      }
+    }
+  }
   if (prismaSchema === null) {
     const flat = await read("schema.prisma");
     if (flat !== null) {
@@ -166,7 +194,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
   if (prismaSchema !== null && prismaDirs.length) {
     const provider = prismaSchema.match(/datasource\s+\w+\s*\{[^}]*provider\s*=\s*"([^"]+)"/s)?.[1];
     if (provider === "postgresql" || provider === "postgres") {
-      database.migrations = prismaBase === "." ? "migrations" : "prisma/migrations";
+      database.migrations = prismaMigrations ?? (prismaBase === "." ? "migrations" : "prisma/migrations");
       database.migrationFormat = "prisma";
       facts.push(`Prisma migrations (${database.migrations}, ${prismaDirs.length} migration(s), provider ${provider})`);
     } else {
@@ -228,7 +256,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
         layer.orm = { kind: "drizzle", schema: d.schema };
         facts.push(`Drizzle ORM schema: ${d.schema} (from ${drizzleConfig}). There are no committed migrations, so the database area tests SCHEMA COMPATIBILITY between the two versions' schema definitions, not a migration sequence`);
       }
-    } else if (prismaSchema !== null && !prismaDirs.length) {
+    } else if (prismaSchema !== null && !prismaDirs.length && !prismaMigrations) {
       need("database", "prisma/schema.prisma is present but there is no prisma/migrations directory (a `prisma db push` workflow has no migration history to check); set database.migrations if migrations live elsewhere", "database.migrations");
     } else if (node?.postgresClient) {
       need("database", `a PostgreSQL client (${node.postgresClient}) is a dependency, but no SQL migrations were found in ${SQL_MIGRATION_DIRS.join(", ")}; set database.migrations to enable database checks`, "database.migrations");

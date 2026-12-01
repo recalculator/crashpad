@@ -268,17 +268,16 @@ describe("Prisma model calls: reconstruction", () => {
   it("says so when a Prisma project's model calls weren't recognized or its Prisma version isn't supported", async () => {
     const pkg = (v: string) => JSON.stringify({ name: "api", dependencies: { "@prisma/client": v } });
     const lock = (v: string) => JSON.stringify({ name: "api", lockfileVersion: 3, packages: { "": { name: "api" }, "node_modules/@prisma/client": { version: v } } });
-    // A NestJS-style service that extends PrismaClient, injected into another class.
-    const nest = {
+    // A client kept only in a runtime cache, with no initializer Crashpad can see.
+    const cached = {
       "prisma/schema.prisma": 'datasource db {\n  provider = "postgresql"\n  url = env("DATABASE_URL")\n}\nmodel User {\n  id Int @id\n}\n',
-      "src/prisma.service.ts": 'import { PrismaClient } from "@prisma/client";\nexport class PrismaService extends PrismaClient {}\n',
-      "src/users.ts": 'import { PrismaService } from "./prisma.service";\nexport class Users {\n  constructor(private prisma: PrismaService) {}\n  all() { return this.prisma.user.findMany(); }\n}\n',
+      "src/users.ts": 'const prisma = (globalThis as any).prisma;\nexport const all = () => prisma.user.findMany();\n',
     };
-    const d6 = await discover({ ...nest, "package.json": pkg("6.8.2"), "package-lock.json": lock("6.8.2") });
+    const d6 = await discover({ ...cached, "package.json": pkg("6.8.2"), "package-lock.json": lock("6.8.2") });
     expect(d6.prismaCalls ?? []).toEqual([]);
     expect(prismaNotice(d6)).toMatch(/depends on @prisma\/client 6\.8\.2, but no Prisma model call was recognized/);
     expect(prismaNotice(d6)).not.toMatch(/aren't tested: Prisma/);
-    const d8 = await discover({ ...nest, "package.json": pkg("8.0.0"), "package-lock.json": lock("8.0.0") });
+    const d8 = await discover({ ...cached, "package.json": pkg("8.0.0"), "package-lock.json": lock("8.0.0") });
     expect(prismaNotice(d8)).toMatch(/aren't tested: Prisma 8\.0\.0: Prisma 8 and later/);
     // Not a Prisma project: nothing to say.
     expect(prismaNotice(await discover({ "db.ts": 'import { Pool } from "pg";\nexport const p = new Pool();\n' }))).toBeUndefined();
@@ -291,12 +290,73 @@ describe("Prisma model calls: reconstruction", () => {
     expect(inline.prismaCalls!.length).toBe(1);
     const viaConst = await mk(`${head}const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter });\n`);
     expect(viaConst.prismaCalls!.length).toBe(1);
-    const withSchema = await mk(`${head}const a = new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: getSchema() });\nexport const prisma = new PrismaClient({ adapter: a });\n`);
-    expect(withSchema.prismaCalls).toEqual([]);
-    expect(withSchema.unsupported[0]?.reason).toMatch(/sets the database schema/);
+    // A literal schema other than public changes the tables the SQL names.
+    const literal = await mk(`${head}const a = new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: "analytics" });\nexport const prisma = new PrismaClient({ adapter: a });\n`);
+    expect(literal.prismaCalls).toEqual([]);
+    expect(literal.unsupported[0]?.reason).toMatch(/sets the database schema to "analytics"/);
+    // A schema configured at runtime (?schema= in the URL) is a deployment setting, like the URL; noted.
+    const runtime = await mk(`${head}import pg from "pg";\nconst pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });\nconst a = new PrismaPg(pool, { schema: getSchema() });\nexport const prisma = new PrismaClient({ adapter: a, transactionOptions: { timeout: 10000 } });\n`);
+    expect(runtime.prismaCalls!.length).toBe(1);
+    expect(runtime.clients.join("\n")).toMatch(/schema comes from runtime configuration \(getSchema\(\)\)/);
+    // Options Crashpad can't read block the client instead of passing as harmless.
+    const opaque = await mk(`${head}export const prisma = new PrismaClient(makeOptions());\n`);
+    expect(opaque.unsupported[0]?.reason).toMatch(/options Crashpad can't read/);
     const other = await mk(`${head}import { PrismaD1 } from "@prisma/adapter-d1";\nexport const prisma = new PrismaClient({ adapter: new PrismaD1(env.DB) });\n`);
     expect(other.unsupported[0]?.reason).toMatch(/PrismaD1, which Crashpad doesn't recognize as a PostgreSQL adapter/);
     const unknown = await mk(`${head}export const prisma = new PrismaClient({ adapter: makeAdapter() });\n`);
     expect(unknown.unsupported[0]?.reason).toMatch(/can't be identified as a PostgreSQL adapter/);
+  });
+
+  it("follows a client returned by a project function and held in an exported object (prisma.client.<model>)", async () => {
+    const d = await discover({
+      "src/lib/prisma.ts": [
+        'import { PrismaPg } from "@prisma/adapter-pg";',
+        'import { readReplicas } from "@prisma/extension-read-replicas";',
+        'import { PrismaClient } from "@/generated/prisma/client";',
+        "function getClient() {",
+        "  const baseAdapter = new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: getSchema() });",
+        "  const baseClient = new PrismaClient({ adapter: baseAdapter, errorFormat: 'pretty' });",
+        "  if (!process.env.DATABASE_REPLICA_URL) return baseClient;",
+        "  const replicaClient = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_REPLICA_URL }) });",
+        "  const extended = baseClient.$extends(readReplicas({ replicas: [replicaClient] }));",
+        "  return extended;",
+        "}",
+        "const client = ((globalThis as any).prisma || getClient()) as ReturnType<typeof getClient>;",
+        "async function transaction(input: any) { return client.$transaction(input); }",
+        "export default { client, transaction };",
+        "",
+      ].join("\n"),
+      "src/queries/user.ts": 'import prisma from "@/lib/prisma";\nexport const one = (id: string) => prisma.client.user.findUnique({ where: { id } });\n',
+      "tsconfig.json": JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@/*": ["src/*"] } } }),
+    });
+    expect(d.prismaCalls!.map((c) => [c.origin.path, c.model, c.action])).toEqual([["src/queries/user.ts", "user", "findUnique"]]);
+    expect(d.clients.join("\n")).toMatch(/returned by getClient\(\)/);
+    expect(d.clients.join("\n")).toMatch(/extension-read-replicas.*replication lag isn't modeled/);
+  });
+
+  it("follows a client injected as a class that extends PrismaClient (NestJS), and blocks one injected as PrismaClient itself", async () => {
+    const service = [
+      'import { PrismaClient } from "src/generated/prisma/client";',
+      'import { PrismaPg } from "@prisma/adapter-pg";',
+      'import pg from "pg";',
+      "export class PrismaService extends PrismaClient {",
+      "  constructor() {",
+      "    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 20 });",
+      "    const adapter = new PrismaPg(pool, { schema: parsed.schema });",
+      "    super({ adapter, transactionOptions: { maxWait: 5000, timeout: 10000 } });",
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+    const d = await discover({
+      "src/prisma/prisma.service.ts": service,
+      "src/user/user.service.ts": 'import { PrismaService } from "../prisma/prisma.service";\nexport class UserService {\n  constructor(private readonly prisma: PrismaService) {}\n  find(uid: string) { return this.prisma.user.findUnique({ where: { uid } }); }\n}\n',
+      "src/team/team.service.ts": 'import { PrismaClient } from "@prisma/client";\nexport class TeamService {\n  constructor(private readonly prisma: PrismaClient) {}\n  all() { return this.prisma.team.findMany(); }\n}\n',
+      "src/audit.ts": 'import { PrismaClient } from "@prisma/client";\nexport class Audit {\n  private db = new PrismaClient();\n  log() { return this.db.auditLog.count(); }\n}\n',
+    });
+    expect(d.prismaCalls!.map((c) => [c.origin.path, c.model]).sort()).toEqual([["src/audit.ts", "auditLog"], ["src/user/user.service.ts", "user"]]);
+    expect(d.clients.join("\n")).toMatch(/PrismaService .* injected into UserService .*assumes the injector constructs PrismaService itself/);
+    expect(d.clients.join("\n")).toMatch(/schema comes from runtime configuration \(parsed\.schema\)/);
+    expect(d.unsupported.find((u) => u.origin.path === "src/team/team.service.ts")?.reason).toMatch(/provided by dependency injection as PrismaClient/);
   });
 });

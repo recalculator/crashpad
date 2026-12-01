@@ -591,6 +591,6 @@ export function prismaNotice(d: QueryDiscovery): string | undefined {
   const found = (d.prismaCalls?.length ?? 0) + d.unsupported.filter((u) => u.via === "prisma-model").length;
   const parts: string[] = [];
   if (problem) parts.push(`Prisma model calls aren't tested: ${problem}.`);
-  if (!found) parts.push(`The project depends on @prisma/client${versions.length ? ` ${versions.join(", ")}` : ""}, but no Prisma model call was recognized in source. Crashpad follows clients created with new PrismaClient() and passed on through imports; it doesn't follow a client provided by dependency injection (for example a NestJS service that extends PrismaClient) or reached through another object's property (db.client.user.findMany()). Model calls may exist that weren't tested.`);
+  if (!found) parts.push(`The project depends on @prisma/client${versions.length ? ` ${versions.join(", ")}` : ""}, but no Prisma model call was recognized in source. Crashpad follows clients created with new PrismaClient() and passed on through imports, returned by a project function, held in an exported object (db.client.user.findMany()), or injected as a class that extends PrismaClient (typed constructor parameters, as in NestJS). It doesn't follow a client kept only in a runtime cache (globalThis) with no visible initializer, a custom dependency-injection provider, or other indirection. Model calls may exist that weren't tested.`);
   return parts.length ? parts.join(" ") : undefined;
 }

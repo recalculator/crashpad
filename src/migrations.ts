@@ -60,6 +60,7 @@ export async function planMigrations(
 ): Promise<MigrationPlan> {
   const baseline = await listMigrations(baseSource, baseProject);
   const candidate = await listMigrations(candSource, candProject);
+  const notRun = await unrunnableMigrations(candSource, candProject);
   const baseByName = new Map(baseline.map((m) => [m.name, m]));
   const candByName = new Map(candidate.map((m) => [m.name, m]));
   const history: HistoryIssue[] = [];
@@ -93,5 +94,25 @@ export async function planMigrations(
       });
     }
   }
+  // Migration folders without SQL (for example TypeScript data migrations interleaved with SQL
+  // ones) are application code Crashpad never runs; say so instead of skipping them silently.
+  const baseNotRun = new Set((await unrunnableMigrations(baseSource, baseProject)).map((u) => u.name));
+  const newNotRun = notRun.filter((u) => !baseNotRun.has(u.name));
+  const oldNotRun = notRun.filter((u) => baseNotRun.has(u.name));
+  for (const u of newNotRun) history.push({ kind: "not-run-migration", file: u.path, message: `Migration ${u.name} added by this change has no migration.sql (${u.files.join(", ")}); it's application code, which Crashpad doesn't run, so its effects weren't checked.`, blocking: false });
+  if (oldNotRun.length) history.push({ kind: "not-run-migration", file: `${baseProject.paths.migrations}`, message: `${oldNotRun.length} migration folder(s) without migration.sql (${oldNotRun.slice(0, 3).map((u) => u.name).join(", ")}${oldNotRun.length > 3 ? ", …" : ""}) weren't run on either database; whatever data they change in production is absent from Crashpad's databases.`, blocking: false });
   return { baseline, added, history };
+}
+
+/** Prisma-format migration folders that have files but no migration.sql. */
+export async function unrunnableMigrations(source: Source, project: Pick<LoadedProject, "paths" | "migrationFormat">): Promise<{ name: string; path: string; files: string[] }[]> {
+  if (project.migrationFormat !== "prisma") return [];
+  const dir = project.paths.migrations;
+  const out: { name: string; path: string; files: string[] }[] = [];
+  for (const name of ((await source.listDirs(dir)) ?? []).sort(compareNames)) {
+    if ((await source.readFile(`${dir}/${name}/migration.sql`)) !== null) continue;
+    const files = (await source.listFiles(`${dir}/${name}`)) ?? [];
+    if (files.length) out.push({ name, path: `${dir}/${name}`, files });
+  }
+  return out;
 }

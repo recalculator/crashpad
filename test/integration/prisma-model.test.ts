@@ -266,11 +266,11 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
     expect(at(rename, 3)?.status, d2).toBe("same"); // users only
   }, 600_000);
 
-  it("doesn't run calls on a client whose adapter sets the schema, and says why", async () => {
-    const r7 = repoWith({ "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: process.env.DB_SCHEMA }) });\nexport const audited = prisma;\n' });
+  it("doesn't run calls on a client whose adapter sets a different schema, and says why", async () => {
+    const r7 = repoWith({ "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: "analytics" }) });\nexport const audited = prisma;\n' });
     const r = await change(r7, "additive", { "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' });
     const dump = dumpOf(r);
-    expect(unsupportedAt(r, 3)?.reason, dump).toMatch(/sets the database schema/);
+    expect(unsupportedAt(r, 3)?.reason, dump).toMatch(/sets the database schema to "analytics"/);
     expect(r.report.database!.queries!.findings.filter((f) => f.via === "prisma-model"), dump).toEqual([]);
   }, 300_000);
 });
