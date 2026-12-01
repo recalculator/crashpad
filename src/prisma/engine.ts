@@ -8,7 +8,7 @@ import type { DiffOptions, ParamUsed, QueryFinding, QueryStatus, SideRun } from 
 import type { PrismaCall, PrismaSetup, QueryDiscovery, UnsupportedQuery } from "../queries/types.ts";
 import type { Source } from "../source.ts";
 import { projectLibraryVersions } from "../queries/modules.ts";
-import { clientGeneratorCount, prepareSchema, prismaVersionProblem, schemaForCall } from "./project.ts";
+import { clientGeneratorCount, prepareSchema, prismaFiles as prismaFilesOf, prismaVersionProblem, schemaForCall } from "./project.ts";
 import { ensureToolchain, generateClient, toolchainEnv } from "./toolchain.ts";
 
 /**
@@ -47,6 +47,12 @@ export interface PrismaSummary {
   candidate: PrismaSideInfo | null;
   /** Further schemas in a repository with several. */
   otherSchemas?: PrismaSideInfo[];
+  /**
+   * The baseline schema and migrations disagree: the client generated from the baseline schema expects these columns
+   * or tables, which the baseline database built from the migrations lacks. Separate from candidate regressions; says
+   * nothing about a deployed database.
+   */
+  baselineIncompatibilities?: { kind: "missing-column" | "missing-table"; object: string; calls: number; declaredAt: { file: string; line: number; text: string } | null; examples: { at: string; sql: string }[] }[];
   /** Validation only (CRASHPAD_PRISMA_FIDELITY): SQL from Crashpad's client vs a client generated with the project's own generator block. */
   fidelity?: FidelityReport;
 }
@@ -92,6 +98,7 @@ export interface Run {
   error?: { code: string | null; name: string; message: string };
   sql: string[];
   params?: string[];
+  failedStatement?: string;
   state?: Record<string, string[]>;
   stateSkipped?: string;
   captureIncomplete?: string;
@@ -222,6 +229,18 @@ export async function runPrismaCalls(input: PrismaRunInput): Promise<PrismaRunRe
   if (candSides[0]) summary.candidate = candSides[0];
   if (sides.length > 1 || candSides.length > 1) summary.otherSchemas = [...sides.slice(1), ...candSides.slice(1)];
   summary.ran = findings.length;
+  // Schema/migration disagreements at the baseline, one entry per missing column or table, with evidence.
+  const byObject = new Map<string, QueryFinding[]>();
+  for (const f of findings) if (f.baselineIncompatibility) byObject.set(`${f.baselineIncompatibility.kind}:${f.baselineIncompatibility.object}`, [...(byObject.get(`${f.baselineIncompatibility.kind}:${f.baselineIncompatibility.object}`) ?? []), f]);
+  if (byObject.size) {
+    summary.baselineIncompatibilities = [];
+    for (const fs of byObject.values()) {
+      const inc = fs[0]!.baselineIncompatibility!;
+      const schemaPath = summary.baseline.schemaPath;
+      const declared = schemaPath ? await schemaDeclaration(input.base.source, schemaPath, inc) : null;
+      summary.baselineIncompatibilities.push({ ...inc, calls: fs.length, declaredAt: declared, examples: fs.slice(0, 3).map((f) => ({ at: `${f.origin.path}:${f.origin.line}`, sql: f.sql.split(";\n")[0]!.slice(0, 400) })) });
+    }
+  }
   const variantCalls = [...baseCalls, ...candOnly].filter((c) => c.variant);
   if (variantCalls.length) summary.variants = { calls: variantCalls.length, sites: new Set(variantCalls.map((c) => c.id.replace(/#v\d+$/, ""))).size };
   const baseUnsupported = input.base.discovery.unsupported.filter((u) => u.via === "prisma-model");
@@ -376,6 +395,45 @@ function sideRun(r: Run | undefined): SideRun {
   return { status, ...(r.error ? { error: { code: r.error.code, name: r.error.name, message: r.error.message } } : {}), ...(Array.isArray(r.result) ? { rowCount: r.result.length } : r.status === "ok" ? { rowCount: r.result === null ? 0 : 1 } : {}), durationMs: r.durationMs };
 }
 
+/** A P2022/P2021 (or SQLSTATE 42703/42P01) error names the column or table the database lacks. */
+function missingObject(r: Run): { kind: "missing-column" | "missing-table"; object: string } | null {
+  const e = r.error;
+  if (!e) return null;
+  const col = /column `([^`]+)` does not exist/i.exec(e.message) ?? (e.name === "P2022" || e.code === "42703" ? /column "?([\w.]+)"? (?:of relation "?(\w+)"? )?does not exist/i.exec(e.message) : null);
+  if (col && (e.name === "P2022" || e.code === "42703" || /P2022/.test(e.message))) return { kind: "missing-column", object: col[2] ? `${col[2]}.${col[1]}` : col[1]!.split(".").slice(-2).join(".") };
+  const tab = /table `([^`]+)` does not exist/i.exec(e.message) ?? (e.code === "42P01" ? /relation "?([\w.]+)"? does not exist/i.exec(e.message) : null);
+  if (tab && (e.name === "P2021" || e.code === "42P01" || /P2021/.test(e.message))) return { kind: "missing-table", object: tab[1]!.split(".").slice(-1)[0]! };
+  return null;
+}
+
+/** Where the schema declares a model's table, or a field's column (multi-file schemas included). */
+async function schemaDeclaration(source: Source, schemaPath: string, inc: { kind: string; object: string }): Promise<{ file: string; line: number; text: string } | null> {
+  const files = schemaPath.endsWith(".prisma") ? [schemaPath] : (await prismaFilesOf(source, schemaPath)).map((f) => `${schemaPath}/${f}`);
+  const [table, column] = inc.kind === "missing-column" ? (inc.object.split(".") as [string, string]) : [inc.object, null];
+  for (const file of files) {
+    const text = await source.readFile(file);
+    if (text === null) continue;
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const m = /^\s*model\s+(\w+)\s*\{/.exec(lines[i]!);
+      if (!m) continue;
+      let end = i + 1;
+      while (end < lines.length && !/^\}/.test(lines[end]!)) end++;
+      const block = lines.slice(i, end);
+      const mapped = /@@map\(\s*"([^"]+)"\s*\)/.exec(block.join("\n"))?.[1] ?? m[1];
+      if (mapped !== table) continue;
+      if (!column) return { file, line: i + 1, text: lines[i]!.trim() };
+      for (let k = i + 1; k < end; k++) {
+        const f = /^\s*(\w+)\s+\S+/.exec(lines[k]!);
+        if (!f) continue;
+        const col = /@map\(\s*"([^"]+)"\s*\)/.exec(lines[k]!)?.[1] ?? f[1];
+        if (col === column) return { file, line: k + 1, text: lines[k]!.trim() };
+      }
+    }
+  }
+  return null;
+}
+
 function errText(r: Run): string {
   if (!r.error) return r.status;
   return `${r.error.name}${r.error.code ? ` (SQLSTATE ${r.error.code})` : ""}: ${r.error.message}`;
@@ -410,7 +468,14 @@ export function toFinding(call: PrismaCall, r: Extract<Outcome, { status: "ran" 
   }
   const b1 = r.b1!;
   if (b1.status === "not-run") return done("inconclusive", "Not run: the total time limit was reached");
-  if (b1.status === "error") return done("could-not-run-at-baseline", `Fails on the baseline database with these inputs: ${errText(b1)}`);
+  if (b1.status === "error") {
+    // The client generated from the baseline schema expects a column or table that the baseline migrations don't
+    // create: a schema/migration disagreement at the baseline, not something the candidate changed.
+    const inc = missingObject(b1);
+    if (inc && !head.sql && b1.failedStatement) head.sql = b1.failedStatement;
+    if (inc) return done("could-not-run-at-baseline", `The client generated from the baseline schema expects ${inc.kind === "missing-column" ? "column" : "table"} ${inc.object}, which the baseline database built from the baseline migrations doesn't have, so the schema and the migrations disagree at the baseline. This is not a change made by the candidate; whether a deployed database has ${inc.kind === "missing-column" ? "the column" : "the table"} isn't known from this run (${errText(b1)})`, { baselineIncompatibility: inc });
+    return done("could-not-run-at-baseline", `Fails on the baseline database with these inputs: ${errText(b1)}`);
+  }
   if (b1.status !== "ok") return done("inconclusive", `Baseline ${b1.status === "timeout" ? "exceeded the statement time limit" : "returned too many rows to compare"}`);
   const c1 = r.c1;
   if (c1.status === "error") return done("regression", `Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): ${errText(c1)}`);

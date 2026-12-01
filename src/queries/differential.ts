@@ -69,6 +69,8 @@ export interface QueryFinding {
   compiledWith?: string;
   /** A write judged the same on its result only: what it stored wasn't compared, and why. */
   stateNotCompared?: string;
+  /** The baseline failed because the generated client expects a column or table the baseline database (built from the baseline migrations) lacks. */
+  baselineIncompatibility?: { kind: "missing-column" | "missing-table"; object: string };
 }
 
 export interface QueryCoverage {

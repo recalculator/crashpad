@@ -106,6 +106,11 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
     if (q.clients.length) out.push(`Database clients recognized: ${q.clients.map((c) => `\`${cell(c)}\``).join(", ")}.`, "");
     const pz = db.queries.prisma;
     if (!pz && db.queries.prismaNotice) out.push(`**Prisma model calls:** ${db.queries.prismaNotice}`, "");
+    for (const inc of pz?.baselineIncompatibilities ?? []) {
+      const where = inc.declaredAt ? ` (declared at \`${inc.declaredAt.file}:${inc.declaredAt.line}\`: \`${cell(inc.declaredAt.text)}\`)` : "";
+      const eg = inc.examples[0] ? `, for example \`${inc.examples[0].at}\`: \`${cell(inc.examples[0].sql.slice(0, 160))}\`` : "";
+      out.push(`**Schema and migrations disagree at the baseline:** the client generated from the baseline schema expects ${inc.kind === "missing-column" ? "column" : "table"} \`${inc.object}\`${where}, which the database built from the baseline migrations doesn't have. ${inc.calls} call(s) couldn't run because of it${eg}. This isn't a change made by the candidate, and this run doesn't show whether a deployed database has ${inc.kind === "missing-column" ? "the column" : "the table"}.`, "");
+    }
     if (pz) {
       const side = pz.baseline.problem ? `weren't run: ${pz.baseline.problem}` : `ran through Prisma ${pz.baseline.version}'s own engine (version from ${pz.baseline.versionFrom}), with a client generated from \`${pz.baseline.schemaPath}\` at the baseline${pz.candidate && !pz.candidate.problem ? " (calls new in this change: from the candidate schema)" : ""}`;
       out.push(`**Prisma model calls:** ${pz.found} call site(s) found, ${pz.extracted} reconstructed from source, ${pz.ran} run${pz.variants ? ` (${pz.variants.calls} of them are argument variants of ${pz.variants.sites} call site(s) that choose between query parts at runtime; each variant is a query the application can send)` : ""}. They ${side}.`, "");

@@ -39,6 +39,8 @@ interface Run {
   sql: string[];
   /** Fidelity only: each statement's parameters, as Prisma's query log gives them. */
   params?: string[];
+  /** On an error (driver adapter): the statement that failed, as sent. */
+  failedStatement?: string;
   state?: Record<string, string[]>;
   stateSkipped?: string;
   /** The statement log for this call is incomplete: the SQL shown and the written tables aren't known. */
@@ -77,10 +79,10 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const byProp = new Map(dm.models.map((m) => [lowerFirst(m.name), m]));
 const byName = new Map(dm.models.map((m) => [m.name, m]));
 
-type Log = { current: string[] | null; params?: string[] | null };
+type Log = { current: string[] | null; params?: string[] | null; sent?: string[] };
 function client(url: string, omit?: unknown, from: { PrismaClient: new (o: unknown) => any } = lib, at = job.client): { c: any; log: Log } {
-  const log: Log = { current: null, params: null };
-  const connection = job.adapter === "pg" ? { adapter: new (createRequire(`${at}/index.js`)("@prisma/adapter-pg").PrismaPg)({ connectionString: url }) } : { datasources: { db: { url } } };
+  const log: Log = { current: null, params: null, sent: [] };
+  const connection = job.adapter === "pg" ? { adapter: new (createRequire(`${at}/index.js`)("@prisma/adapter-pg").PrismaPg)(sentRecordingPool(url, log, at)) } : { datasources: { db: { url } } };
   // The project's static global omit, so results have the same shape as the application's.
   const c = new from.PrismaClient({ ...connection, log: [{ emit: "event", level: "query" }], ...(omit ? { omit } : {}) });
   c.$on("query", (e: { query: string; params?: string }) => {
@@ -88,6 +90,29 @@ function client(url: string, omit?: unknown, from: { PrismaClient: new (o: unkno
     log.params?.push(e.params ?? "");
   });
   return { c, log };
+}
+
+/**
+ * A pg Pool for the driver adapter that records each SQL text as it's sent. Prisma's query log
+ * doesn't report a statement that fails, so this is the evidence for a call that errors. It
+ * changes nothing about what's sent.
+ */
+function sentRecordingPool(url: string, log: Log, at: string): unknown {
+  const pg = createRequire(`${at}/index.js`)("pg") as { Pool: new (o: unknown) => { on: (ev: string, fn: (c: any) => void) => void } };
+  const pool = new pg.Pool({ connectionString: url });
+  // Every new connection, however pg is asked for it (promise or callback): wrap its query to record the text.
+  pool.on("connect", (conn: any) => {
+    const query = conn.query.bind(conn);
+    conn.query = (q: unknown, ...rest: unknown[]) => {
+      const text = typeof q === "string" ? q : (q as { text?: string } | null)?.text;
+      if (typeof text === "string") {
+        log.sent!.push(text);
+        if (log.sent!.length > 50) log.sent!.splice(0, log.sent!.length - 50);
+      }
+      return query(q, ...rest);
+    };
+  });
+  return pool;
 }
 
 // Fidelity (validation only): the project's own generated client (prisma-client emits TypeScript, loaded as ES modules).
@@ -628,6 +653,7 @@ async function exec(side: { c: any; log: Log }, call: Call, args: unknown): Prom
   let mark = 0;
   let end = -1;
   side.log.current = statements;
+  const sentAt = side.log.sent?.length ?? 0;
   if (job.mode === "fidelity") side.log.params = paramList;
   try {
     await side.c.$transaction(
@@ -689,7 +715,10 @@ async function exec(side: { c: any; log: Log }, call: Call, args: unknown): Prom
     if (err.name === "PrismaClientValidationError") return { status: "invalid", error: { code: null, name: "PrismaClientValidationError", message }, sql, durationMs: Date.now() - started };
     const code = dbCode(e);
     const timeout = code === "57014" || err.code === "P2028" || /statement timeout/i.test(message);
-    return { status: timeout ? "timeout" : "error", error: { code, name: err.code ?? err.name ?? "error", message }, sql, durationMs: Date.now() - started };
+    // The statement that failed, as sent (Prisma's query log leaves it out): the last one sent after the call's marker.
+    const sent = (side.log.sent ?? []).slice(sentAt).filter((s) => !/^(BEGIN|COMMIT|ROLLBACK)\b|crashpad_sync_|^SET (TRANSACTION|LOCAL|CONSTRAINTS)/i.test(s.trim()));
+    const failedSql = sent.length ? { failedStatement: sent[sent.length - 1]! } : {};
+    return { status: timeout ? "timeout" : "error", error: { code, name: err.code ?? err.name ?? "error", message }, sql, ...failedSql, durationMs: Date.now() - started };
   } finally {
     side.log.current = null;
     side.log.params = null;
