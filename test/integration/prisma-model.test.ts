@@ -322,6 +322,24 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
     expect(fid!.byDimension!.state.compared, dump).toBeGreaterThan(0);
   }, 600_000);
 
+  it("chooses single elements for list-column filters (has, hasSome, hasEvery), never a nested list", async () => {
+    const r7 = repoWith({
+      "prisma/schema.prisma": v7schema().replace('authorId Int    @map("author_id")', 'authorId Int    @map("author_id")\n  tags     String[]'),
+      "prisma/migrations/0001_init/migration.sql": `${BASE_FILES["prisma/migrations/0001_init/migration.sql"]}ALTER TABLE "posts" ADD COLUMN "tags" TEXT[];\n`,
+      "src/tags.ts": 'import { prisma } from "./db";\nexport const some = (t: string) => prisma.post.findMany({ where: { tags: { hasSome: [t] } } });\nexport const whole = (ts: string[]) => prisma.post.findMany({ where: { tags: { hasSome: ts } } });\nexport const one = (t: string) => prisma.post.findMany({ where: { tags: { has: t } } });\nexport const every = (a: string, b: string) => prisma.post.findMany({ where: { tags: { hasEvery: [a, b] } } });\n',
+    });
+    const r = await change(r7, "unchanged", { "README.md": "x\n" });
+    const dump = dumpOf(r);
+    const q = r.report.database!.queries!;
+    const at = (line: number) => q.findings.find((f) => f.via === "prisma-model" && f.origin.path === "src/tags.ts" && f.origin.line === line);
+    for (const line of [2, 3, 4, 5]) {
+      expect(q.unsupported.find((u) => u.origin.path === "src/tags.ts" && u.origin.line === line)?.reason, `${line}\n${dump}`).toBeUndefined();
+      expect(at(line)?.status, `${line}\n${dump}`).toBe("same");
+      for (const p of at(line)!.params) expect(String(p.value), `${line}\n${dump}`).not.toMatch(/^\[/);
+    }
+    expect(at(2)!.params[0]!.basis, dump).toMatch(/an element of Post.tags/);
+  }, 600_000);
+
   it("doesn't run calls on a client whose adapter sets a different schema, and says why", async () => {
     const r7 = repoWith({ "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: "analytics" }) });\nexport const audited = prisma;\n' });
     const r = await change(r7, "additive", { "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' });

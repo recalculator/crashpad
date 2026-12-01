@@ -182,6 +182,24 @@ class Typer {
     throw new Untypable(`field ${model.name}.${f.name} has type ${f.type}`);
   }
 
+  /**
+   * One element of a list column (String[] …): the first element of a row whose list isn't empty,
+   * or a generated value of the element type when no row has one. Never the whole list.
+   */
+  private async listElement(model: Model, f: Field, m: { n: number; expr: string }, at: string): Promise<unknown> {
+    const enumLit = this.enumLiteral(f, m.expr);
+    if (enumLit !== null) return this.record(m, at, enumLit, "literal", `${f.type}.${enumLit} from the source`);
+    const key = `${model.name}.${f.name}[]`;
+    if (!this.sampled.has(key)) {
+      const row = await this.c[lowerFirst(model.name)].findFirst({ select: { [f.name]: true }, where: { [f.name]: { isEmpty: false } } });
+      const list = row?.[f.name];
+      this.sampled.set(key, Array.isArray(list) && list.length ? plainValue(list[0]) : undefined);
+    }
+    const v = this.sampled.get(key);
+    if (v === undefined || v === null) return this.record(m, at, this.generated(model, { ...f, isList: false }, false), "generated", `an element of ${model.name}.${f.name} (no row has one)`);
+    return this.record(m, at, v, "sampled-from-data", `an element of ${model.name}.${f.name}`);
+  }
+
   /** An existing value of model.field in the input database, or a generated one when there is none. */
   private async sample(model: Model, f: Field, m: { n: number; expr: string }, at: string): Promise<unknown> {
     const enumLit = this.enumLiteral(f, m.expr);
@@ -425,15 +443,13 @@ class Typer {
           break;
         case "has":
           if (!f.isList) throw new Untypable(`${p} on a field that isn't a list`);
-          {
-            const s = await this.sample(model, f, x as { n: number; expr: string }, p);
-            out[op] = Array.isArray(s) ? s[0] ?? this.generated(model, { ...f, isList: false }, false) : s;
-          }
+          out[op] = await this.listElement(model, f, x as { n: number; expr: string }, p);
           break;
         case "hasSome":
         case "hasEvery":
           if (!f.isList) throw new Untypable(`${p} on a field that isn't a list`);
-          out[op] = isRuntime(x) ? await this.sample(model, f, x, p) : await Promise.all((x as unknown[]).map(async (e, i) => (isRuntime(e) ? ((await this.sample(model, { ...f, isList: false }, e, `${p}[${i}]`)) as unknown) : this.literalOnly(e, `${p}[${i}]`))));
+          // A whole runtime list becomes a one-element list; each runtime element is one element of the column.
+          out[op] = isRuntime(x) ? [await this.listElement(model, f, x, `${p}[0]`)] : await Promise.all((x as unknown[]).map(async (e, i) => (isRuntime(e) ? await this.listElement(model, f, e, `${p}[${i}]`) : this.literalOnly(e, `${p}[${i}]`))));
           break;
         case "mode":
           out[op] = this.record(x as { n: number; expr: string }, p, "default", "default", "mode (runtime value; Crashpad uses default)");
