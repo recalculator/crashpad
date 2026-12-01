@@ -13,6 +13,7 @@ The procedure is the same as the held-out one (`../prisma-heldout/PROCEDURE.md`)
 |---|---|---|
 | 1 | Documenso and Cal.com | — |
 | 2 | Cal.com only | In attempt 1, Cal.com's `package.json` `prisma.schema` path (`apps/api/v2/../../../packages/prisma/schema.prisma`) wasn't normalized, which affected schema ownership. Fixed in `src/prisma/project.ts` with a unit test, then rerun. |
+| 3 | Documenso only, at `d61728e` (after the freeze) | A repeat with the capture hardening (`1908110`, `f7cc75b`) and the result-only marking, to see whether they change the totals. |
 
 Attempt 2 shows `Prisma: ?` because the evaluation script recorded the project's Prisma setup only when at least one call was reconstructed. The script now records it anyway. The attempt was not rerun for this.
 
@@ -26,6 +27,14 @@ Attempt 2 shows `Prisma: ?` because the evaluation script recorded the project's
 - Controls (the 5 most recent migration-adding commits): four clean. 3409aae flagged one call, classified below.
 
 **Cal.com (attempt 2):** 960 call sites, none reconstructed. Every client is wrapped by `excludeLockedUsersExtension`, a `$extends` query extension that can rewrite queries at runtime, so Crashpad reports the calls as unsupported rather than guess. Controls 4081d11 and e2add3f exit 2 under the migration-history rule (migrations added out of order). The other three ran no Prisma calls.
+
+**Documenso attempt 3 (repeat with the post-freeze runner):** the same detections. Rename: 42 of 42. Control 3409aae: the same P2011 regression. Known-good: 449 compared, all the same; fidelity 30 of 30. No call was inconclusive because of incomplete statement capture, and no write was matched on its result only, in any case. Attempt 1 had no such write either: its reports contain no write whose stored data wasn't compared.
+
+Compared counts moved by up to 2 between attempts 1 and 3, for example breaking-rename 447 → 449 and control-d1eb14a 428 → 426. Exactly two call sites flip, always between "same" and "couldn't run at baseline" with P2025 (record not found): `organisationGroup.delete({ where: { id, organisationId } })` and the same shape on `teamGroup`. Two causes combine:
+- Documenso's own migrations backfill rows with random ids (`generate_prefix_id`, built on `gen_random_bytes`), so the baseline data differs from run to run.
+- Crashpad samples each runtime field independently, so `id` and `organisationId` can come from different rows.
+
+The call is then counted as not run, never as a pass, but the totals aren't exactly reproducible on projects whose migrations insert random data. Sampling related fields from one row would remove the second cause; it isn't implemented.
 
 ## Flag classification
 

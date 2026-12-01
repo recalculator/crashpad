@@ -1,0 +1,85 @@
+{
+  "revision": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+  "prismaSitesFound": 744,
+  "prismaReconstructed": 688,
+  "prismaNotReconstructed": 56,
+  "sqlResolved": 3,
+  "otherNotTested": 8,
+  "notTestedByReason": {
+    "kysely-builder: builder library version differs": 8,
+    "prisma-model: arguments: spread of a runtime value": 33,
+    "prisma-model: arguments: query parts chosen at runtime (conditional)": 15,
+    "prisma-model: arguments: computed key only known at runtime": 6,
+    "prisma-model: arguments: whole argument only known at runtime": 2
+  },
+  "callsByModel": {
+    "document": 79,
+    "user": 78,
+    "organisation": 60,
+    "recipient": 57,
+    "team": 42,
+    "documentAuditLog": 41,
+    "field": 40,
+    "template": 28,
+    "documentData": 23,
+    "folder": 21,
+    "userSecurityAuditLog": 17,
+    "verificationToken": 16,
+    "organisationMember": 13,
+    "organisationEmail": 13,
+    "organisationMemberInvite": 12,
+    "passkey": 12,
+    "emailDomain": 11,
+    "organisationGroup": 10,
+    "teamEmail": 9,
+    "subscriptionClaim": 9,
+    "webhook": 9,
+    "organisationGroupMember": 9,
+    "teamEmailVerification": 8,
+    "account": 8,
+    "session": 6,
+    "apiToken": 6,
+    "teamGroup": 6,
+    "passwordResetToken": 5,
+    "subscription": 4,
+    "backgroundJob": 4,
+    "backgroundJobTask": 4,
+    "templateDirectLink": 4,
+    "organisationClaim": 3,
+    "documentMeta": 3,
+    "documentShareLink": 3,
+    "signature": 3,
+    "avatarImage": 3,
+    "organisationAuthenticationPortal": 2,
+    "siteSettings": 2,
+    "webhookCall": 1,
+    "anonymousVerificationToken": 1,
+    "organisationGlobalSettings": 1,
+    "teamGlobalSettings": 1,
+    "templateMeta": 1
+  },
+  "prismaSetup": {
+    "schemaPath": "packages/prisma/schema.prisma",
+    "schemas": [
+      "packages/prisma/schema.prisma"
+    ],
+    "owners": {
+      "packages/prisma/schema.prisma": "packages/prisma"
+    },
+    "versions": [
+      {
+        "version": "6.8.2",
+        "from": "package-lock.json",
+        "resolved": true
+      }
+    ]
+  },
+  "clients": [
+    "Prisma Client (packages/prisma/index.ts:13)",
+    "Prisma Client (packages/prisma/index.ts:19)",
+    "Prisma Client (packages/prisma/index.ts:35)",
+    "Prisma Client created through remember() (packages/prisma/index.ts:10); Crashpad assumes remember() returns it",
+    "Prisma Client created through remember() (packages/prisma/index.ts:18); Crashpad assumes remember() returns it",
+    "Prisma middleware ($use) in addPrismaMiddleware() at packages/prisma/prisma-middleware.ts:4 is never called, so it isn't applied"
+  ]
+}
