@@ -251,7 +251,7 @@ describe("Prisma model calls: reconstruction", () => {
     const why = (line: number) => d.unsupported.find((u) => u.origin.path === "a.ts" && u.origin.line === line)?.reason;
     expect(why(2)).toMatch(/query component/);
     expect(why(3)).toMatch(/result component/);
-    expect(why(4)).toMatch(/can't see whether it changes model calls/);
+    expect(why(4)).toMatch(/can.t see which model calls it changes/);
   });
 
   it("applies $use middleware to every model call, unless the helper that installs it is never called", async () => {
@@ -400,5 +400,21 @@ describe("Prisma model calls: reconstruction", () => {
     expect(d.prismaCalls![0]!.omit).toEqual({ response: { ingestFlags: true, notShown: true } });
     expect(d.clients.join("\n")).toMatch(/global omit .* is applied to Crashpad's client too/);
     expect(d.clients.join("\n")).toMatch(/schema comes from runtime configuration/);
+  });
+
+  it("blocks only the calls an extension's query or result component names", async () => {
+    const d = await discover({
+      "ext/locked.ts": 'import { Prisma } from "@prisma/client";\nexport function excludeLockedUsersExtension() {\n  return Prisma.defineExtension({ query: { user: { async findUnique({ args, query }) { return query(args); }, async findMany({ args, query }) { return query(args); } } } });\n}\n',
+      "ext/guard.ts": 'import { Prisma } from "@prisma/client";\nexport const guard = () => Prisma.defineExtension({ query: { $allModels: { async deleteMany({ args, query }) { return query(args); } } } });\n',
+      "db.ts": 'import { PrismaClient } from "@prisma/client";\nimport { excludeLockedUsersExtension } from "./ext/locked";\nimport { guard } from "./ext/guard";\nconst base = new PrismaClient();\nexport const prisma = base.$extends(excludeLockedUsersExtension()).$extends(guard()) as unknown as PrismaClient;\nexport const opaque = base.$extends(Prisma.defineExtension((client) => client.$extends({})));\n',
+      "a.ts": 'import { prisma, opaque } from "./db";\nexport const a = () => prisma.user.findMany();\nexport const b = (id: number) => prisma.user.update({ where: { id }, data: { name: "x" } });\nexport const c = () => prisma.booking.findMany();\nexport const e = () => prisma.booking.deleteMany();\nexport const f = () => opaque.booking.findMany();\n',
+    });
+    const why = (line: number) => d.unsupported.find((u) => u.origin.path === "a.ts" && u.origin.line === line)?.reason;
+    const dump = JSON.stringify({ calls: d.prismaCalls?.map((c) => c.origin), u: d.unsupported.map((u) => [u.origin.path, u.origin.line, u.reason]), clients: d.clients }, null, 1);
+    expect(d.prismaCalls!.map((c) => c.origin.line).sort(), dump).toEqual([3, 4]);
+    expect(why(2)).toMatch(/query component \(ext\/locked.ts:3\) rewrites user.findMany/);
+    expect(why(5)).toMatch(/query component \(ext\/guard.ts:2\) rewrites booking.deleteMany/);
+    expect(why(6)).toMatch(/can't see which model calls it changes/);
+    expect(d.clients.join("\n")).toMatch(/changes user.\{findUnique, findMany\}: those calls aren't run; the client's other calls are/);
   });
 });

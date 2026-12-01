@@ -42,7 +42,7 @@ type ClientKind =
   | { kind: "pg-wrapper"; textArg: number; valuesArg: number | null; via: string }
   | { kind: "postgres-js" }
   /** `blocked`: why model calls on this client can't be run as written (query/result extensions…). `tx`: an interactive-transaction callback's client. */
-  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string; omit?: unknown }
+  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string; omit?: unknown; exts?: ExtScope[] }
   | { kind: "drizzle"; init: AstNode | null; module: ParsedModule | null }
   | { kind: "kysely"; init: AstNode | null; module: ParsedModule | null };
 
@@ -514,8 +514,12 @@ class Discoverer {
             return recv;
           }
           if (recv?.kind === "prisma") {
-            const why = prismaExtensionEffect(arg, info.m);
-            return why ? { ...recv, blocked: recv.blocked ?? why } : recv;
+            const sc = prismaExtensionScope(arg, info.m, this.resolver);
+            if ("unreadable" in sc) return { ...recv, blocked: recv.blocked ?? sc.unreadable };
+            if (!sc.query.length && !sc.result.length) return recv;
+            const desc = [...sc.query.map((q) => `${q.model === "*" ? "every model" : q.model}.${q.ops === "*" ? "*" : `{${q.ops.join(", ")}}`}`), ...sc.result.map((r) => `results of ${r === "*" ? "every model" : r}`)].join(", ");
+            this.clientsSeen.add(`Prisma Client extension (${sc.at}) changes ${desc}: those calls aren't run; the client's other calls are`);
+            return { ...recv, exts: [...(recv.exts ?? []), sc] };
           }
         }
         // Singleton helpers: remember("db", () => new PrismaClient()), cache(() => new Pool()) …
@@ -607,7 +611,7 @@ class Discoverer {
     const returns: AstNode[] = [];
     const visit = (n: AstNode | null | undefined): void => {
       if (!n || typeof n !== "object") return;
-      if (n !== fn && (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression" || n.type === "ClassDeclaration")) return;
+      if (n !== fn && (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression" || n.type === "ClassDeclaration" || n.type === "ObjectMethod" || n.type === "ClassMethod")) return;
       if (n.type === "VariableDeclarator" && n.id?.type === "Identifier") scope.declare(n.id.name, { init: n.init ?? null, scope });
       if (n.type === "ReturnStatement" && n.argument) returns.push(n.argument);
       for (const k of Object.keys(n)) {
@@ -702,11 +706,8 @@ class Discoverer {
       if (!fn) return null;
       const f = fn.node;
       if (f.body.type !== "BlockStatement") return { node: f.body, m: fn.info.m };
-      const returns: AstNode[] = [];
-      walkAll(f.body, (n) => {
-        if (n.type === "ReturnStatement" && n.argument) returns.push(n.argument);
-      });
-      // Returns inside nested functions are counted too; more than one return isn't followed.
+      const returns = ownReturns(f);
+      // More than one return isn't followed.
       return returns.length === 1 ? { node: returns[0]!, m: fn.info.m } : null;
     },
     isPoolClass: (callee, m) => this.isPoolClass(callee, m, 0),
@@ -1086,6 +1087,14 @@ class Discoverer {
       this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: c.blocked });
       return;
     }
+    // Query and result extensions apply to the models and operations they name (query extensions
+    // only to top-level operations); a call they cover isn't run, the others are.
+    const covering = (c.exts ?? []).find((x) => x.query.some((q) => covers(q, model, action)) || x.result.some((r) => r === "*" || r === model));
+    if (covering) {
+      const kind = covering.query.some((q) => covers(q, model, action)) ? "query" : "result";
+      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: `a Prisma Client extension with a ${kind} component (${covering.at}) ${kind === "query" ? "rewrites" : "changes the results of"} ${model}.${action} at runtime, so it isn't run` });
+      return;
+    }
     const a0 = n.arguments[0];
     if (n.arguments.length > 1 || a0?.type === "SpreadElement") {
       this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: "the call passes more than one argument or spreads its arguments" });
@@ -1451,19 +1460,68 @@ function canonicalJson(v: unknown): string {
  * `query` components rewrite calls and `result` components change results; an extension
  * Crashpad can't read (a variable, a package's factory) is assumed to do either.
  */
-function prismaExtensionEffect(arg: AstNode | undefined, m: ParsedModule): string | null {
+/** Which calls a Prisma Client extension changes: query scopes (model or "*", operations or "*") and result models. */
+export interface ExtScope {
+  at: string;
+  query: { model: string; ops: string[] | "*" }[];
+  result: string[];
+}
+
+function covers(q: ExtScope["query"][number], model: string, action: string): boolean {
+  return (q.model === "*" || q.model === model) && (q.ops === "*" || q.ops.includes(action));
+}
+
+/**
+ * Read an extension's components. query/result components change the calls they name;
+ * model/client components only add methods, so existing calls are unaffected. Returns
+ * { unreadable } when the extension can't be read, which blocks every call on the client.
+ */
+function prismaExtensionScope(arg: AstNode | undefined, m: ParsedModule, r: OptionResolver | null): ExtScope | { unreadable: string } {
   const at = arg ? `${m.path}:${arg.loc?.start.line ?? 1}` : m.path;
-  let obj = arg;
+  const unreadable = (why: string) => ({ unreadable: `${why} (${at}); Crashpad can't see which model calls it changes, so they aren't run` });
+  let d = deref(arg, m, r);
   // Prisma.defineExtension({...}) is the same object.
-  if (obj?.type === "CallExpression" && /(^|\.)defineExtension$/.test(text(m, obj.callee)) && obj.arguments[0]) obj = obj.arguments[0];
-  if (obj?.type !== "ObjectExpression") return `the client is extended with ${arg ? text(m, arg) : "an extension"} (${at}); Crashpad can't see whether it changes model calls, so they aren't run`;
-  for (const p of obj.properties as AstNode[]) {
-    if (p.type === "SpreadElement") return `the client is extended with an object Crashpad can't read fully (${at}), so model calls aren't run`;
-    const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
-    if (k === "query") return `a Prisma Client extension with a query component (${at}) rewrites model calls at runtime, so they aren't run`;
-    if (k === "result") return `a Prisma Client extension with a result component (${at}) changes model results at runtime, so they aren't run`;
+  if (d?.node.type === "CallExpression" && /(^|\.)defineExtension$/.test(text(d.m, d.node.callee)) && d.node.arguments[0]) d = deref(d.node.arguments[0], d.m, r);
+  if (d?.node.type !== "ObjectExpression") return unreadable(`the client is extended with ${arg ? text(m, arg).slice(0, 60) : "an extension"}`);
+  const out: ExtScope = { at: `${d.m.path}:${d.node.loc?.start.line ?? 1}`, query: [], result: [] };
+  const keyOf = (p: AstNode) => (p.key?.type === "Identifier" ? p.key.name : p.key?.value) as string | undefined;
+  const objOf = (p: AstNode): AstNode | null => {
+    const v = deref(p.value, d!.m, r);
+    return v?.node.type === "ObjectExpression" ? v.node : null;
+  };
+  for (const p of d.node.properties as AstNode[]) {
+    if (p.type === "SpreadElement") return unreadable("the client is extended with an object Crashpad can't read fully");
+    const k = keyOf(p);
+    if (k === "query") {
+      const q = objOf(p);
+      if (!q) return unreadable("the client's query extension isn't an object Crashpad can read");
+      for (const mp of q.properties as AstNode[]) {
+        if (mp.type === "SpreadElement") return unreadable("the client's query extension includes a spread");
+        const mk = keyOf(mp)!;
+        if (mk !== "$allModels" && mk.startsWith("$")) {
+          // query.$allOperations / $queryRaw…: $allOperations covers every model call.
+          if (mk === "$allOperations") out.query.push({ model: "*", ops: "*" });
+          continue;
+        }
+        const ops = mp.type === "ObjectProperty" ? objOf(mp) : null;
+        if (!ops) {
+          out.query.push({ model: mk === "$allModels" ? "*" : mk, ops: "*" });
+          continue;
+        }
+        const names = (ops.properties as AstNode[]).map((o) => (o.type === "SpreadElement" ? null : keyOf(o)));
+        out.query.push({ model: mk === "$allModels" ? "*" : mk, ops: names.some((n) => n === null || n === "$allOperations") ? "*" : (names as string[]) });
+      }
+    } else if (k === "result") {
+      const rr = objOf(p);
+      if (!rr) return unreadable("the client's result extension isn't an object Crashpad can read");
+      for (const mp of rr.properties as AstNode[]) {
+        if (mp.type === "SpreadElement") return unreadable("the client's result extension includes a spread");
+        const mk = keyOf(mp)!;
+        out.result.push(mk === "$allModels" ? "*" : mk);
+      }
+    }
   }
-  return null;
+  return out;
 }
 
 /** Cross-module lookups the option checks need; implemented by the extractor. */
@@ -1636,6 +1694,24 @@ function spreadObjects(n: AstNode, m: ParsedModule, r: OptionResolver | null = n
   if (at.node.type === "ObjectExpression") return [at];
   if (at.node !== n && (at.node.type === "ConditionalExpression" || at.node.type === "LogicalExpression")) return spreadObjects(at.node, at.m, r, depth + 1);
   return null;
+}
+
+/** A function's own return values (not those of functions nested in it). */
+function ownReturns(fn: AstNode): AstNode[] {
+  const out: AstNode[] = [];
+  const visit = (n: AstNode | null | undefined): void => {
+    if (!n || typeof n !== "object") return;
+    if (n !== fn && (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression" || n.type === "ObjectMethod" || n.type === "ClassMethod")) return;
+    if (n.type === "ReturnStatement" && n.argument) out.push(n.argument);
+    for (const k of Object.keys(n)) {
+      if (k === "loc" || k === "start" || k === "end" || k === "leadingComments" || k === "trailingComments") continue;
+      const c = (n as Record<string, unknown>)[k];
+      if (Array.isArray(c)) for (const x of c) visit(x as AstNode);
+      else if (c && typeof c === "object" && typeof (c as AstNode).type === "string") visit(c as AstNode);
+    }
+  };
+  visit(fn.body);
+  return out;
 }
 
 function enclosingClass(ast: AstNode | null, pos: number): AstNode | null {
