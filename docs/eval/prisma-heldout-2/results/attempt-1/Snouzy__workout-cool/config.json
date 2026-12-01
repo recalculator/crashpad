@@ -1,0 +1,23 @@
+{
+  "repository": "Snouzy/workout-cool",
+  "revision": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e",
+  "projectDir": ".",
+  "schema": "prisma/schema.prisma",
+  "prismaVersions": [
+    {
+      "version": "6.10.1",
+      "from": "pnpm-lock.yaml",
+      "resolved": true
+    }
+  ],
+  "discovered": {
+    "migrations": "prisma/migrations",
+    "migrationFormat": "prisma"
+  },
+  "discoveryGaps": [],
+  "explicit": null,
+  "used": {
+    "migrations": "prisma/migrations",
+    "migrationFormat": "prisma"
+  }
+}

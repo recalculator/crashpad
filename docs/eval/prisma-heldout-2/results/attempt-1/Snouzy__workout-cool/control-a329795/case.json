@@ -1,0 +1,9 @@
+{
+  "id": "Snouzy__workout-cool-control-a329795",
+  "kind": "control",
+  "baseline": "db6ad17e50ac942b37531e71d97c9c85ef72681e",
+  "candidate": "a329795c88a3c377fdbc5b10c97dc77c31901bd3",
+  "repository": "Snouzy/workout-cool",
+  "projectDir": ".",
+  "selectedBy": "most recent first-parent commits at or before d52f9f62d2a5 that add a migration.sql"
+}

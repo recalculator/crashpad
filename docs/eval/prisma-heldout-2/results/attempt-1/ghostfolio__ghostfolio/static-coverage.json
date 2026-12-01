@@ -1,0 +1,31 @@
+{
+  "revision": "df7b81384cd1affd1330e665aabc7901680f4fae",
+  "prismaSitesFound": 1,
+  "prismaReconstructed": 1,
+  "prismaNotReconstructed": 0,
+  "sqlResolved": 0,
+  "otherNotTested": 0,
+  "notTestedByReason": {},
+  "callsByModel": {
+    "tag": 1
+  },
+  "prismaSetup": {
+    "schemaPath": "prisma/schema.prisma",
+    "schemas": [
+      "prisma/schema.prisma"
+    ],
+    "owners": {
+      "prisma/schema.prisma": "."
+    },
+    "versions": [
+      {
+        "version": "7.10.1",
+        "from": "package-lock.json",
+        "resolved": true
+      }
+    ]
+  },
+  "clients": [
+    "Prisma Client (prisma/seed.mts:8)"
+  ]
+}

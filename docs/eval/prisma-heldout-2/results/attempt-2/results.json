@@ -1,0 +1,28 @@
+{
+  "trycompai/comp": {
+    "config": {
+      "repository": "trycompai/comp",
+      "revision": "5f610275bdaf3fb7640789691ce7268416d80feb",
+      "projectDir": "apps/api",
+      "schema": "apps/api/prisma/schema",
+      "prismaVersions": [
+        {
+          "version": "7.6.0",
+          "from": "apps/api/package.json (7.6.0)",
+          "resolved": false
+        }
+      ],
+      "discovered": null,
+      "discoveryGaps": [
+        "a PostgreSQL client (@prisma/client) is a dependency, but no SQL migrations were found in db/migrations, migrations, sql/migrations, database/migrations; set database.migrations to enable database checks"
+      ],
+      "explicit": null,
+      "used": null
+    },
+    "static": {
+      "found": 0,
+      "reconstructed": 0
+    },
+    "cases": {}
+  }
+}

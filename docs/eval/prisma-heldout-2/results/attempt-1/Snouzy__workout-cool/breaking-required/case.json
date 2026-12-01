@@ -1,0 +1,15 @@
+{
+  "id": "Snouzy__workout-cool-breaking-required",
+  "kind": "breaking-required",
+  "baseline": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e",
+  "candidate": "06ddfd7ce11fd31bf315af2d3f3d29f39a08c67c",
+  "repository": "Snouzy/workout-cool",
+  "projectDir": ".",
+  "synthetic": {
+    "model": "User",
+    "table": "user",
+    "column": "firstName",
+    "sql": "ALTER TABLE \"public\".\"user\" ADD COLUMN \"crashpad_required\" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE \"public\".\"user\" ALTER COLUMN \"crashpad_required\" DROP DEFAULT;",
+    "expect": "creates on user with the baseline client fail after the migration"
+  }
+}

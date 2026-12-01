@@ -1,0 +1,15 @@
+{
+  "id": "ghostfolio__ghostfolio-breaking-required",
+  "kind": "breaking-required",
+  "baseline": "df7b81384cd1affd1330e665aabc7901680f4fae",
+  "candidate": "749d2fbcc7da2621487834d1e93c9124948ccb9d",
+  "repository": "ghostfolio/ghostfolio",
+  "projectDir": ".",
+  "synthetic": {
+    "model": "Tag",
+    "table": "Tag",
+    "column": "name",
+    "sql": "ALTER TABLE \"public\".\"Tag\" ADD COLUMN \"crashpad_required\" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE \"public\".\"Tag\" ALTER COLUMN \"crashpad_required\" DROP DEFAULT;",
+    "expect": "creates on Tag with the baseline client fail after the migration"
+  }
+}

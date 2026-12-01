@@ -1,0 +1,15 @@
+{
+  "id": "ghostfolio__ghostfolio-breaking-rename",
+  "kind": "breaking-rename",
+  "baseline": "df7b81384cd1affd1330e665aabc7901680f4fae",
+  "candidate": "da62a65d957cbb6414121ff47a608cdf7d528911",
+  "repository": "ghostfolio/ghostfolio",
+  "projectDir": ".",
+  "synthetic": {
+    "model": "Tag",
+    "table": "Tag",
+    "column": "name",
+    "sql": "ALTER TABLE \"public\".\"Tag\" RENAME COLUMN \"name\" TO \"name_crashpad_renamed\";",
+    "expect": "calls that read or write Tag.name with the baseline client fail after the migration"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "exitCode": 0,
+  "headline": "18 of 18 compared application queries behave the same after the migration; 1460 of 1478 found weren't tested (see coverage)",
+  "newMigrations": [],
+  "problems": [],
+  "queries": {
+    "found": 1478,
+    "tested": 23,
+    "compared": 18,
+    "same": 18,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 5,
+    "inconclusive": 0,
+    "unsupported": 1455,
+    "candidateQueries": 0,
+    "excludedFiles": 1142,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (apps/web/utils/prisma.ts:14)",
+      "node-postgres client (apps/web/scripts/local-dev.ts:221)",
+      "node-postgres client (apps/web/scripts/local-dev.ts:233)",
+      "node-postgres client (apps/web/scripts/local-dev.ts:375)"
+    ]
+  },
+  "data": {
+    "rows": 423,
+    "failedTables": []
+  }
+}

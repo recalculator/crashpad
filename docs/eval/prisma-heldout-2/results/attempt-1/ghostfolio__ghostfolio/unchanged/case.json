@@ -1,0 +1,12 @@
+{
+  "id": "ghostfolio__ghostfolio-unchanged",
+  "kind": "unchanged",
+  "baseline": "df7b81384cd1affd1330e665aabc7901680f4fae",
+  "candidate": "93b8202e88b4a8b1e7553941cd11315c8782fb63",
+  "repository": "ghostfolio/ghostfolio",
+  "projectDir": ".",
+  "synthetic": {
+    "sql": null,
+    "expect": "every compared call the same: nothing changed"
+  }
+}

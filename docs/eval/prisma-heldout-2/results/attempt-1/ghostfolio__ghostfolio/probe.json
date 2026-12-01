@@ -1,0 +1,10 @@
+{
+  "rule": "model with the most reconstructed calls at the revision (ties: alphabetical); first plain scalar column in declaration order",
+  "topProp": "tag",
+  "probe": {
+    "name": "Tag",
+    "table": "Tag",
+    "schema": "public",
+    "column": "name"
+  }
+}
