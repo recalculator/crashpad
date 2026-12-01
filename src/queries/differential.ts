@@ -561,6 +561,8 @@ export async function runQueries(base: PgSession, cand: PgSession, d: { base: Qu
  */
 export function prismaNotice(d: QueryDiscovery): string | undefined {
   if (!d.prismaClient?.length) return undefined;
-  if (d.unsupported.some((u) => u.via === "prisma-model")) return undefined; // listed as not tested already
+  // Listed as not tested already. Limitation: a project where some model calls are recognized and others go
+  // through an unrecognized client gets no notice about the unrecognized ones.
+  if (d.unsupported.some((u) => u.via === "prisma-model")) return undefined;
   return `The project depends on @prisma/client ${d.prismaClient.join(", ")}, but no Prisma model call was recognized in source. Crashpad recognizes clients created with new PrismaClient() and passed on through imports; it doesn't follow a client provided by dependency injection (for example a NestJS service that extends PrismaClient) or reached through another object's property (db.client.user.findMany()). Model calls may exist that weren't found, and none would have been tested.`;
 }
