@@ -98,6 +98,18 @@ export class Interpreter {
    * value anywhere it could change the query's shape (a whole filter, selection, data object).
    */
   opaqueCalls = false;
+  /**
+   * Fork mode (Prisma arguments): a runtime choice between query parts (cond ? {…} : {…}, or
+   * cond && {…}) takes the branch `choices` names; one not named yet takes the first branch
+   * and is recorded in `forks`, so a caller can enumerate the variants.
+   */
+  choices: boolean[] | null = null;
+  forks: { label: string; first: boolean }[] = [];
+  private fork(label: string): boolean {
+    const first = this.choices![this.forks.length] ?? true;
+    this.forks.push({ label, first });
+    return first;
+  }
   constructor(host: Host) {
     this.host = host;
   }
@@ -202,7 +214,8 @@ export class Interpreter {
         for (const p of n.properties) {
           if (p.type === "SpreadElement") {
             const v = this.eval(p.argument, m, scope);
-            if (!v || typeof v !== "object" || v instanceof Runtime) throw new Unsupported(`spreads ${text(m, p.argument)}, which isn't known before runtime`);
+            if (v === undefined || v === null || v === false) continue; // {...undefined} / {...(false && x)} spread nothing
+            if (typeof v !== "object" || v instanceof Runtime) throw new Unsupported(`spreads ${text(m, p.argument)}, which isn't known before runtime`);
             Object.assign(out, v);
             continue;
           }
@@ -260,6 +273,12 @@ export class Interpreter {
       }
       case "LogicalExpression": {
         const a = this.eval(n.left, m, scope);
+        if (a instanceof Runtime && this.choices && n.operator === "&&") {
+          const r = this.eval(n.right, m, scope);
+          if (r && typeof r === "object" && !(r instanceof Runtime)) {
+            return this.fork(`${text(m, n.left).slice(0, 50)} && …`) ? r : undefined;
+          }
+        }
         if (a instanceof Runtime) return new Runtime(text(m, n));
         if (n.operator === "&&") return a ? this.eval(n.right, m, scope) : a;
         if (n.operator === "||") return a ? a : this.eval(n.right, m, scope);
@@ -272,6 +291,9 @@ export class Interpreter {
           const b = this.eval(n.alternate, m, scope);
           const plain = (x: unknown) => x === null || x instanceof Runtime || ["string", "number", "boolean", "undefined"].includes(typeof x);
           if (plain(a) && plain(b)) return new Runtime(text(m, n));
+          if (this.choices) {
+            return this.fork(`${text(m, n.test).slice(0, 50)} ? … : …`) ? a : b;
+          }
           throw new Unsupported(`chooses between query parts at runtime (${text(m, n.test)} ? … : …)`);
         }
         return this.eval(t ? n.consequent : n.alternate, m, scope);

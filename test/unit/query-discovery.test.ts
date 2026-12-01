@@ -230,8 +230,9 @@ describe("Prisma model calls: reconstruction", () => {
       "db.ts": client,
       "a.ts": 'import { prisma } from "./db";\nexport const a = (f: boolean, w: object) => prisma.user.findMany({ where: f ? { id: 1 } : { id: 2 } });\nexport const b = (w: object) => prisma.user.findMany({ where: { ...w } });\nexport const c = (m: string) => (prisma as any)[m].findMany();\n',
     });
-    expect(d.prismaCalls).toEqual([]);
-    expect(d.unsupported.map((u) => u.reason)).toEqual([expect.stringMatching(/chooses between query parts at runtime/), expect.stringMatching(/spreads w/)]);
+    // f ? {…} : {…} is run as two variants (see the variants test); spreading an unknown object isn't.
+    expect(d.prismaCalls!.map((c) => c.variant?.index)).toEqual([1, 2]);
+    expect(d.unsupported.map((u) => u.reason)).toEqual([expect.stringMatching(/spreads w/)]);
   });
 
   it("doesn't take a variable mutated in place for its initial value", async () => {
@@ -416,5 +417,32 @@ describe("Prisma model calls: reconstruction", () => {
     expect(why(5)).toMatch(/query component \(ext\/guard.ts:2\) rewrites booking.deleteMany/);
     expect(why(6)).toMatch(/can't see which model calls it changes/);
     expect(d.clients.join("\n")).toMatch(/changes user.\{findUnique, findMany\}: those calls aren't run; the client's other calls are/);
+  });
+
+  it("runs each argument shape a call can take at runtime as a variant, up to a limit", async () => {
+    const d = await discover({
+      "db.ts": 'import { PrismaClient } from "@prisma/client";\nexport const prisma = new PrismaClient();\n',
+      "a.ts": [
+        'import { prisma } from "./db";',
+        "export const a = (flag: boolean, e: string) => prisma.user.findMany({ where: flag ? { email: e } : { role: \"ADMIN\" } });",
+        "export const b = (admin: boolean, id: number) => prisma.user.findMany({ where: { id, ...(admin && { role: \"ADMIN\" }) } });",
+        "export const c = (x: boolean, y: boolean) => prisma.user.findMany({ where: x ? { a: 1 } : { b: 2 }, orderBy: y ? { a: \"asc\" } : { b: \"desc\" } });",
+        "export const e = (p: boolean, q: boolean, r: boolean, s: boolean) => prisma.user.findMany({ where: { ...(p && { a: 1 }), ...(q && { b: 1 }), ...(r && { c: 1 }), ...(s && { d: 1 }) } });",
+        "export const f = (flag: boolean) => prisma.user.findMany({ where: { name: flag ? \"x\" : \"y\" } });",
+        "",
+      ].join("\n"),
+    });
+    const at = (line: number) => d.prismaCalls!.filter((c) => c.origin.line === line);
+    expect(at(2).map((c) => c.args)).toEqual([{ where: { email: { $crashpad: "runtime", n: 0, expr: "e" } } }, { where: { role: "ADMIN" } }]);
+    expect(at(2).map((c) => c.variant?.choices)).toEqual(["flag ? … : … → first branch", "flag ? … : … → second branch"]);
+    expect(at(3).map((c) => Object.keys((c.args as any).where).sort()), JSON.stringify(d.unsupported.filter((u) => u.origin.line === 3))).toEqual([["id", "role"], ["id"]]);
+    expect(at(4).length).toBe(4);
+    expect(at(4).every((c) => c.variant?.of === 4)).toBe(true);
+    // 16 combinations: over the limit, so not run, with the reason.
+    expect(at(5)).toEqual([]);
+    expect(d.unsupported.find((u) => u.origin.line === 5)?.reason).toMatch(/more than 8 combinations/);
+    // A choice between plain values is one call with a runtime value, as before.
+    expect(at(6).length).toBe(1);
+    expect(at(6)[0]!.variant).toBeUndefined();
   });
 });

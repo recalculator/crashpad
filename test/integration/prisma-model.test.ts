@@ -133,7 +133,11 @@ describe("Prisma model calls through Prisma's engine", () => {
     expect(at(r, 6)?.status, dump).toBe("same");
     expect(at(r, 6)?.notes.join(" ")).toMatch(/interactive \$transaction callback/);
     // Not reconstructible / not typable / changed by an extension: visibly not run.
-    expect(unsupportedAt(r, 7)?.reason, dump).toMatch(/chooses between query parts at runtime/);
+    // flag ? { email } : { role }: each shape the application can send is run as a variant.
+    const v7 = r.report.database!.queries!.findings.filter((f) => f.via === "prisma-model" && f.origin.path === "src/users.ts" && f.origin.line === 7);
+    expect(v7.map((f) => f.status), dump).toEqual(["same", "same"]);
+    expect(v7.map((f) => f.notes.find((n) => /argument variant/.test(n))), dump).toEqual([expect.stringMatching(/variant 1 of 2 .*first branch/), expect.stringMatching(/variant 2 of 2 .*second branch/)]);
+    expect(r.report.database!.queries!.prisma?.variants, dump).toEqual({ calls: 2, sites: 1 });
     expect(unsupportedAt(r, 8)?.reason, dump).toMatch(/whole filter only known at runtime|whole where argument/);
     expect(at(r, 9)?.params.find((p) => p.source === "default")?.basis, dump).toMatch(/direction/);
     expect(unsupportedAt(r, 10)?.reason, dump).toMatch(/query component/);

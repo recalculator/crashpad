@@ -1100,22 +1100,70 @@ class Discoverer {
       this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: "the call passes more than one argument or spreads its arguments" });
       return;
     }
-    try {
+    const id = `prisma-model:${origin.path}:${origin.line}:${origin.column}`;
+    const push = (args: Record<string, unknown>, runtime: string[], variant?: { index: number; of: number; choices: string }) =>
+      this.prismaCalls.push({ id: variant ? `${id}#v${variant.index}` : id, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), ...(variant ? { variant } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
+    const evalArgs = (choices: boolean[] | null): { args: Record<string, unknown>; runtime: string[] } => {
       const runtime: string[] = [];
       let evaluated: unknown = {};
       this.it.opaqueCalls = true;
+      this.it.choices = choices;
       try {
         if (a0) evaluated = this.it.eval(a0, m, interp);
       } finally {
         this.it.opaqueCalls = false;
+        this.it.choices = null;
       }
       const args = encodePrismaArgs(evaluated, runtime, "");
       if (args === null || typeof args !== "object" || Array.isArray(args) || isRuntimeMarker(args)) throw new Unsupported(`the whole argument (${a0 ? text(m, a0) : "none"}) is only known at runtime`);
-      this.prismaCalls.push({ id: `prisma-model:${origin.path}:${origin.line}:${origin.column}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
+      return { args: args as Record<string, unknown>, runtime };
+    };
+    try {
+      const r = evalArgs(null);
+      push(r.args, r.runtime);
     } catch (err) {
       if (!(err instanceof Unsupported)) throw err;
-      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: `the call's arguments can't be reconstructed before runtime: ${err.message}` });
+      // Runtime choices between query parts: each combination is a query the application can
+      // send, so each is run as a variant (at most MAX_VARIANTS per call site).
+      const variants = this.variantsOf(evalArgs);
+      if (Array.isArray(variants) && variants.length > 1) {
+        variants.forEach((v, i) => push(v.args, v.runtime, { index: i + 1, of: variants.length, choices: v.choices }));
+        return;
+      }
+      const why = variants === "too-many" ? `it chooses between query parts at runtime in more than ${MAX_VARIANTS} combinations` : err.message;
+      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: `the call's arguments can't be reconstructed before runtime: ${why}` });
     }
+  }
+
+  /** Every combination of the runtime choices in a call's arguments, or null when forking doesn't help. */
+  private variantsOf(evalArgs: (choices: boolean[]) => { args: Record<string, unknown>; runtime: string[] }): { args: Record<string, unknown>; runtime: string[]; choices: string }[] | "too-many" | null {
+    const out: { args: Record<string, unknown>; runtime: string[]; choices: string }[] = [];
+    const seen = new Set<string>();
+    // Depth-first over decisions in the order choice points are met; a choice point met with
+    // its default (first branch) also gets the run with its second branch.
+    const stack: boolean[][] = [[]];
+    let runs = 0;
+    while (stack.length) {
+      const prefix = stack.pop()!;
+      if (++runs > MAX_VARIANTS * 4) return "too-many";
+      this.it.forks = [];
+      let r: { args: Record<string, unknown>; runtime: string[] };
+      try {
+        r = evalArgs(prefix);
+      } catch (e) {
+        if (!(e instanceof Unsupported)) throw e;
+        return null; // something other than a choice can't be reconstructed
+      }
+      const forks = this.it.forks;
+      if (!forks.length) return null; // no choice was involved
+      for (let i = forks.length - 1; i >= prefix.length; i--) stack.push([...forks.slice(0, i).map((f) => f.first), false]);
+      const key = canonicalJson(r.args);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ ...r, choices: forks.map((f) => `${f.label} → ${f.first ? "first branch" : "second branch"}`).join("; ") });
+      if (out.length > MAX_VARIANTS) return "too-many";
+    }
+    return out;
   }
 
   /**
@@ -1748,6 +1796,9 @@ function findConstInit(m: ParsedModule, name: string): AstNode | undefined {
   visit(m.ast);
   return found;
 }
+
+/** At most this many argument variants are run for one call site. */
+export const MAX_VARIANTS = 8;
 
 const MUTATING_METHODS = new Set(["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"]);
 

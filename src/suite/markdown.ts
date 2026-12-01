@@ -108,7 +108,7 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
     if (!pz && db.queries.prismaNotice) out.push(`**Prisma model calls:** ${db.queries.prismaNotice}`, "");
     if (pz) {
       const side = pz.baseline.problem ? `weren't run: ${pz.baseline.problem}` : `ran through Prisma ${pz.baseline.version}'s own engine (version from ${pz.baseline.versionFrom}), with a client generated from \`${pz.baseline.schemaPath}\` at the baseline${pz.candidate && !pz.candidate.problem ? " (calls new in this change: from the candidate schema)" : ""}`;
-      out.push(`**Prisma model calls:** ${pz.found} call site(s) found, ${pz.extracted} reconstructed from source, ${pz.ran} run. They ${side}.`, "");
+      out.push(`**Prisma model calls:** ${pz.found} call site(s) found, ${pz.extracted} reconstructed from source, ${pz.ran} run${pz.variants ? ` (${pz.variants.calls} of them are argument variants of ${pz.variants.sites} call site(s) that choose between query parts at runtime; each variant is a query the application can send)` : ""}. They ${side}.`, "");
       if (pz.ran) {
         const n = (k: string) => pz.inputSources[k] ?? 0;
         out.push(`**Synthetic inputs:** ${pz.withChosenInputs} of the ${pz.ran} calls run used values Crashpad chose for runtime inputs (${n("sampled-from-data")} sampled from the generated data, ${n("generated")} generated, ${n("default")} fixed defaults for take/skip/sort/increments; ${n("literal")} values came from the source). A call that behaves the same is evidence for those inputs, not for every value the application sends.`, "");

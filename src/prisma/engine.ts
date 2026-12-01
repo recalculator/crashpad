@@ -33,6 +33,8 @@ export interface PrismaSummary {
   found: number;
   /** Of those, sites whose arguments were reconstructed. */
   extracted: number;
+  /** Calls run as one of several argument variants (runtime choices between query parts), and how many sites they come from. */
+  variants?: { calls: number; sites: number };
   /** Sites Prisma's engine ran (a finding exists for each). */
   ran: number;
   /** Findings that used at least one value Crashpad chose for a runtime input. */
@@ -144,7 +146,7 @@ export async function runPrismaCalls(input: PrismaRunInput): Promise<PrismaRunRe
   const findings: QueryFinding[] = [];
   const unsupported: UnsupportedQuery[] = [];
   const empty: PrismaSideInfo = { version: null, versionFrom: null, schemaPath: null, schemaNotes: [], problem: null };
-  const summary: PrismaSummary = { found: 0, extracted: baseCalls.length + candOnly.length, ran: 0, withChosenInputs: 0, inputSources: {}, baseline: empty, candidate: null };
+  const summary: PrismaSummary = { found: 0, extracted: new Set([...baseCalls, ...candOnly].map((c) => c.id.replace(/#v\d+$/, ""))).size, ran: 0, withChosenInputs: 0, inputSources: {}, baseline: empty, candidate: null };
   const notRun = (calls: PrismaCall[], reason: string) => {
     for (const c of calls) unsupported.push({ via: "prisma-model", origin: c.origin, construct: c.construct, category: c.category, reason });
   };
@@ -190,6 +192,8 @@ export async function runPrismaCalls(input: PrismaRunInput): Promise<PrismaRunRe
   if (candSides[0]) summary.candidate = candSides[0];
   if (sides.length > 1 || candSides.length > 1) summary.otherSchemas = [...sides.slice(1), ...candSides.slice(1)];
   summary.ran = findings.length;
+  const variantCalls = [...baseCalls, ...candOnly].filter((c) => c.variant);
+  if (variantCalls.length) summary.variants = { calls: variantCalls.length, sites: new Set(variantCalls.map((c) => c.id.replace(/#v\d+$/, ""))).size };
   const baseUnsupported = input.base.discovery.unsupported.filter((u) => u.via === "prisma-model");
   const candUnsupported = input.candidate.discovery.unsupported.filter((u) => u.via === "prisma-model" && !baseUnsupported.some((b) => b.construct === u.construct && b.origin.path === u.origin.path));
   summary.found = summary.extracted + baseUnsupported.length + candUnsupported.length;
@@ -278,6 +282,7 @@ export function toFinding(call: PrismaCall, r: Extract<Outcome, { status: "ran" 
   const params: ParamUsed[] = r.inputs.map((u, i) => ({ n: i + 1, value: u.value, source: u.source, basis: `${u.basis}, for ${u.expr} at ${u.at}` }));
   const notes: string[] = [...r.notes];
   if (shown.sql.length > 1) notes.push(`Prisma's engine sent ${shown.sql.length} SQL statements for this call; all ran in one rolled-back transaction`);
+  if (call.variant) notes.push(`argument variant ${call.variant.index} of ${call.variant.of} for this call site, from runtime choices: ${call.variant.choices}`);
   if (call.inTransactionCallback) notes.push("this call is inside an interactive $transaction callback; it was run on its own, so earlier statements of that transaction didn't run first");
   if (r.inputs.some((u) => u.source === "default")) notes.push("some runtime values weren't data (take, skip, sort direction, increments); Crashpad used the defaults listed in the inputs");
   const head = {
