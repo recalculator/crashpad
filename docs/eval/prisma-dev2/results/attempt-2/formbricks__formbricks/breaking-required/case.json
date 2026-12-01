@@ -1,0 +1,19 @@
+{
+  "id": "formbricks__formbricks-breaking-required",
+  "kind": "breaking-required",
+  "baseline": "aa4a0a55b26fc7a9fcb745f4d453bca141c270b9",
+  "candidate": "251db2e081507a2dc8a44261315ca805265eadaf",
+  "repository": "formbricks/formbricks",
+  "projectDir": "packages/database",
+  "database": {
+    "migrations": "migration",
+    "migrationFormat": "prisma"
+  },
+  "synthetic": {
+    "model": "Survey",
+    "table": "Survey",
+    "column": "hiddenFields",
+    "sql": "ALTER TABLE \"public\".\"Survey\" ADD COLUMN \"crashpad_required\" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE \"public\".\"Survey\" ALTER COLUMN \"crashpad_required\" DROP DEFAULT;",
+    "expect": "creates on Survey with the baseline client fail after the migration"
+  }
+}

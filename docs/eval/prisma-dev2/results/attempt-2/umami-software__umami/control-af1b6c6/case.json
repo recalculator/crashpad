@@ -1,0 +1,9 @@
+{
+  "id": "umami-software__umami-control-af1b6c6",
+  "kind": "control",
+  "baseline": "c0ea3aefbee7a3429ee2f824b06dc4a9dbe0b7e1",
+  "candidate": "af1b6c6efcadd65136a9ec3db6b8ec20962a8a69",
+  "repository": "umami-software/umami",
+  "projectDir": ".",
+  "selectedBy": "most recent first-parent commits at or before dbb8d606fbd4 that add a migration.sql"
+}

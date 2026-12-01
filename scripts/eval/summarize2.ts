@@ -54,7 +54,9 @@ for (const { repository, revision } of proto.repositories) {
     const base = pf.filter((f) => f.question === "baseline-query-on-migrated-schema");
     const cand = pf.filter((f) => f.question === "candidate-query-on-migrated-schema");
     const n = (xs: typeof pf, s: string) => xs.filter((f) => f.status === s).length;
-    const runnerUnsupported = ((q?.unsupported ?? []) as { via: string; reason: string }[]).filter((u) => u.via === "prisma-model" && /^runtime inputs can't be chosen|^choosing inputs failed/.test(u.reason));
+    // Static discovery's reasons have known prefixes; everything else was decided after the call reached Prisma's runner (or its client couldn't be prepared).
+    const STATIC = /^the call's arguments can't|^a Prisma Client extension|^the PrismaClient|^the client is extended|^the client's|^the model is chosen|^the call passes|^the Prisma client is provided|^the PrismaClient's|middleware/;
+    const runnerUnsupported = ((q?.unsupported ?? []) as { via: string; reason: string }[]).filter((u) => u.via === "prisma-model" && !STATIC.test(u.reason));
     const compared = base.filter((f) => ["same", "regression", "changed-result"].includes(f.status));
     const resultOnly = compared.filter((f) => f.status === "same" && (f.stateNotCompared || f.notes?.some((x) => /left in its tables wasn't compared/.test(x))));
     const failedAtBaseline = n(base, "could-not-run-at-baseline");
@@ -66,15 +68,18 @@ for (const { repository, revision } of proto.repositories) {
     if (def.kind === "additive") expected = flagged.length ? `**${flagged.length} unexpected**` : "none flagged ✓";
     if (def.kind === "breaking-rename" && def.synthetic?.column) {
       const col = def.synthetic.column as string;
-      const touches = base.filter((f) => ((f as unknown as { sql: string }).sql ?? "").includes(`"${col}"`) && f.status !== "could-not-run-at-baseline");
+      // Table-qualified, as Prisma's SQL names columns: "Table"."column".
+      const ref = `"${def.synthetic.table}"."${col}"`;
+      const uses = (f: (typeof base)[number]) => ((f as unknown as { sql: string }).sql ?? "").includes(ref);
+      const touches = base.filter((f) => uses(f) && f.status !== "could-not-run-at-baseline");
       const caught = touches.filter((f) => f.status === "regression").length;
-      const outside = flagged.filter((f) => !((f as unknown as { sql: string }).sql ?? "").includes(`"${col}"`)).length;
-      expected = `${caught} of ${touches.length} calls using "${col}" flagged${outside ? `; **${outside} flagged outside**` : ""}`;
+      const outside = flagged.filter((f) => !uses(f)).length;
+      expected = `${caught} of ${touches.length} calls using ${ref} flagged${outside ? `; **${outside} flagged outside**` : ""}`;
     }
     if (def.kind === "breaking-required") {
       const creates = base.filter((f) => /^\s*INSERT INTO/im.test((f as unknown as { sql: string }).sql ?? "") && ((f as unknown as { sql: string }).sql ?? "").includes(`"${def.synthetic?.table}"`));
       const ran = creates.filter((f) => f.status !== "could-not-run-at-baseline");
-      expected = `${ran.filter((f) => f.status === "regression").length} of ${ran.length} inserts into ${def.synthetic?.table} flagged${creates.length - ran.length ? ` (${creates.length - ran.length} couldn't run at baseline)` : ""}`;
+      expected = !creates.length ? `no insert into ${def.synthetic?.table} was run: nothing tested` : `${ran.filter((f) => f.status === "regression").length} of ${ran.length} inserts into ${def.synthetic?.table} flagged${creates.length - ran.length ? ` (${creates.length - ran.length} couldn't run at baseline)` : ""}`;
     }
     if (def.kind === "control" && flagged.length) notes.push(`${flagged.length} flagged (to classify)`);
     const fid = q?.prisma?.fidelity;

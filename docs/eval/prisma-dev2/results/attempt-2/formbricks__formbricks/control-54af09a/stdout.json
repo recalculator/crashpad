@@ -1,0 +1,11 @@
+{
+  "exitCode": 2,
+  "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+  "newMigrations": [],
+  "problems": [
+    {
+      "kind": "baseline",
+      "message": "Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available"
+    }
+  ]
+}

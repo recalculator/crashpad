@@ -1,0 +1,19 @@
+{
+  "id": "formbricks__formbricks-additive",
+  "kind": "additive",
+  "baseline": "aa4a0a55b26fc7a9fcb745f4d453bca141c270b9",
+  "candidate": "594bca8753d473c10a818de27d7f2c858d3a14de",
+  "repository": "formbricks/formbricks",
+  "projectDir": "packages/database",
+  "database": {
+    "migrations": "migration",
+    "migrationFormat": "prisma"
+  },
+  "synthetic": {
+    "model": "Survey",
+    "table": "Survey",
+    "column": "hiddenFields",
+    "sql": "ALTER TABLE \"public\".\"Survey\" ADD COLUMN \"crashpad_probe\" TEXT;",
+    "expect": "no regression or changed result from the migration"
+  }
+}

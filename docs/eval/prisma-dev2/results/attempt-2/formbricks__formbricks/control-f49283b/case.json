@@ -1,0 +1,13 @@
+{
+  "id": "formbricks__formbricks-control-f49283b",
+  "kind": "control",
+  "baseline": "d85bbe3df9bdbe5d1ebcc21d9ea24285ce2dbca2",
+  "candidate": "f49283b98af3e096b27aed23e9091def869ec769",
+  "repository": "formbricks/formbricks",
+  "projectDir": "packages/database",
+  "database": {
+    "migrations": "migration",
+    "migrationFormat": "prisma"
+  },
+  "selectedBy": "most recent first-parent commits at or before aa4a0a55b26f that add a migration.sql"
+}

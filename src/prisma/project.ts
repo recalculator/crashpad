@@ -79,8 +79,15 @@ export async function prismaSetup(source: Source, root: string): Promise<PrismaS
   return { schemaPath: null, schemas: list, owners, schemaProblem: `several Prisma schemas were found (${list.join(", ")})`, versions };
 }
 
-async function prismaFiles(source: Source, folder: string): Promise<string[]> {
-  return ((await source.listFiles(folder)) ?? []).filter((f) => f.endsWith(".prisma"));
+/** The .prisma files of a multi-file schema folder, relative to it, including subfolders (as Prisma reads them). */
+export async function prismaFiles(source: Source, folder: string, depth = 0): Promise<string[]> {
+  const here = ((await source.listFiles(folder)) ?? []).filter((f) => f.endsWith(".prisma"));
+  if (depth >= 4) return here;
+  for (const d of (await source.listDirs(folder)) ?? []) {
+    if (d === "migrations" || d.startsWith(".") || d === "node_modules") continue;
+    for (const f of await prismaFiles(source, join(folder, d), depth + 1)) here.push(`${d}/${f}`);
+  }
+  return here.sort();
 }
 
 export interface PreparedSchema {

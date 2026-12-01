@@ -1,0 +1,8 @@
+exit 0 after 239 s
+
+[0.0s] discovering the database configuration
+[0.3s] using the explicit database configuration from the case: {"migrations":"migration","migrationFormat":"prisma"}
+[0.3s] database configuration: {"migrations":"migration","migrationFormat":"prisma"}
+[0.3s] discovering application queries (baseline and candidate)
+[225.5s] queries: 62 resolved, 136 not resolvable, 4000 files scanned at baseline
+[238.3s] building baseline database crashpad_base_mx4esa8j_ee13ca04

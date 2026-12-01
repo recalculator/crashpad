@@ -5,6 +5,7 @@ import type { Discovery } from "../suite/runner.ts";
 import type { Area } from "../suite/types.ts";
 import { parseDotenvExample } from "../engines/env.ts";
 import { readPrismaConfig } from "../prisma/config.ts";
+import { prismaFiles } from "../prisma/project.ts";
 
 /**
  * Discovery for ONE supported stack: Node.js / TypeScript applications backed by
@@ -163,7 +164,7 @@ export async function discoverNode(source: Source, dir: string): Promise<Discove
     if (pcfg.schema) {
       const sp = toProject(pcfg.schema);
       const file = sp.endsWith(".prisma") ? await read(sp) : null;
-      const folder = file === null ? ((await source.listFiles(projectPath(dir, sp))) ?? []).filter((f) => f.endsWith(".prisma")) : [];
+      const folder = file === null ? await prismaFiles(source, projectPath(dir, sp)) : [];
       if (file !== null) prismaSchema = file;
       else if (folder.length) prismaSchema = (await Promise.all(folder.map((f) => read(`${sp}/${f}`)))).join("\n");
     }

@@ -26,7 +26,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { discoverNode } from "../../src/discovery/node.ts";
-import { prismaSetup } from "../../src/prisma/project.ts";
+import { prismaFiles, prismaSetup } from "../../src/prisma/project.ts";
 import { discoverQueries } from "../../src/queries/extract.ts";
 import { GitSource } from "../../src/source.ts";
 import { reasonClass } from "./reasons.ts";
@@ -99,7 +99,7 @@ function modelFromSchema(text: string, name: string): ModelInfo | null {
 async function schemaText(src: GitSource, sc: string): Promise<string> {
   const one = await src.readFile(sc);
   if (one !== null) return one;
-  const files = ((await src.listFiles(sc)) ?? []).filter((f) => f.endsWith(".prisma"));
+  const files = await prismaFiles(src, sc);
   return (await Promise.all(files.map((f) => src.readFile(`${sc}/${f}`)))).join("\n");
 }
 

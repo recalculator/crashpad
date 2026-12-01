@@ -83,9 +83,11 @@ describe("Prisma schema preparation", () => {
     expect(r6.ok && r6.schema.text).toMatch(/url = env\("CRASHPAD_PRISMA_URL"\)/);
   });
 
-  it("joins a multi-file schema folder", async () => {
-    const r = await prepareSchema(new MemSource({ "prisma/schema/base.prisma": SCHEMA.replace(/model User[\s\S]*$/, ""), "prisma/schema/user.prisma": "model User {\n  id Int @id\n}\n" }), "prisma/schema");
+  it("joins a multi-file schema folder, subfolders included (as Prisma reads it)", async () => {
+    const r = await prepareSchema(new MemSource({ "prisma/schema/base.prisma": SCHEMA.replace(/model User[\s\S]*$/, ""), "prisma/schema/user.prisma": "model User {\n  id Int @id\n}\n", "prisma/schema/models/poll.prisma": "model Poll {\n  id Int @id\n}\n", "prisma/schema/migrations/0001_init/migration.sql": "CREATE TABLE x ();\n" }), "prisma/schema");
     expect(r.ok && r.schema.text).toMatch(/model User/);
+    expect(r.ok && r.schema.text).toMatch(/model Poll/);
+    expect(r.ok && r.schema.text).not.toMatch(/CREATE TABLE/);
   });
 });
 
