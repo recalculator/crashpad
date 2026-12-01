@@ -273,7 +273,7 @@ function headline(r: Report): string {
     const checks = s.total ? `; ${s.total} configured check(s) passed` : "";
     if (!q.compared && !q.runsOnMigrated) return `No application query could be compared${q.found ? ` (${q.found} found, ${untested} not tested; see coverage)` : ""}${checks}`;
     const parts = [
-      ...(q.compared ? [`${q.same} of ${q.compared} compared application quer${q.compared === 1 ? "y behaves" : "ies behave"} the same after the migration`] : []),
+      ...(q.compared ? [`${q.same} of ${q.compared} compared application quer${q.compared === 1 ? "y behaves" : "ies behave"} the same after the migration${q.resultOnly ? ` (${q.resultOnly} of them write${q.resultOnly === 1 ? "s" : ""} compared on the result only, not on what was stored)` : ""}`] : []),
       ...(q.runsOnMigrated ? [`${q.runsOnMigrated} new quer${q.runsOnMigrated === 1 ? "y runs" : "ies run"} on the migrated database`] : []),
     ];
     return `${parts.join("; ")}${untested ? `; ${untested} of ${q.found} found weren't tested (see coverage)` : ""}${checks}`;

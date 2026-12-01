@@ -13,6 +13,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import { CaptureIncomplete, isMarker as isSyncMarker, lateWrites, logSync, writtenTables } from "./capture.ts";
 
 interface Call { id: string; model: string; action: string; args: unknown; category: "read" | "write" }
 interface Job {
@@ -35,6 +36,8 @@ interface Run {
   sql: string[];
   state?: Record<string, string[]>;
   stateSkipped?: string;
+  /** The statement log for this call is incomplete: the SQL shown and the written tables aren't known. */
+  captureIncomplete?: string;
   durationMs: number;
 }
 type Outcome = { id: string; status: "unsupported"; reason: string } | { id: string; status: "ran"; inputs: Used[]; notes: string[]; b1?: Run; c1: Run; b2?: Run };
@@ -43,11 +46,13 @@ class Rollback extends Error {
   value: unknown;
   state: Record<string, string[]> | undefined;
   stateSkipped: string | undefined;
-  constructor(value: unknown, state?: Record<string, string[]>, stateSkipped?: string) {
+  captureIncomplete: string | undefined;
+  constructor(value: unknown, state?: Record<string, string[]>, stateSkipped?: string, captureIncomplete?: string) {
     super("crashpad rollback");
     this.value = value;
     this.state = state;
     this.stateSkipped = stateSkipped;
+    this.captureIncomplete = captureIncomplete;
   }
 }
 class Untypable extends Error {}
@@ -504,8 +509,6 @@ function dbCode(e: any): string | null {
   return m ?? null;
 }
 
-const WRITE_TARGET = /^\s*(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+((?:"(?:[^"]|"")+"\.)?"(?:[^"]|"")+")/i;
-
 async function exec(side: { c: any; log: { current: string[] | null } }, call: Call, args: unknown): Promise<Run> {
   const started = Date.now();
   if (Date.now() > job.deadline) return { status: "not-run", sql: [], durationMs: 0 };
@@ -518,30 +521,52 @@ async function exec(side: { c: any; log: { current: string[] | null } }, call: C
       async (tx: any) => {
         if (call.category === "read") await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
         await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${Math.max(1, Math.floor(job.statementTimeoutMs))}`);
-        mark = statements.length;
+        let lost: string | undefined;
+        try {
+          mark = (await logSync(tx, statements)) + 1;
+        } catch (e) {
+          if (!(e instanceof CaptureIncomplete)) throw e;
+          lost = e.message;
+          mark = statements.length;
+        }
         const r = await tx[call.model][call.action](structuredClone(args));
-        end = statements.length;
-        if (call.category !== "write") throw new Rollback(r);
+        try {
+          end = await logSync(tx, statements);
+        } catch (e) {
+          if (!(e instanceof CaptureIncomplete)) throw e;
+          lost ??= e.message;
+        }
+        if (call.category !== "write") throw new Rollback(r, undefined, undefined, lost);
+        // Without a complete log the written tables are unknown: an empty list would read as "wrote nothing".
+        if (lost || end < 0) throw new Rollback(r, undefined, undefined, lost ?? "the statement log for this call is incomplete");
         await tx.$executeRawUnsafe("SET CONSTRAINTS ALL IMMEDIATE");
-        const tables = [...new Set(statements.slice(mark, end).map((s) => WRITE_TARGET.exec(s)?.[1]).filter((x): x is string => !!x))];
         const state: Record<string, string[]> = {};
-        for (const t of tables) {
+        for (const t of writtenTables(statements.slice(mark, end))) {
           const rows = (await tx.$queryRawUnsafe(`SELECT row_to_json(t)::text AS j FROM ${t} t LIMIT ${job.maxRows + 1}`)) as { j: string }[];
           if (rows.length > job.maxRows) throw new Rollback(r, undefined, `${t} holds more than ${job.maxRows} rows`);
           state[t] = rows.map((x) => x.j).sort();
         }
+        // A write of the call that the log shows only after the end marker was logged out of order.
+        try {
+          await logSync(tx, statements);
+        } catch (e) {
+          if (!(e instanceof CaptureIncomplete)) throw e;
+          throw new Rollback(r, undefined, undefined, e.message);
+        }
+        const late = lateWrites(statements, end);
+        if (late.length) throw new Rollback(r, undefined, undefined, `Prisma's query log showed ${late.length} write statement(s) of this call after it had finished, so the tables it wrote aren't reliably known`);
         throw new Rollback(r, state);
       },
       { maxWait: 10_000, timeout: job.statementTimeoutMs * 4 + 5_000 },
     );
     return { status: "error", error: { code: null, name: "internal", message: "the transaction committed instead of rolling back" }, sql: statements.slice(mark), durationMs: Date.now() - started };
   } catch (e) {
-    const sql = statements.slice(mark, end < 0 ? undefined : end).filter((s) => !/^(BEGIN|COMMIT|ROLLBACK)\b/i.test(s.trim()) && !/^SET CONSTRAINTS ALL IMMEDIATE$/.test(s.trim()));
+    const sql = statements.slice(mark, end < 0 ? undefined : end).filter((s) => !/^(BEGIN|COMMIT|ROLLBACK)\b/i.test(s.trim()) && !/^SET CONSTRAINTS ALL IMMEDIATE$/.test(s.trim()) && !isSyncMarker(s));
     if (e instanceof Rollback) {
       const value = normalize(e.value);
       if (Array.isArray(value) && value.length > job.maxRows) return { status: "truncated", sql, durationMs: Date.now() - started };
       if (JSON.stringify(value).length > 4_000_000) return { status: "truncated", sql, durationMs: Date.now() - started };
-      return { status: "ok", result: value, sql, ...(e.state ? { state: e.state } : {}), ...(e.stateSkipped ? { stateSkipped: e.stateSkipped } : {}), durationMs: Date.now() - started };
+      return { status: "ok", result: value, sql, ...(e.state ? { state: e.state } : {}), ...(e.stateSkipped ? { stateSkipped: e.stateSkipped } : {}), ...(e.captureIncomplete ? { captureIncomplete: e.captureIncomplete } : {}), durationMs: Date.now() - started };
     }
     const err = e as { name?: string; code?: string; message?: string };
     const message = String(err.message ?? e).replace(/\s+/g, " ").trim().slice(0, 1200);

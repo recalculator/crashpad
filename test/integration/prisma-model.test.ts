@@ -115,7 +115,7 @@ describe("Prisma model calls through Prisma's engine", () => {
   it("passes an additive change and shows the SQL, inputs and what wasn't run", async () => {
     const r = await check({ "prisma/schema.prisma": schema("\n  nickname  String?"), "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' }, "additive");
     const q = r.report.database!.queries!;
-    const dump = JSON.stringify({ findings: q.findings.map((f) => [f.origin.line, f.status, f.message]), unsupported: q.unsupported.map((u) => [u.origin.line, u.reason]), prisma: q.prisma }, null, 1);
+    const dump = JSON.stringify({ findings: q.findings.map((f) => [f.origin.line, f.status, f.message, f.notes, f.sql]), unsupported: q.unsupported.map((u) => [u.origin.line, u.reason]), prisma: q.prisma }, null, 1);
     expect(q.prisma?.baseline.version, dump).toBe(PRISMA);
     expect(q.prisma?.baseline.schemaNotes.join(" "), dump).toMatch(/generators not run: zod/);
     // findUnique with a runtime id: sampled from the generated data.

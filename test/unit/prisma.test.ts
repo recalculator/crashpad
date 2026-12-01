@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inputDependent } from "../../src/prisma/engine.ts";
+import { compareState, inputDependent } from "../../src/prisma/engine.ts";
 import { prepareSchema, prismaSetup, prismaVersionProblem, schemaForCall } from "../../src/prisma/project.ts";
 import { toolchainEnv } from "../../src/prisma/toolchain.ts";
 import type { Source } from "../../src/source.ts";
@@ -124,5 +124,17 @@ describe("Prisma execution environment and failure classes", () => {
     expect(inputDependent({ code: "23505", name: "P2002" })).toBe(true);
     expect(inputDependent({ code: null, name: "P2022" })).toBe(false);
     expect(inputDependent({ code: "42703", name: "P2010" })).toBe(false);
+  });
+
+  it("compares written tables only when identical baseline runs agree on them", () => {
+    const row = ['{"id":1,"title":"x"}'];
+    // The migrated run wrote to a table the baseline didn't: a real difference, naming the side.
+    const real = compareState({}, { '"public"."posts"': row }, {});
+    expect(real.difference).toMatch(/"public"\."posts" on the migrated database only/);
+    // The two baseline runs disagree: the capture is unreliable, so neither a match nor a difference is claimed.
+    const unreliable = compareState({}, { '"public"."posts"': row }, { '"public"."posts"': row });
+    expect(unreliable.difference).toBeNull();
+    expect(unreliable.incomplete).toMatch(/two identical baseline runs showed writes to different tables/);
+    expect(compareState({ t: row }, { t: row }, { t: row }).difference).toBeNull();
   });
 });

@@ -66,16 +66,17 @@ export interface PrismaRunInput {
 }
 
 interface Used { n: number; expr: string; at: string; value: string | null; source: "sampled-from-data" | "generated" | "literal" | "default"; basis: string }
-interface Run {
+export interface Run {
   status: "ok" | "error" | "timeout" | "truncated" | "invalid" | "not-run";
   result?: unknown;
   error?: { code: string | null; name: string; message: string };
   sql: string[];
   state?: Record<string, string[]>;
   stateSkipped?: string;
+  captureIncomplete?: string;
   durationMs: number;
 }
-type Outcome = { id: string; status: "unsupported"; reason: string } | { id: string; status: "ran"; inputs: Used[]; notes: string[]; b1?: Run; c1: Run; b2?: Run };
+export type Outcome = { id: string; status: "unsupported"; reason: string } | { id: string; status: "ran"; inputs: Used[]; notes: string[]; b1?: Run; c1: Run; b2?: Run };
 
 function exactVersion(setup: PrismaSetup | undefined): { version: string; from: string } | { problem: string } {
   const vs = setup?.versions ?? [];
@@ -272,7 +273,7 @@ function errText(r: Run): string {
   return `${r.error.name}${r.error.code ? ` (SQLSTATE ${r.error.code})` : ""}: ${r.error.message}`;
 }
 
-function toFinding(call: PrismaCall, r: Extract<Outcome, { status: "ran" }>, question: QueryFinding["question"], side: PrismaSideInfo): QueryFinding {
+export function toFinding(call: PrismaCall, r: Extract<Outcome, { status: "ran" }>, question: QueryFinding["question"], side: PrismaSideInfo): QueryFinding {
   const shown = question === "candidate-query-on-migrated-schema" ? r.c1 : r.b1!;
   const params: ParamUsed[] = r.inputs.map((u, i) => ({ n: i + 1, value: u.value, source: u.source, basis: `${u.basis}, for ${u.expr} at ${u.at}` }));
   const notes: string[] = [...r.notes];
@@ -293,7 +294,7 @@ function toFinding(call: PrismaCall, r: Extract<Outcome, { status: "ran" }>, que
 
   if (question === "candidate-query-on-migrated-schema") {
     const c = r.c1;
-    if (c.status === "ok") return done("runs-on-migrated", "New Prisma call runs on the migrated database", { notes: [...notes, "a call that is new in this commit has no baseline result to compare; only whether it runs was checked"] });
+    if (c.status === "ok") return done("runs-on-migrated", "New Prisma call runs on the migrated database", { notes: [...notes, "a call that is new in this commit has no baseline result to compare; only whether it runs was checked", ...(c.captureIncomplete ? [`the SQL shown may be incomplete: ${c.captureIncomplete}`] : [])] });
     if (c.status === "error" && inputDependent(c.error)) return done("inconclusive", `New Prisma call fails with the inputs Crashpad chose: ${errText(c)}. This is a data or constraint failure for these synthetic inputs, not evidence that the call can't run on the migrated schema; there is no baseline run to compare it with`);
     if (c.status === "error") return done("regression", `New Prisma call fails on the migrated database: ${errText(c)}`);
     return done("inconclusive", `New Prisma call: ${c.status === "timeout" ? "exceeded the statement time limit" : c.status === "truncated" ? "returned too many rows to compare" : "not run (time limit)"}`);
@@ -318,13 +319,21 @@ function toFinding(call: PrismaCall, r: Extract<Outcome, { status: "ran" }>, que
   }
   if (JSON.stringify(stripVolatile(b1.result, volatile, "")) !== JSON.stringify(stripVolatile(c1.result, volatile, ""))) notes.push("the same records came back in a different order; this isn't counted as a difference");
   if (call.category === "write") {
+    // Missing evidence about what was stored is never a pass: the result matched, the rest is unknown.
+    const lost = b1.captureIncomplete ?? c1.captureIncomplete ?? b2.captureIncomplete;
+    if (lost) return done("inconclusive", `Same result, but what the call stored couldn't be compared: ${lost}`);
     if (b1.state && c1.state) {
       const st = compareState(b1.state, c1.state, b2.state ?? null);
       notes.push(...st.notes);
+      if (st.incomplete) return done("inconclusive", `Same result, but what the call stored couldn't be compared: ${st.incomplete}`);
       notes.push(`stored data was compared in the table(s) Prisma's SQL wrote to (${Object.keys(b1.state).join(", ") || "none"}); rows changed elsewhere by cascades or triggers weren't compared`);
       if (st.difference) return done("changed-result", `The database holds different data after the call: ${st.difference}`, { diff: { state: st.difference } });
-    } else notes.push(`what the call left in its tables wasn't compared: ${b1.stateSkipped ?? c1.stateSkipped ?? "the written tables couldn't be identified from Prisma's SQL"}; only the result was`);
-  }
+    } else {
+      const why = b1.stateSkipped ?? c1.stateSkipped ?? b2.stateSkipped ?? "the written tables couldn't be identified from Prisma's SQL";
+      notes.push(`what the call left in its tables wasn't compared: ${why}; only the result was`);
+      return done("same", "Same result before and after the migration (stored data not compared)", { stateNotCompared: why });
+    }
+  } else if (b1.captureIncomplete ?? c1.captureIncomplete) notes.push(`the SQL shown may be incomplete: ${b1.captureIncomplete ?? c1.captureIncomplete}`);
   return done("same", "Same result before and after the migration");
 }
 
@@ -403,11 +412,15 @@ function describeDiff(a: unknown, b: unknown, at: string): string[] {
   return JSON.stringify(a) === JSON.stringify(b) ? [] : [`${here} was ${JSON.stringify(a)?.slice(0, 80)}, now ${JSON.stringify(b)?.slice(0, 80)}`];
 }
 
-function compareState(b1: Record<string, string[]>, c1: Record<string, string[]>, b2: Record<string, string[]> | null): { difference: string | null; notes: string[] } {
+export function compareState(b1: Record<string, string[]>, c1: Record<string, string[]>, b2: Record<string, string[]> | null): { difference: string | null; incomplete?: string; notes: string[] } {
   const notes: string[] = [];
+  // Two identical baseline runs that disagree on which tables were written mean the capture
+  // can't be relied on for this call: neither a difference nor a match is established.
+  const names = (x: Record<string, string[]>) => Object.keys(x).sort().join(",");
+  if (b2 && names(b1) !== names(b2)) return { difference: null, incomplete: `two identical baseline runs showed writes to different tables (${names(b1) || "none"} / ${names(b2) || "none"})`, notes };
   const tables = new Set([...Object.keys(b1), ...Object.keys(c1)]);
   for (const t of tables) {
-    if (!b1[t] || !c1[t]) return { difference: `the call wrote to ${t} on only one of the databases`, notes };
+    if (!b1[t] || !c1[t]) return { difference: `the call wrote to ${t} on the ${b1[t] ? "baseline" : "migrated"} database only (tables written: baseline ${names(b1) || "none"}; migrated ${names(c1) || "none"})`, notes };
     const r1 = b1[t]!.map((x) => JSON.parse(x) as Record<string, unknown>);
     const rc = c1[t]!.map((x) => JSON.parse(x) as Record<string, unknown>);
     const volatile = new Set<string>();

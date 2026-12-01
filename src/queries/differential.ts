@@ -66,6 +66,8 @@ export interface QueryFinding {
   notes: string[];
   diff?: { columns?: string[]; missingRows?: number; extraRows?: number; samples?: { missing: Row[]; extra: Row[] }; state?: string };
   compiledWith?: string;
+  /** A write judged the same on its result only: what it stored wasn't compared, and why. */
+  stateNotCompared?: string;
 }
 
 export interface QueryCoverage {
@@ -76,6 +78,8 @@ export interface QueryCoverage {
   compared: number;
   /** Of `compared`, those that behaved the same. */
   same: number;
+  /** Of `same`, writes compared on their result only: what they stored wasn't compared. */
+  resultOnly: number;
   /** Candidate-only queries that ran on the migrated database (nothing to compare). */
   runsOnMigrated: number;
   regressions: number;
@@ -491,6 +495,7 @@ export async function compareQuery(base: PgSession, cand: PgSession, q: Discover
   } else if (q.category === "write") {
     const why = b1.stateSkipped ?? c1.stateSkipped ?? "the written table couldn't be identified";
     notes.push(`what the statement left in its table wasn't compared: ${why}; only the result and affected rows were`);
+    return { ...head, params, status: "same", message: "Same result before and after the migration (stored data not compared)", baseline: b1.run, candidate: c1.run, notes, stateNotCompared: why };
   }
   return { ...head, params, status: "same", message: "Same result before and after the migration", baseline: b1.run, candidate: c1.run, notes };
 }
@@ -554,6 +559,7 @@ function coverageOf(findings: QueryFinding[], unsupported: UnsupportedQuery[], f
       tested: findings.length,
       compared: findings.filter((f) => f.question === "baseline-query-on-migrated-schema" && (f.status === "same" || f.status === "regression" || f.status === "changed-result")).length,
       same: count("same"),
+      resultOnly: findings.filter((f) => f.status === "same" && f.stateNotCompared).length,
       runsOnMigrated: count("runs-on-migrated"),
       regressions: count("regression"),
       changed: count("changed-result"),
