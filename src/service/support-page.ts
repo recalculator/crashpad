@@ -29,7 +29,7 @@ export const SUPPORT_HTML = `<!doctype html>
   <h1>Support and coverage</h1>
   <p class="lede">What Crashpad ${esc(VERSION)} checks, for which projects, and how that was tested. This page is about compatibility. It is not a service-status page: the hosted setup service has no public uptime monitoring, so nothing here says whether it is up.</p>
 
-  <p class="lede"><strong>Prisma projects:</strong> only Prisma's raw queries are tested. Prisma model calls (findMany, update, …) are found and listed but not tested, and they're usually nearly all of a Prisma project's queries: on the pinned Documenso revisions in the backtests, 2 or 3 of about 700 query sites could be tested.</p>
+  <p class="lede"><strong>Prisma projects:</strong> Prisma model calls (findMany, update, …) are tested only in a narrow case: Prisma 4.7 to 6.x on PostgreSQL, a client created with new PrismaClient() and reached through imports, no query or result extension, middleware or query-changing client option, and arguments that can be reconstructed from source. On four repositories pinned before the work began, none could be tested: all four use Prisma 7. On the development project Documenso, 449 of 744 call sites were compared.</p>
 
   <h2>What a check does</h2>
   ${li([
@@ -58,7 +58,8 @@ export const SUPPORT_HTML = `<!doctype html>
   ${li([
     `node-postgres (${code("pg")}): ${code("pool.query(text, values)")}, clients from ${code("pool.connect()")}, ${code("{ text, values }")} objects, and functions that pass their arguments straight to ${code("query")}.`,
     `postgres.js: tagged templates and ${code("sql.unsafe(text, values)")}.`,
-    `Prisma Client raw queries only: ${code("$queryRaw`…`")}, ${code("$executeRaw`…`")} and their ${code("Unsafe")} forms. Not Prisma model calls (see below).`,
+    `Prisma Client raw queries: ${code("$queryRaw`…`")}, ${code("$executeRaw`…`")} and their ${code("Unsafe")} forms.`,
+    "Prisma Client model calls, Prisma 4.7 to 6.x: run through Prisma's own engine, with Prisma Client generated at your exact version from the baseline schema (project generators never run), in a rolled-back transaction on both databases. Runtime values are synthetic inputs typed from the schema, listed in each finding. A write whose stored rows couldn't be captured completely is inconclusive.",
     "Drizzle query builder chains, relational queries and sql templates, compiled with drizzle-orm against tables rebuilt from your schema module's pgTable declarations.",
     `Kysely query builder chains, expression-builder callbacks and sql templates, compiled with kysely (CamelCasePlugin and other SQL-neutral plugins supported), including ${code("$kysely")} chains from prisma-extension-kysely.`,
     "Builder chains are compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when your lockfile (or, without one, package.json) names the same release line: the same major version, and the same minor for 0.x. A Drizzle casing option or Kysely configuration known only at runtime isn't assumed; those queries are listed as not tested.",
@@ -69,7 +70,8 @@ export const SUPPORT_HTML = `<!doctype html>
   <h2>Found but not tested</h2>
   <p>Listed in every report with the file, line and reason; never counted as passing.</p>
   ${li([
-    "Prisma Client model calls (findMany, update, …): Prisma's query engine writes that SQL at runtime.",
+    "Prisma model calls outside the supported case: Prisma 7 and later or before 4.7; clients with a $extends query or result component, an unreadable extension, $use middleware or query-changing options; arguments only known at runtime (a whole where or data object from a helper, spreads, conditional parts, computed keys).",
+    "Not recognized at all, so in no count: Prisma clients provided by dependency injection (for example a NestJS service that extends PrismaClient) or reached through another object's property. When a project depends on @prisma/client and no model call is recognized, the report says so.",
     "Builder chains compiled with a library version incompatible with yours, or whose configuration is only known at runtime.",
     "SQL built at runtime: string concatenation with variables, table or column names from variables, Prisma.sql/Prisma.join fragments, postgres.js fragments and helpers.",
     "Builder queries built over several statements (a let variable extended conditionally), and chains that call your own helper functions.",

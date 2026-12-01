@@ -43,7 +43,7 @@ for (const { repository, revision } of proto.repositories) {
   const reasons = Object.entries(st.notTestedByReason as Record<string, number>).filter(([k]) => k.startsWith("prisma-model")).sort((a, b) => b[1] - a[1]);
   if (reasons.length) md.push("<details><summary>Why calls weren't reconstructed</summary>", "", ...reasons.map(([k, v]) => `- ${v}: ${k.replace(/^prisma-model: /, "")}`), "", "</details>", "");
   const cases = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, "case.json"))).sort();
-  md.push("| Case | Exit | Prisma calls run | Compared | Same | Regression | Changed | New, ran on migrated | Couldn't run at baseline | Inconclusive | Not run (reached runner) | Expected detections | Notes |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  md.push("| Case | Exit | Prisma calls run | Compared | Same | of which writes matched on result only | Regression | Changed | New, ran on migrated | Couldn't run at baseline | Inconclusive | Not run (reached runner) | Expected detections | Notes |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   const repoOut: Record<string, unknown> = { static: st, probe, cases: {} };
   for (const c of cases) {
     const def = read(path.join(dir, c, "case.json"));
@@ -87,7 +87,7 @@ for (const { repository, revision } of proto.repositories) {
     score = { ...score, notRunByReason: why };
     const fid = q?.prisma?.fidelity;
     if (fid) notes += ` fidelity ${fid.notComparable ? `not comparable (${fid.notComparable})` : `${fid.matches}/${fid.compared} SQL matches`}`;
-    md.push(`| ${c} | ${rep.exitCode} | ${q?.prisma?.ran ?? 0} | ${pf.filter((f) => f.question === "baseline-query-on-migrated-schema" && COMPARED.has(f.status)).length} | ${n("same")} | ${n("regression")} | ${n("changed-result")} | ${n("runs-on-migrated")} | ${n("could-not-run-at-baseline")} | ${n("inconclusive")} | ${runnerUnsupported} | ${expected} | ${notes.trim()} |`);
+    md.push(`| ${c} | ${rep.exitCode} | ${q?.prisma?.ran ?? 0} | ${pf.filter((f) => f.question === "baseline-query-on-migrated-schema" && COMPARED.has(f.status)).length} | ${n("same")} | ${pf.filter((f) => f.status === "same" && (f.stateNotCompared || f.notes?.some((x: string) => /left in its tables wasn't compared/.test(x)))).length} | ${n("regression")} | ${n("changed-result")} | ${n("runs-on-migrated")} | ${n("could-not-run-at-baseline")} | ${n("inconclusive")} | ${runnerUnsupported} | ${expected} | ${notes.trim()} |`);
     (repoOut.cases as Record<string, unknown>)[c] = { kind: def.kind, baseline: def.baseline, candidate: def.candidate, exitCode: rep.exitCode, headline: rep.headline, crashpad: rep.crashpad, prisma: q?.prisma ? { ...q.prisma, fidelity: fid ? { ...fid, mismatches: fid.mismatches?.length } : undefined } : null, statuses: Object.fromEntries(["same", "regression", "changed-result", "runs-on-migrated", "could-not-run-at-baseline", "inconclusive"].map((s) => [s, n(s)])), score };
   }
   md.push("");

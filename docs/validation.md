@@ -12,6 +12,19 @@ This is what has been validated, how, and what has not. Dates are 2026-11-26 and
 
 Not tested: PostgreSQL 13–15 and 17+, and Windows. Crashpad needs PostgreSQL 13+ for `DROP DATABASE … WITH (FORCE)`. npm 11 prints harmless `allow-scripts` warnings (for `fsevents`, and for Crashpad's own build script when it is installed from Git or an archive).
 
+## Prisma model calls (branch `feat/prisma-model-coverage`, PR #17, 2026-11-30 to 12-01)
+
+Not released. Evaluation results are in [docs/eval/prisma-heldout](eval/prisma-heldout/README.md) (held-out) and [docs/eval/prisma-dev](eval/prisma-dev/README.md) (development, not evidence for claims).
+
+| What | How | Result |
+|---|---|---|
+| Typecheck and full suite | macOS arm64, Node 26.3.1, PostgreSQL 16.14 | typecheck ✅; **357/357** ✅ at `e636436`. At `2f9b319`, 2 of 3 runs passed 344/344; one run under load (433 s instead of about 240 s) had 3 failures in scenario-repository tests, whose details weren't kept. |
+| Prisma through Prisma's engine | `test/integration/prisma-model.test.ts` (real Prisma 6.8.2 and 6.16.1 with `engineType = "client"`, real PostgreSQL): additive change; a rename caught as P2022; a new call run on the migrated database only; a missing migration caught; the query compiler through `@prisma/adapter-pg` | ✅ 4/4, also on PostgreSQL 13, 14, 15, 17 and 18 in CI, with one exception below |
+| Statement capture | `test/unit/prisma-capture.test.ts`: a simulated query log whose delivery the test controls. In-order, delayed, missing and reordered events; verdicts when capture is incomplete on any run, when identical baseline runs disagree, for a regression or changed result established independently, for a write matched on its result only, and for a read | ✅ 11/11 |
+| Reconstruction and setup | `test/unit/prisma.test.ts` (9), `test/unit/query-discovery.test.ts` (25, including 7 Prisma cases: mutation in place, extensions and options, middleware, the notice for unrecognized or unsupported Prisma) | ✅ |
+| Node 22 | CI job "Typecheck and tests (Node 22.x)" on actual Node 22: run 46545068480 at `6bb3423`, attempts 1–2, and run 46562738363 at `2f9b319`, attempts 1–3 | ✅ 5/5. **The earlier Node 22 failure (run 46403469549) remains unexplained.** These passes don't explain it, and runs on Node 26 locally aren't evidence about Node 22. |
+| One-sided write on PostgreSQL 15 | Run 46562738363, attempt 3, job "Database engine on PostgreSQL 15": the additive-change test reported a write inside a `$transaction` callback as "wrote to posts on only one of the databases" (`changed-result` instead of `same`). | **Cause not confirmed.** Hypothesis: a query-log event delivered after the call resolved. Not reproduced: 7,300 transactions with the same Prisma 6.8.2 client (2,500 in up to 4 concurrent processes, then 4,800 in 16 concurrent processes beside 6 CPU-bound processes) never delivered a statement late. An earlier batch of 2,500 probe transactions isn't counted: they failed to connect (no database user in the URL), so they tested nothing. `1908110` and `f7cc75b` are defensive hardening: capture no longer depends on callback order, and a capture that's incomplete or inconsistent makes the write inconclusive. The test now prints each finding's notes and SQL if it fails again. No development, held-out or backtest report contains a one-sided-write finding. |
+
 ## Release 0.5.0-beta.1: differential testing of database changes (2026-11-30)
 
 | What | How | Result |

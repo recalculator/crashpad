@@ -2,7 +2,7 @@
 
 What Crashpad 0.5.0-beta.1 checks, for which projects, and how that was tested. The same information is on the service's `/support` page. This is about compatibility. It isn't a service-status page: the hosted setup service has no public uptime monitoring.
 
-> **Prisma projects:** only Prisma's raw queries are tested. Prisma model calls (`findMany`, `update`, …) are found and listed but not tested, and they're usually nearly all of a Prisma project's queries. On the pinned Documenso revisions in the [backtests](backtests/README.md#query-coverage), 2 or 3 of about 700 query sites could be tested.
+> **Prisma projects:** Prisma model calls (`findMany`, `update`, …) are tested only in a narrow case: Prisma 4.7 to 6.x on PostgreSQL, a client created with `new PrismaClient()` and reached through imports, no query or result extension, middleware or query-changing client option, and arguments that can be reconstructed from source. On four repositories pinned before the work began, none could be tested (all use Prisma 7). On the development project Documenso, 449 of 744 call sites were compared. See [the evaluation](eval/prisma-heldout/README.md).
 
 ## What a check does
 
@@ -53,7 +53,8 @@ Discovery is static. Files are parsed with `@babel/parser`, never imported. Buil
 |---|---|
 | node-postgres (`pg`) | `pool.query(text, values)`, clients from `pool.connect()`, `{ text, values }` objects, functions that pass their arguments straight to `query` |
 | postgres.js | tagged templates (interpolations become parameters), `sql.unsafe(text, values)` |
-| Prisma Client raw queries (not model calls) | `$queryRaw\`…\``, `$executeRaw\`…\``, `$queryRawUnsafe`, `$executeRawUnsafe` |
+| Prisma Client raw queries  | `$queryRaw\`…\``, `$executeRaw\`…\``, `$queryRawUnsafe`, `$executeRawUnsafe` |
+| Prisma Client model calls | Prisma 4.7–6.x, PostgreSQL. SQL comes from Prisma's own engine: Crashpad generates Prisma Client at the project's exact version from the baseline schema (only the client generator; project generators never run) and runs each call in a rolled-back transaction on both databases. Runtime values are synthetic inputs, typed from the schema and listed in each finding. Calls inside an interactive `$transaction` run on their own. Writes are compared on their result and on the rows of the tables Prisma's SQL wrote to; if that capture is incomplete, the call is inconclusive |
 | Drizzle | query-builder chains, relational queries, `db.execute(sql\`…\`)`, compiled against tables rebuilt from the schema module's `pgTable` declarations; `casing` option honoured |
 | Kysely | query-builder chains, expression-builder callbacks, `sql\`…\`.execute(db)`, and `$kysely` chains from prisma-extension-kysely; CamelCasePlugin, DeduplicateJoinsPlugin, WithSchemaPlugin, ParseJSONResultsPlugin, HandleEmptyInListsPlugin |
 | `.sql` files | statements outside migration folders, `$1…$n` parameters; schema and seed scripts are skipped |
@@ -82,7 +83,11 @@ Traversal limits: 4,000 files, 512 KiB per file, 40 MiB in total, 14 directory l
 
 Every report lists these with the file, line and reason. They're never counted as passing.
 
-- **Prisma model calls** (`findMany`, `update`, …): Prisma's query engine writes that SQL at runtime.
+- **Prisma model calls outside the supported case:**
+  - Prisma 7 and later (driver adapter and `prisma.config.ts`), and versions before 4.7;
+  - clients with a `$extends` query or result component, an extension Crashpad can't read, `$use` middleware, or client options that change queries;
+  - arguments only known at runtime: a whole `where` or `data` object from a variable or helper, spreads, conditional parts, computed keys.
+- **Prisma model calls Crashpad doesn't recognize at all:** a client provided by dependency injection (for example a NestJS service that extends `PrismaClient`) or reached through another object's property (`db.client.user.findMany()`). These appear in no count; when a project depends on `@prisma/client` and no model call is recognized, the report says so.
 - **SQL built at runtime:**
   - concatenation with variables;
   - table or column names from variables;

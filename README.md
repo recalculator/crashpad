@@ -8,7 +8,7 @@
 
 Crashpad tests database changes before they merge. It runs your application's queries against the database before and after a pull request's migrations, using generated data, and reports what breaks and what the migration did to the data. Repairs with Claude are optional.
 
-> **Prisma projects: model calls aren't tested.** Crashpad tests Prisma's raw queries (`$queryRaw`, `$executeRaw` and their `Unsafe` forms). It doesn't test Prisma model calls (`findMany`, `update`, …); it lists them as not tested. In a Prisma codebase those are usually nearly all the queries. On the pinned Documenso revisions in the backtests, 2 or 3 of about 700 query sites could be tested. On such a project, Crashpad mainly checks whether the migrations apply to generated data. Improving this is the [proposed next milestone](docs/plans/prisma-model-coverage.md).
+> **Prisma projects: model calls are tested only in a narrow case.** Crashpad runs Prisma model calls (`findMany`, `update`, …) through Prisma's own engine, at the project's exact Prisma version, only when all of these hold: Prisma 4.7 to 6.x on PostgreSQL; a client created with `new PrismaClient()` and reached through imports; no query or result extension, middleware or query-changing client option; and arguments that can be reconstructed from source. Runtime values are filled with synthetic inputs. On the development project Documenso, 449 of 744 call sites were compared; on Cal.com, none (a query extension). On four repositories pinned before the work began, **none** could be tested: all four use Prisma 7, and two reach their client in ways discovery doesn't follow. See [the evaluation](docs/eval/prisma-heldout/README.md). When a Prisma project's model calls aren't tested, the report says so.
 
 ## A real finding
 
@@ -94,13 +94,14 @@ Measured once, on an Apple Silicon Mac with an empty npm cache: installing the a
 - **Queries found and run:**
   - node-postgres (including wrapper functions);
   - postgres.js;
-  - Prisma raw queries only: `$queryRaw`, `$executeRaw` and their `Unsafe` forms;
+  - Prisma raw queries: `$queryRaw`, `$executeRaw` and their `Unsafe` forms;
+  - Prisma model calls, in the narrow case above, run through Prisma's own engine;
   - Drizzle and Kysely builder chains, including Prisma's `$kysely` extension. They're compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project's lockfile or package.json names a compatible version;
   - `.sql` files.
 
   Clients are followed across modules, tsconfig aliases and workspace packages.
 - **Found but not tested:**
-  - Prisma model calls (`findMany`, `update`, …), usually most of a Prisma project's queries;
+  - Prisma model calls outside that case: Prisma 7, extended clients, arguments built by application helpers or chosen at runtime. A client provided by dependency injection or reached through another object's property isn't recognized at all; the report then says no model call was recognized;
   - builder chains whose library version differs from Crashpad's;
   - SQL built at runtime;
   - multi-step builders;
@@ -134,7 +135,7 @@ When a check fails, **Repair with Claude** starts your own Claude Code cloud tas
 ## Limitations
 
 - **Synthetic evidence.** Results come from generated data and generated inputs. A passing query is evidence for those inputs, not for every production value. A failure on synthetic data can also be a false positive, when the data breaks a rule only your application enforces.
-- **Static discovery.** Discovery can't follow arbitrary dynamic code. Prisma model calls aren't tested, and they're most of a Prisma project's queries: on the pinned Documenso revisions, 2 or 3 of about 700 query sites could be tested.
+- **Static discovery.** Discovery can't follow arbitrary dynamic code. Prisma model calls are tested only in the narrow case described at the top; on four held-out Prisma repositories, none were.
 - **Library versions.** Builder queries are compiled with Crashpad's bundled kysely and drizzle-orm. They're tested only when the project uses the same release line (the same major version, and the same minor for 0.x). When the project's version can't be found, the report says so next to each query.
 - **Failures on synthetic data.** A migration that fails only on generated rows is reported as such. It shows the migration doesn't handle every state the schema allows, not that it fails on your data.
 - **Timing and locks.** These come from a small, idle database and don't predict production downtime.
