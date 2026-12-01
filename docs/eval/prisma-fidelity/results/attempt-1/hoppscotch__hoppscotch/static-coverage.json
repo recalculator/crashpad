@@ -1,0 +1,58 @@
+{
+  "revision": "f690151d3f262c97305f87ddf141c6c39699b21e",
+  "prismaSitesFound": 303,
+  "prismaReconstructed": 272,
+  "prismaNotReconstructed": 31,
+  "sqlResolved": 0,
+  "otherNotTested": 4,
+  "notTestedByReason": {
+    "prisma-model: arguments: other reconstruction failure": 28,
+    "prisma-model: arguments: query parts chosen at runtime (conditional)": 1,
+    "prisma-model: arguments: spread of a runtime value": 2,
+    "prisma-raw: SQL composed at runtime": 4
+  },
+  "callsByModel": {
+    "teamCollection": 35,
+    "userCollection": 32,
+    "teamRequest": 26,
+    "user": 25,
+    "userRequest": 23,
+    "teamMember": 16,
+    "team": 14,
+    "infraConfig": 13,
+    "mockServer": 13,
+    "publishedDocs": 12,
+    "shortcode": 11,
+    "teamEnvironment": 10,
+    "userEnvironment": 9,
+    "infraToken": 6,
+    "mockServerLog": 4,
+    "teamInvitation": 4,
+    "userHistory": 4,
+    "personalAccessToken": 3,
+    "invitedUsers": 3,
+    "verificationToken": 3,
+    "userSettings": 3,
+    "account": 2,
+    "mockServerActivity": 1
+  },
+  "prismaSetup": {
+    "schemaPath": "packages/hoppscotch-backend/prisma/schema.prisma",
+    "schemas": [
+      "packages/hoppscotch-backend/prisma/schema.prisma"
+    ],
+    "owners": {
+      "packages/hoppscotch-backend/prisma/schema.prisma": "packages/hoppscotch-backend"
+    },
+    "versions": [
+      {
+        "version": "7.10.1",
+        "from": "pnpm-lock.yaml",
+        "resolved": true
+      }
+    ]
+  },
+  "clients": [
+    "Prisma Client PrismaService (packages/hoppscotch-backend/src/prisma/prisma.service.ts:7, extends PrismaClient) injected into 22 class(es) (AccessTokenService, AdminService, AuthService, …); Crashpad assumes the injector constructs PrismaService itself; its adapter's schema comes from runtime configuration (parsed.schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema"
+  ]
+}
