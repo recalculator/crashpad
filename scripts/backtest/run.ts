@@ -93,6 +93,8 @@ const result = await runChecks({
   loadProject: (src, dir) => projectFromDatabaseConfig(src, dir, dbConfig, "(discovered)"),
   queries,
   log,
+  // Verification only: keep the baseline and candidate databases for direct inspection.
+  ...(process.env.CRASHPAD_KEEP_DATABASES === "1" ? { keepDatabases: true } : {}),
 });
 const r = result.report;
 const out = {

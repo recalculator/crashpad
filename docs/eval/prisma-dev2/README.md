@@ -52,6 +52,8 @@ The unchanged and additive cases flagged nothing in any repository.
 
 ## Unexpected findings, classified
 
+Final adjudication, with direct database checks and the four classes: [ADJUDICATION.md](ADJUDICATION.md). The table below is the first pass.
+
 Every flag was investigated from the captured SQL, errors and migration text.
 
 | Case | Finding | Class | Evidence |
@@ -59,7 +61,7 @@ Every flag was investigated from the captured SQL, errors and migration text.
 | hoppscotch 803e463 | `publishedDocs.create()` → P2011 | **Real, deploy-window** | The migration makes `PublishedDocs.slug` NOT NULL; the old code doesn't set it. |
 | hoppscotch 1824990 | 17 results whose `orderIndex` changed (2147483646 → 1, -3 → 1), and 15 stored-row differences with equal row counts | **Real effect of the migration, depends on synthetic data** | The first migration recomputes `orderIndex` with `ROW_NUMBER()`. The generated data had boundary values, so the renumbering is visible in results and in stored rows. |
 | hoppscotch 1824990 | 1 stored-row difference with fewer rows ("3 before, 1 after") | **Real effect of the migration** | The second migration changes foreign keys to cascade deletes, so a delete now removes dependent rows. |
-| hoppscotch 1824990 | 7 counts that changed ("count was 1, now 0", "1, now 2") | **Explained by the migration, not traced one by one** | Consistent with filters on `orderIndex` values the renumbering removed or created. |
+| hoppscotch 1824990 | 7 counts that changed ("count was 1, now 0", "1, now 2") | **Intended migration effect** (traced: see ADJUDICATION.md) | Filters on `orderIndex` values the renumbering removed; confirmed by direct SQL on both databases. |
 | rallly ddfc944 | 5 calls → P2022, `subscriptions.api_poll_limit` doesn't exist | **Real, deploy-window** | The migration drops `api_poll_limit` and `api_poll_retained_limit`; the old code selects and writes them. |
 | umami af1b6c6 | 3 calls → P2022, `website.replay_enabled` doesn't exist | **Real, deploy-window** | The migration renames `replay_enabled` to `recorder_enabled`. |
 
