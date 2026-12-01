@@ -357,7 +357,7 @@ describe("Prisma model calls: reconstruction", () => {
       "src/audit.ts": 'import { PrismaClient } from "@prisma/client";\nexport class Audit {\n  private db = new PrismaClient();\n  log() { return this.db.auditLog.count(); }\n}\n',
     });
     expect(d.prismaCalls!.map((c) => [c.origin.path, c.model]).sort()).toEqual([["src/audit.ts", "auditLog"], ["src/user/user.service.ts", "user"]]);
-    expect(d.clients.join("\n")).toMatch(/PrismaService .* injected into UserService .*assumes the injector constructs PrismaService itself/);
+    expect(d.clients.join("\n")).toMatch(/PrismaService .* injected into 1 class\(es\) \(UserService\); Crashpad assumes the injector constructs PrismaService itself/);
     expect(d.clients.join("\n")).toMatch(/schema comes from runtime configuration \(parsed\.schema\)/);
     expect(d.unsupported.find((u) => u.origin.path === "src/team/team.service.ts")?.reason).toMatch(/provided by dependency injection as PrismaClient/);
   });

@@ -693,7 +693,11 @@ class Discoverer {
     const found: { omit?: unknown } = {};
     const why = superCall ? prismaOptionsEffect((superCall as AstNode).arguments[0], where.m, notes, this.resolver, found) : null;
     const owner = cls.id?.name ?? "a class";
-    this.clientsSeen.add(`Prisma Client ${decl.id.name} (${where.m.path}:${decl.loc?.start.line ?? 1}, extends PrismaClient) injected into ${owner} (${info.m.path}); Crashpad assumes the injector constructs ${decl.id.name} itself${notes.length ? `; ${notes.join("; ")}` : ""}`);
+    // One line per injected client class (see finishPrisma), not one per class it's injected into.
+    const key = `${where.m.path}:${decl.loc?.start.line ?? 1}`;
+    const inj = this.injections.get(key) ?? { name: decl.id.name as string, at: key, owners: new Set<string>(), notes };
+    inj.owners.add(owner);
+    this.injections.set(key, inj);
     return why ? { kind: "prisma", blocked: why, at: where.m.path } : { kind: "prisma", at: where.m.path, ...(found.omit ? { omit: found.omit } : {}) };
   }
 
@@ -1163,6 +1167,8 @@ class Discoverer {
     }
   }
 
+  injections = new Map<string, { name: string; at: string; owners: Set<string>; notes: string[] }>();
+
   pendingSpecial: {
     fn: AstNode;
     fnName: string;
@@ -1315,6 +1321,10 @@ class Discoverer {
 
   /** Called after every module is extracted: decide whether Prisma middleware applies. */
   finishPrisma(): void {
+    for (const inj of this.injections.values()) {
+      const owners = [...inj.owners].sort();
+      this.clientsSeen.add(`Prisma Client ${inj.name} (${inj.at}, extends PrismaClient) injected into ${owners.length} class(es) (${owners.slice(0, 3).join(", ")}${owners.length > 3 ? ", …" : ""}); Crashpad assumes the injector constructs ${inj.name} itself${inj.notes.length ? `; ${inj.notes.join("; ")}` : ""}`);
+    }
     const applied = this.prismaMiddleware.filter((u) => {
       if (!u.helper) return true;
       // Applied if the helper is referenced anywhere other than its own declaration.
