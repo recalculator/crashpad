@@ -266,6 +266,20 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
     expect(at(rename, 3)?.status, d2).toBe("same"); // users only
   }, 600_000);
 
+  it("applies the project's global omit to its own client: dropping an omitted column doesn't break a plain read", async () => {
+    const withSecret = v7schema().replace("posts     Post[]", 'posts     Post[]\n  secret    String?\n  @@map("users")').replace(/(secret    String\?\n  @@map\("users"\))\n  @@map\("users"\)/, "$1");
+    const r7 = repoWith({
+      "prisma/schema.prisma": withSecret,
+      "prisma/migrations/0001_init/migration.sql": `${BASE_FILES["prisma/migrations/0001_init/migration.sql"]}ALTER TABLE "users" ADD COLUMN "secret" TEXT;\n`,
+      "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nconst OMIT = { user: { secret: true } } as const;\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }), omit: OMIT });\nexport const audited = prisma;\n',
+    });
+    const r = await change(r7, "drop-secret", { "prisma/migrations/0002_drop/migration.sql": 'ALTER TABLE "users" DROP COLUMN "secret";\n' });
+    const dump = dumpOf(r);
+    expect(r.report.database!.queries!.coverage.clients.join(" "), dump).toMatch(/global omit/);
+    // byId: findUnique without select. The app's client never selects users.secret, and neither does Crashpad's.
+    expect(at(r, 3)?.status, dump).toBe("same");
+  }, 600_000);
+
   it("doesn't run calls on a client whose adapter sets a different schema, and says why", async () => {
     const r7 = repoWith({ "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: "analytics" }) });\nexport const audited = prisma;\n' });
     const r = await change(r7, "additive", { "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' });

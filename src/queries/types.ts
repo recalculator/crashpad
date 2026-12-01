@@ -92,6 +92,8 @@ export interface PrismaCall {
   clientAt?: string;
   /** The call is inside an interactive `$transaction(async (tx) => …)` callback. */
   inTransactionCallback: boolean;
+  /** The client's static global omit (PrismaClient option), applied to Crashpad's client too. */
+  omit?: unknown;
   /** model.action + canonical arguments: matches the same call across commits. */
   key: string;
   construct: string;

@@ -42,7 +42,7 @@ type ClientKind =
   | { kind: "pg-wrapper"; textArg: number; valuesArg: number | null; via: string }
   | { kind: "postgres-js" }
   /** `blocked`: why model calls on this client can't be run as written (query/result extensions…). `tx`: an interactive-transaction callback's client. */
-  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string }
+  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string; omit?: unknown }
   | { kind: "drizzle"; init: AstNode | null; module: ParsedModule | null }
   | { kind: "kysely"; init: AstNode | null; module: ParsedModule | null };
 
@@ -491,9 +491,10 @@ class Discoverer {
         if (lib && lib.source === "pg" && (lib.name === "Pool" || lib.name === "Client")) return this.seen({ kind: "pg" }, info, e);
         if (lib && /(^@prisma\/client$|prisma|\/client$)/.test(lib.source) && lib.name === "PrismaClient") {
           const notes: string[] = [];
-          const why = prismaOptionsEffect(e.arguments[0], info.m, notes);
+          const found: { omit?: unknown } = {};
+          const why = prismaOptionsEffect(e.arguments[0], info.m, notes, this.resolver, found);
           for (const n of notes) this.clientsSeen.add(`Prisma Client (${info.m.path}:${e.loc?.start.line ?? 1}): ${n}`);
-          return this.seen(why ? { kind: "prisma", blocked: why, at: info.m.path } : { kind: "prisma", at: info.m.path }, info, e);
+          return this.seen(why ? { kind: "prisma", blocked: why, at: info.m.path } : { kind: "prisma", at: info.m.path, ...(found.omit ? { omit: found.omit } : {}) }, info, e);
         }
         if (lib && lib.source === "kysely" && lib.name === "Kysely") return this.seen({ kind: "kysely", init: e, module: info.m }, info, e);
         return null;
@@ -684,10 +685,71 @@ class Discoverer {
       if (!superCall && n.type === "CallExpression" && n.callee.type === "Super") superCall = n;
     });
     const notes: string[] = [];
-    const why = superCall ? prismaOptionsEffect((superCall as AstNode).arguments[0], where.m, notes) : null;
+    const found: { omit?: unknown } = {};
+    const why = superCall ? prismaOptionsEffect((superCall as AstNode).arguments[0], where.m, notes, this.resolver, found) : null;
     const owner = cls.id?.name ?? "a class";
     this.clientsSeen.add(`Prisma Client ${decl.id.name} (${where.m.path}:${decl.loc?.start.line ?? 1}, extends PrismaClient) injected into ${owner} (${info.m.path}); Crashpad assumes the injector constructs ${decl.id.name} itself${notes.length ? `; ${notes.join("; ")}` : ""}`);
-    return why ? { kind: "prisma", blocked: why, at: where.m.path } : { kind: "prisma", at: where.m.path };
+    return why ? { kind: "prisma", blocked: why, at: where.m.path } : { kind: "prisma", at: where.m.path, ...(found.omit ? { omit: found.omit } : {}) };
+  }
+
+  /** Cross-module lookups for the PrismaClient option checks (see OptionResolver). */
+  readonly resolver: OptionResolver = {
+    valueOf: (name, m) => this.optionValueOf(name, m, 0),
+    callResult: (call, m) => {
+      const info = this.mods.get(m.path);
+      if (!info || call.callee?.type !== "Identifier") return null;
+      const fn = this.functionNode(call.callee.name as string, info, null);
+      if (!fn) return null;
+      const f = fn.node;
+      if (f.body.type !== "BlockStatement") return { node: f.body, m: fn.info.m };
+      const returns: AstNode[] = [];
+      walkAll(f.body, (n) => {
+        if (n.type === "ReturnStatement" && n.argument) returns.push(n.argument);
+      });
+      // Returns inside nested functions are counted too; more than one return isn't followed.
+      return returns.length === 1 ? { node: returns[0]!, m: fn.info.m } : null;
+    },
+    isPoolClass: (callee, m) => this.isPoolClass(callee, m, 0),
+  };
+
+  private optionValueOf(name: string, m: ParsedModule, depth: number): { node: AstNode; m: ParsedModule } | null {
+    if (depth > 8) return null;
+    const init = findConstInit(m, name);
+    if (init) return { node: init, m };
+    // const { adapter } = createAdapter() / const { a } = obj
+    let found: { node: AstNode; m: ParsedModule } | null = null;
+    if (m.ast) walkAll(m.ast, (n) => {
+      if (found || n.type !== "VariableDeclarator" || n.id?.type !== "ObjectPattern" || !n.init) return;
+      for (const p of n.id.properties as AstNode[]) {
+        if (p.type !== "ObjectProperty" || p.value?.type !== "Identifier" || p.value.name !== name) continue;
+        const key = (p.key.name ?? p.key.value) as string;
+        const src = deref(n.init, m, this.resolver);
+        if (src?.node.type !== "ObjectExpression") return;
+        const prop = (src.node.properties as AstNode[]).find((q) => q.type === "ObjectProperty" && !q.computed && (q.key.name ?? q.key.value) === key);
+        if (prop) found = { node: prop.shorthand ? prop.key : prop.value, m: src.m };
+        return;
+      }
+    });
+    if (found) return found;
+    const info = this.mods.get(m.path);
+    const b = info?.top.get(name);
+    if (b?.kind === "import") {
+      const r = this.resolveImportName(b.source, b.imported, m.path);
+      if (r && !("lib" in r) && r.info && r.local !== "*") return this.optionValueOf(r.local, r.info.m, depth + 1);
+    }
+    return null;
+  }
+
+  private isPoolClass(callee: AstNode, m: ParsedModule, depth: number): boolean {
+    if (depth > 6) return false;
+    const info = this.mods.get(m.path);
+    if (!info) return false;
+    const lib = this.libRef(callee, info);
+    if (lib) return lib.source === "pg" && lib.name === "Pool";
+    if (callee.type !== "Identifier") return false;
+    const b = info.top.get(callee.name as string);
+    if (b?.kind === "class") return !!b.node.superClass && this.isPoolClass(b.node.superClass, m, depth + 1);
+    return false;
   }
 
   private seen(c: ClientKind, info: ModuleInfo, e: AstNode): ClientKind {
@@ -1040,7 +1102,7 @@ class Discoverer {
       }
       const args = encodePrismaArgs(evaluated, runtime, "");
       if (args === null || typeof args !== "object" || Array.isArray(args) || isRuntimeMarker(args)) throw new Unsupported(`the whole argument (${a0 ? text(m, a0) : "none"}) is only known at runtime`);
-      this.prismaCalls.push({ id: `prisma-model:${origin.path}:${origin.line}:${origin.column}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
+      this.prismaCalls.push({ id: `prisma-model:${origin.path}:${origin.line}:${origin.column}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
     } catch (err) {
       if (!(err instanceof Unsupported)) throw err;
       this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: `the call's arguments can't be reconstructed before runtime: ${err.message}` });
@@ -1404,21 +1466,104 @@ function prismaExtensionEffect(arg: AstNode | undefined, m: ParsedModule): strin
   return null;
 }
 
-/** PrismaClient constructor options that change queries or results (anything beyond connection and logging). */
-function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule, notes: string[] = []): string | null {
+/** Cross-module lookups the option checks need; implemented by the extractor. */
+export interface OptionResolver {
+  /** What a name in module m holds: a const's initializer, a property destructured from an object or a helper's result, or an import. */
+  valueOf(name: string, m: ParsedModule): { node: AstNode; m: ParsedModule } | null;
+  /** The object literal a call to a project function returns (one return, or an arrow's body). */
+  callResult(call: AstNode, m: ParsedModule): { node: AstNode; m: ParsedModule } | null;
+  /** The callee is pg's Pool or a project class that extends it. */
+  isPoolClass(callee: AstNode, m: ParsedModule): boolean;
+}
+type At = { node: AstNode; m: ParsedModule };
+
+function deref(n: AstNode | undefined, m: ParsedModule, r: OptionResolver | null, depth = 0): At | null {
+  if (!n || depth > 10) return null;
+  if (n.type === "TSAsExpression" || n.type === "TSSatisfiesExpression" || n.type === "TSNonNullExpression" || n.type === "ParenthesizedExpression") return deref(n.expression, m, r, depth + 1);
+  if (n.type === "Identifier") {
+    const v = r ? r.valueOf(n.name as string, m) : ((x) => (x ? { node: x, m } : null))(findConstInit(m, n.name as string));
+    return v ? deref(v.node, v.m, r, depth + 1) ?? v : null;
+  }
+  if (n.type === "CallExpression" && r) {
+    const v = r.callResult(n, m);
+    return v ? deref(v.node, v.m, r, depth + 1) ?? v : { node: n, m };
+  }
+  return { node: n, m };
+}
+
+/** A literal value (objects, arrays, strings, numbers, booleans, null), following consts; undefined when not static. */
+function literalValue(n: AstNode | undefined, m: ParsedModule, r: OptionResolver | null, depth = 0): unknown {
+  const at = deref(n, m, r, depth + 1);
+  if (!at || depth > 10) return undefined;
+  const x = at.node;
+  switch (x.type) {
+    case "StringLiteral":
+    case "NumericLiteral":
+    case "BooleanLiteral":
+      return x.value;
+    case "NullLiteral":
+      return null;
+    case "ArrayExpression": {
+      const out: unknown[] = [];
+      for (const e of x.elements as AstNode[]) {
+        const v = literalValue(e, at.m, r, depth + 1);
+        if (v === undefined) return undefined;
+        out.push(v);
+      }
+      return out;
+    }
+    case "ObjectExpression": {
+      const out: Record<string, unknown> = {};
+      for (const p of x.properties as AstNode[]) {
+        if (p.type !== "ObjectProperty" || p.computed) return undefined;
+        const v = literalValue(p.value, at.m, r, depth + 1);
+        if (v === undefined) return undefined;
+        out[(p.key.name ?? p.key.value) as string] = v;
+      }
+      return out;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * PrismaClient constructor options that change queries or results (anything beyond connection
+ * and logging). Returns why the client's calls can't be run, or null. A static `omit` is
+ * recorded in `found`: Crashpad's client applies the same global omit, so results match the
+ * application's.
+ */
+function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule, notes: string[] = [], r: OptionResolver | null = null, found: { omit?: unknown } = {}): string | null {
   if (!arg) return null;
-  if (arg.type === "Identifier") arg = findConstInit(m, arg.name as string) ?? arg;
-  if (arg.type !== "ObjectExpression") return `the PrismaClient is created with options Crashpad can't read (${m.path}:${arg.loc?.start.line ?? 1}), so its model calls aren't run`;
+  const at = deref(arg, m, r);
+  if (at?.node.type !== "ObjectExpression") return `the PrismaClient is created with options Crashpad can't read (${m.path}:${arg.loc?.start.line ?? 1}), so its model calls aren't run`;
+  const om = at.m;
   const harmless = new Set(["datasourceUrl", "datasources", "log", "errorFormat", "transactionOptions", "__internal"]);
-  for (const p of arg.properties as AstNode[]) {
-    if (p.type === "SpreadElement") return `the PrismaClient's options include a spread Crashpad can't read (${m.path}:${p.loc?.start.line ?? 1}), so its model calls aren't run`;
-    const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
-    if (k === "adapter") {
-      const why = prismaAdapterEffect(p.shorthand ? p.key : p.value, m, notes);
-      if (why) return `the PrismaClient's driver adapter (${m.path}:${p.loc?.start.line ?? 1}) ${why}, so its model calls aren't run`;
+  for (const p of at.node.properties as AstNode[]) {
+    if (p.type === "SpreadElement") {
+      // ...(flag ? LOG_OPTIONS : {}) or ...createOptions(): fine when every value it can take is an object literal Crashpad can check.
+      const objs = spreadObjects(p.argument, om, r);
+      if (!objs) return `the PrismaClient's options include a spread Crashpad can't read (${om.path}:${p.loc?.start.line ?? 1}), so its model calls aren't run`;
+      for (const o of objs) {
+        const why = prismaOptionsEffect(o.node, o.m, notes, r, found);
+        if (why) return why;
+      }
       continue;
     }
-    if (typeof k === "string" && !harmless.has(k)) return `the PrismaClient is created with the option ${k} (${m.path}:${arg.loc?.start.line ?? 1}), which can change queries or results, so its model calls aren't run`;
+    const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
+    if (k === "adapter") {
+      const why = prismaAdapterEffect(p.shorthand ? p.key : p.value, om, notes, r);
+      if (why) return `the PrismaClient's driver adapter (${om.path}:${p.loc?.start.line ?? 1}) ${why}, so its model calls aren't run`;
+      continue;
+    }
+    if (k === "omit") {
+      const v = literalValue(p.shorthand ? p.key : p.value, om, r);
+      if (!v || typeof v !== "object") return `the PrismaClient's global omit (${om.path}:${p.loc?.start.line ?? 1}) isn't a value Crashpad can read, so its model calls aren't run`;
+      found.omit = v;
+      notes.push(`its global omit (${JSON.stringify(v).slice(0, 120)}) is applied to Crashpad's client too`);
+      continue;
+    }
+    if (typeof k === "string" && !harmless.has(k)) return `the PrismaClient is created with the option ${k} (${om.path}:${at.node.loc?.start.line ?? 1}), which can change queries or results, so its model calls aren't run`;
   }
   return null;
 }
@@ -1430,40 +1575,66 @@ function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule, notes: s
  * Returns why the adapter can't be relied on, or null for a plain PostgreSQL adapter.
  */
 const PG_ADAPTERS = new Set(["PrismaPg", "PrismaNeon"]);
-const ADAPTER_OPTIONS_OK = new Set(["connectionString", "max", "min", "idleTimeoutMillis", "connectionTimeoutMillis", "ssl", "statement_timeout", "query_timeout", "application_name", "keepAlive", "allowExitOnIdle", "maxUses", "maxLifetimeSeconds", "host", "port", "user", "password", "database"]);
-function prismaAdapterEffect(v: AstNode | undefined, m: ParsedModule, notes: string[] = []): string | null {
-  let node = v;
-  // `adapter: x` where x is a const in the same module.
-  if (node?.type === "Identifier") node = findConstInit(m, node.name as string) ?? node;
-  if (node?.type === "TSAsExpression" || node?.type === "TSNonNullExpression") node = node.expression;
+// Connection and pool settings, and callbacks that only observe connection errors.
+const ADAPTER_OPTIONS_OK = new Set(["connectionString", "max", "min", "idleTimeoutMillis", "connectionTimeoutMillis", "ssl", "statement_timeout", "query_timeout", "application_name", "keepAlive", "allowExitOnIdle", "maxUses", "maxLifetimeSeconds", "host", "port", "user", "password", "database", "disposeExternalPool", "onPoolError", "onConnectionError", "idle_in_transaction_session_timeout"]);
+function prismaAdapterEffect(v: AstNode | undefined, m: ParsedModule, notes: string[] = [], r: OptionResolver | null = null): string | null {
+  const at = deref(v, m, r);
+  const node = at?.node;
   if (node?.type !== "NewExpression" || node.callee?.type !== "Identifier") return "can't be identified as a PostgreSQL adapter (Crashpad recognizes new PrismaPg(…) and new PrismaNeon(…))";
+  const am = at!.m;
   const name = node.callee.name as string;
   if (!PG_ADAPTERS.has(name)) return `is ${name}, which Crashpad doesn't recognize as a PostgreSQL adapter`;
-  const args = (node.arguments ?? []) as AstNode[];
-  for (const [i, a0] of args.entries()) {
-    let a = a0;
-    if (a.type !== "ObjectExpression") {
-      if (a.type === "StringLiteral" || a.type === "TemplateLiteral" || a.type === "MemberExpression") continue; // a connection string
-      // A pg Pool (or its name) as the connection.
-      const init = a.type === "Identifier" ? findConstInit(m, a.name as string) : a;
-      if (i === 0 && init?.type === "NewExpression" && ((init.callee.type === "Identifier" && init.callee.name === "Pool") || (init.callee.type === "MemberExpression" && init.callee.property.name === "Pool"))) continue;
-      if (init?.type === "ObjectExpression") a = init;
-      else return `has options Crashpad can't read (${text(m, a).slice(0, 40)})`;
-    }
-    for (const p of a.properties as AstNode[]) {
-      if (p.type === "SpreadElement") return "has options Crashpad can't read (a spread)";
+  const checkOptions = (obj: At): string | null => {
+    for (const p of obj.node.properties as AstNode[]) {
+      if (p.type === "SpreadElement") {
+        const objs = spreadObjects(p.argument, obj.m, r);
+        if (!objs) return "has options Crashpad can't read (a spread)";
+        for (const o of objs) {
+          const why = checkOptions(o);
+          if (why) return why;
+        }
+        continue;
+      }
       const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
       if (k === "schema") {
-        const val = p.value;
+        const val = p.shorthand ? p.key : p.value;
         if (val.type === "StringLiteral" && val.value === "public") continue;
-        if (val.type === "StringLiteral" || val.type === "TemplateLiteral") return `sets the database schema to ${text(m, val).slice(0, 40)} (${name} option schema), which changes the tables the SQL names`;
+        if (val.type === "StringLiteral" || val.type === "TemplateLiteral") return `sets the database schema to ${text(obj.m, val).slice(0, 40)} (${name} option schema), which changes the tables the SQL names`;
         // Configured at runtime (for example ?schema= in DATABASE_URL): a deployment setting like the URL itself.
-        notes.push(`its adapter's schema comes from runtime configuration (${text(m, val).slice(0, 40)}); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema`);
+        notes.push(`its adapter's schema comes from runtime configuration (${text(obj.m, val).slice(0, 40)}); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema`);
         continue;
       }
       if (typeof k !== "string" || !ADAPTER_OPTIONS_OK.has(k)) return `has the option ${String(k)}, which Crashpad can't rule out changing queries`;
     }
+    return null;
+  };
+  for (const [i, a] of ((node.arguments ?? []) as AstNode[]).entries()) {
+    if (a.type === "StringLiteral" || a.type === "TemplateLiteral" || a.type === "MemberExpression") continue; // a connection string
+    const d = deref(a, am, r);
+    if (!d) return `has options Crashpad can't read (${text(am, a).slice(0, 40)})`;
+    // A pg Pool (or a subclass of it) as the connection.
+    if (i === 0 && d.node.type === "NewExpression" && (r ? r.isPoolClass(d.node.callee, d.m) : (d.node.callee.type === "Identifier" && d.node.callee.name === "Pool") || (d.node.callee.type === "MemberExpression" && d.node.callee.property.name === "Pool"))) continue;
+    if (d.node.type !== "ObjectExpression") return `has options Crashpad can't read (${text(am, a).slice(0, 40)})`;
+    const why = checkOptions(d);
+    if (why) return why;
   }
+  return null;
+}
+
+/** The object literals a spread argument can evaluate to, or null when that isn't known statically. */
+function spreadObjects(n: AstNode, m: ParsedModule, r: OptionResolver | null = null, depth = 0): At[] | null {
+  if (depth > 8) return null;
+  if (n.type === "ConditionalExpression") {
+    const a = spreadObjects(n.consequent, m, r, depth + 1);
+    const b = spreadObjects(n.alternate, m, r, depth + 1);
+    return a && b ? [...a, ...b] : null;
+  }
+  if (n.type === "LogicalExpression" && n.operator === "&&") return spreadObjects(n.right, m, r, depth + 1); // a falsy left spreads nothing
+  if (n.type === "TSAsExpression" || n.type === "TSSatisfiesExpression" || n.type === "ParenthesizedExpression") return spreadObjects(n.expression, m, r, depth + 1);
+  const at = deref(n, m, r);
+  if (!at) return null;
+  if (at.node.type === "ObjectExpression") return [at];
+  if (at.node !== n && (at.node.type === "ConditionalExpression" || at.node.type === "LogicalExpression")) return spreadObjects(at.node, at.m, r, depth + 1);
   return null;
 }
 

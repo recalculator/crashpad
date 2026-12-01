@@ -245,12 +245,13 @@ describe("Prisma model calls: reconstruction", () => {
       "db.ts": 'import { PrismaClient } from "@prisma/client";\nimport { withAccelerate } from "@prisma/extension-accelerate";\nexport const prisma = new PrismaClient();\nexport const q = prisma.$extends({ query: { $allModels: { async $allOperations({ args, query }) { return query(args); } } } });\nexport const r = prisma.$extends({ result: { user: { full: { needs: {}, compute: () => 1 } } } });\nexport const acc = prisma.$extends(withAccelerate());\nexport const plain = prisma.$extends({ client: { $hello: () => 1 } });\nexport const omitting = new PrismaClient({ omit: { user: { password: true } } });\n',
       "a.ts": 'import { q, r, acc, plain, omitting } from "./db";\nexport const a = () => q.user.findMany();\nexport const b = () => r.user.findMany();\nexport const c = () => acc.user.findMany();\nexport const d = () => plain.user.findMany();\nexport const e = () => omitting.user.findMany();\n',
     });
-    expect(d.prismaCalls!.map((c) => c.origin.line)).toEqual([5]);
+    // A static global omit is applied to Crashpad's client too, so that client's calls run.
+    expect(d.prismaCalls!.map((c) => c.origin.line)).toEqual([5, 6]);
+    expect(d.prismaCalls!.find((c) => c.origin.line === 6)?.omit).toEqual({ user: { password: true } });
     const why = (line: number) => d.unsupported.find((u) => u.origin.path === "a.ts" && u.origin.line === line)?.reason;
     expect(why(2)).toMatch(/query component/);
     expect(why(3)).toMatch(/result component/);
     expect(why(4)).toMatch(/can't see whether it changes model calls/);
-    expect(why(6)).toMatch(/option omit/);
   });
 
   it("applies $use middleware to every model call, unless the helper that installs it is never called", async () => {
@@ -358,5 +359,46 @@ describe("Prisma model calls: reconstruction", () => {
     expect(d.clients.join("\n")).toMatch(/PrismaService .* injected into UserService .*assumes the injector constructs PrismaService itself/);
     expect(d.clients.join("\n")).toMatch(/schema comes from runtime configuration \(parsed\.schema\)/);
     expect(d.unsupported.find((u) => u.origin.path === "src/team/team.service.ts")?.reason).toMatch(/provided by dependency injection as PrismaClient/);
+  });
+
+  it("follows client options and adapters built by project helpers, and keeps a static global omit", async () => {
+    const d = await discover({
+      "db/prisma-adapter.ts": [
+        'import { PrismaPg } from "@prisma/adapter-pg";',
+        'import { Pool } from "pg";',
+        "class InstrumentedPool extends Pool {}",
+        "export const createPrismaPgAdapter = (databaseUrl = process.env.DATABASE_URL) => {",
+        "  const parsedUrl = new URL(databaseUrl);",
+        '  const schema = parsedUrl.searchParams.get("schema") ?? undefined;',
+        "  const pool = new InstrumentedPool({ connectionString: databaseUrl, max: 10 });",
+        "  return {",
+        "    adapter: new PrismaPg(pool, { ...(schema !== undefined && { schema }), disposeExternalPool: true, onPoolError: (e) => log(e) }),",
+        "    poolAcquireTimeoutMillis: 5000,",
+        "  };",
+        "};",
+        "",
+      ].join("\n"),
+      "db/client-options.ts": [
+        'import { createPrismaPgAdapter } from "./prisma-adapter";',
+        "export const PRISMA_GLOBAL_OMIT = { response: { ingestFlags: true, notShown: true } } as const;",
+        "export const createAppPrismaClientOptions = (databaseUrl?: string) => {",
+        "  const { adapter, poolAcquireTimeoutMillis } = createPrismaPgAdapter(databaseUrl);",
+        "  return { adapter, omit: PRISMA_GLOBAL_OMIT, transactionOptions: { maxWait: poolAcquireTimeoutMillis, timeout: 20000 } };",
+        "};",
+        "",
+      ].join("\n"),
+      "db/client.ts": [
+        'import { PrismaClient } from "@prisma/client";',
+        'import { createAppPrismaClientOptions } from "./client-options";',
+        'const make = () => new PrismaClient({ ...createAppPrismaClientOptions(), ...(process.env.DEBUG === "1" && { log: ["query"] }) });',
+        "export const prisma = (globalThis as any).prisma ?? make();",
+        "",
+      ].join("\n"),
+      "a.ts": 'import { prisma } from "./db/client";\nexport const a = (id: string) => prisma.response.findUnique({ where: { id } });\n',
+    });
+    expect(d.prismaCalls!.length).toBe(1);
+    expect(d.prismaCalls![0]!.omit).toEqual({ response: { ingestFlags: true, notShown: true } });
+    expect(d.clients.join("\n")).toMatch(/global omit .* is applied to Crashpad's client too/);
+    expect(d.clients.join("\n")).toMatch(/schema comes from runtime configuration/);
   });
 });

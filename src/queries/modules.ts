@@ -183,9 +183,26 @@ export async function readWorkspaces(source: Source, root: string): Promise<Path
     try {
       const j = JSON.parse(t);
       if (typeof j.name !== "string") continue;
+      const pick = (e: unknown): string | undefined => (typeof e === "string" ? e : e && typeof e === "object" ? ([(e as any).import, (e as any).default, (e as any).require, (e as any).types].find((x) => typeof x === "string") as string | undefined) : undefined);
+      // An entry in build output that isn't committed (dist/index.js) also maps to the source it's
+      // built from: the same path without the build folder, and under src/ (dist/src/prisma.js → src/prisma.ts).
+      const withSource = (entry: string): string[] => {
+        const rel = entry.replace(/^\.\//, "");
+        const m = /^(dist|build|lib|out)\/(.*)$/.exec(rel);
+        const out = [`${d}/${rel}`];
+        if (m) out.push(`${d}/${m[2]}`, `${d}/src/${m[2]!.replace(/^src\//, "")}`);
+        return out;
+      };
       const dot = typeof j.exports === "string" ? j.exports : j.exports?.["."];
-      const entry = [typeof dot === "string" ? dot : dot?.import ?? dot?.default ?? dot?.types, j.main, j.types, j.module].find((x) => typeof x === "string") as string | undefined;
-      paths.push({ prefix: j.name, wildcard: false, targets: [entry ? `${d}/${entry.replace(/^\.\//, "")}` : d] });
+      const entry = [pick(dot), j.main, j.types, j.module].find((x) => typeof x === "string") as string | undefined;
+      paths.push({ prefix: j.name, wildcard: false, targets: entry ? withSource(entry) : [d] });
+      if (j.exports && typeof j.exports === "object") {
+        for (const [k, v] of Object.entries(j.exports as Record<string, unknown>)) {
+          if (k === "." || !k.startsWith("./") || k.includes("*")) continue;
+          const e = pick(v);
+          if (e) paths.push({ prefix: `${j.name}/${k.slice(2)}`, wildcard: false, targets: withSource(e) });
+        }
+      }
       paths.push({ prefix: `${j.name}/`, wildcard: true, targets: [`${d}/`, `${d}/src/`] });
     } catch {
       /* unreadable package.json: that package's imports stay unresolved */

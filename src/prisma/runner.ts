@@ -15,7 +15,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import { CaptureIncomplete, isMarker as isSyncMarker, lateWrites, logSync, writtenTables } from "./capture.ts";
 
-interface Call { id: string; model: string; action: string; args: unknown; category: "read" | "write" }
+interface Call { id: string; model: string; action: string; args: unknown; category: "read" | "write"; omit?: unknown }
 interface Job {
   client: string;
   /** "pg": the schema uses Prisma's query compiler, which runs through @prisma/adapter-pg. */
@@ -72,10 +72,11 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const byProp = new Map(dm.models.map((m) => [lowerFirst(m.name), m]));
 const byName = new Map(dm.models.map((m) => [m.name, m]));
 
-function client(url: string): { c: any; log: { current: string[] | null } } {
+function client(url: string, omit?: unknown): { c: any; log: { current: string[] | null } } {
   const log = { current: null as string[] | null };
   const connection = job.adapter === "pg" ? { adapter: new (createRequire(`${job.client}/index.js`)("@prisma/adapter-pg").PrismaPg)({ connectionString: url }) } : { datasources: { db: { url } } };
-  const c = new lib.PrismaClient({ ...connection, log: [{ emit: "event", level: "query" }] });
+  // The project's static global omit, so results have the same shape as the application's.
+  const c = new lib.PrismaClient({ ...connection, log: [{ emit: "event", level: "query" }], ...(omit ? { omit } : {}) });
   c.$on("query", (e: { query: string }) => log.current?.push(e.query));
   return { c, log };
 }
@@ -580,12 +581,18 @@ async function exec(side: { c: any; log: { current: string[] | null } }, call: C
 }
 
 async function main(): Promise<void> {
-  const cand = client(job.candUrl);
-  const base = job.baseUrl ? client(job.baseUrl) : null;
-  const inputs = job.mode === "compare" ? base! : cand;
+  const clients = new Map<string, ReturnType<typeof client>>();
+  const sideFor = (url: string, omit: unknown) => {
+    const k = `${url}\u0000${omit ? JSON.stringify(omit) : ""}`;
+    if (!clients.has(k)) clients.set(k, client(url, omit));
+    return clients.get(k)!;
+  };
+  const inputs = sideFor(job.mode === "compare" ? job.baseUrl! : job.candUrl, undefined);
   const results: Outcome[] = [];
   try {
     for (const call of job.calls) {
+      const cand = sideFor(job.candUrl, call.omit);
+      const base = job.baseUrl ? sideFor(job.baseUrl, call.omit) : null;
       const model = byProp.get(call.model);
       if (!model) {
         results.push({ id: call.id, status: "unsupported", reason: `the schema has no model for client property ${call.model}` });
@@ -617,8 +624,7 @@ async function main(): Promise<void> {
       results.push({ id: call.id, status: "ran", inputs: typer.used, notes: typer.notes, b1, c1, ...(b2 ? { b2 } : {}) });
     }
   } finally {
-    await cand.c.$disconnect().catch(() => {});
-    await base?.c.$disconnect().catch(() => {});
+    for (const s of clients.values()) await s.c.$disconnect().catch(() => {});
   }
   fs.writeFileSync(process.argv[3]!, JSON.stringify({ results }, (_k, v) => (typeof v === "bigint" ? `${v}n` : v)));
 }

@@ -121,7 +121,7 @@ async function runJob(clientDir: string, adapter: "pg" | null, mode: "compare" |
     const jobPath = path.join(tmp, "job.json");
     const outPath = path.join(tmp, "out.json");
     // The job holds test-database URLs: readable by this user only.
-    fs.writeFileSync(jobPath, JSON.stringify({ client: clientDir, adapter, mode, baseUrl, candUrl, calls: calls.map((c) => ({ id: c.id, model: c.model, action: c.action, args: c.args, category: c.category })), maxRows: o.maxRows, statementTimeoutMs: o.statementTimeoutMs, deadline: o.deadline }), { mode: 0o600 });
+    fs.writeFileSync(jobPath, JSON.stringify({ client: clientDir, adapter, mode, baseUrl, candUrl, calls: calls.map((c) => ({ id: c.id, model: c.model, action: c.action, args: c.args, category: c.category, ...(c.omit ? { omit: c.omit } : {}) })), maxRows: o.maxRows, statementTimeoutMs: o.statementTimeoutMs, deadline: o.deadline }), { mode: 0o600 });
     const home = path.join(path.dirname(path.dirname(path.dirname(clientDir))), "home");
     const timeout = Math.max(30_000, o.deadline - Date.now() + 30_000);
     const r = await new Promise<{ code: number; out: string }>((resolve) => {
