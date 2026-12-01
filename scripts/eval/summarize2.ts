@@ -87,6 +87,7 @@ for (const { repository, revision } of proto.repositories) {
     const fid = q?.prisma?.fidelity;
     if (fid) notes.push(fid.notComparable ? `fidelity not comparable: ${cell(fid.notComparable).slice(0, 80)}` : `fidelity ${fid.matches}/${fid.compared}`);
     if (q?.prisma?.baseline?.problem) notes.push(`not run: ${cell(q.prisma.baseline.problem).slice(0, 120)}`);
+    for (const inc of (q?.prisma?.baselineIncompatibilities ?? []) as { kind: string; object: string; calls: number }[]) notes.push(`baseline schema/migration disagreement: ${inc.kind === "missing-column" ? "column" : "table"} ${inc.object} (${inc.calls} calls)`);
     if (rep.headline && rep.exitCode === 2) notes.push(cell(rep.headline));
     md.push(`| ${c} | ${rep.exitCode} | ${pf.length + runnerUnsupported.length} | ${runnerUnsupported.length} | ${ranOnBaseline} | ${failedAtBaseline} | ${compared.length} | ${n(base, "same")} (${resultOnly.length}) | ${n(base, "regression")} | ${n(base, "changed-result")} | ${n(cand, "runs-on-migrated")} | ${n(base, "inconclusive") + n(cand, "inconclusive")} | ${expected} | ${notes.join("; ")} |`);
     const nr = new Map<string, number>();
