@@ -1,0 +1,9 @@
+{
+  "id": "hoppscotch__hoppscotch-control-654e18f",
+  "kind": "control",
+  "baseline": "d80ea5d214ad5089e47bb3ba468c879a7f6b8e8a",
+  "candidate": "654e18fce9394f6c3d303717194d60ea770171ec",
+  "repository": "hoppscotch/hoppscotch",
+  "projectDir": "packages/hoppscotch-backend",
+  "selectedBy": "most recent first-parent commits at or before f690151d3f26 that add a migration.sql"
+}
