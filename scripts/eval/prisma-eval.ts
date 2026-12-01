@@ -116,9 +116,11 @@ function runCase(dir: string, def: Record<string, unknown>, env: Record<string, 
   process.stderr.write(`  ${def.id}: running\n`);
   const started = Date.now();
   const r = spawnSync(process.execPath, [path.join(self, "scripts/backtest/run.ts"), path.join(dir, "case.json"), ...dbArgs], { cwd: self, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, env: { ...process.env, ...env } });
-  fs.writeFileSync(path.join(dir, "run.log"), `exit ${r.status} after ${((Date.now() - started) / 1000).toFixed(0)} s\n\n${r.stderr ?? ""}`);
-  if (r.stdout) fs.writeFileSync(path.join(dir, "stdout.json"), r.stdout);
-  if (r.status !== 0 && r.status !== 1 && r.status !== 2) fs.writeFileSync(path.join(dir, "harness-error.txt"), `exit ${r.status}\n\n${(r.stderr ?? "").slice(-20000)}`);
+  // Logs are committed with the results: the local home directory is replaced by ~.
+  const redact = (t: string) => t.split(os.homedir()).join("~");
+  fs.writeFileSync(path.join(dir, "run.log"), redact(`exit ${r.status} after ${((Date.now() - started) / 1000).toFixed(0)} s\n\n${r.stderr ?? ""}`));
+  if (r.stdout) fs.writeFileSync(path.join(dir, "stdout.json"), redact(r.stdout));
+  if (r.status !== 0 && r.status !== 1 && r.status !== 2) fs.writeFileSync(path.join(dir, "harness-error.txt"), redact(`exit ${r.status}\n\n${(r.stderr ?? "").slice(-20000)}`));
 }
 
 for (const repo of proto.repositories) {
