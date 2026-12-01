@@ -11,7 +11,7 @@ import { VERSION } from "./version.ts";
 import { pgErrorName } from "./db/errors.ts";
 import { generateData, type DataGeneration } from "./data/generate.ts";
 import { compareSnapshots, EFFECT_NOTES, HELD_LOCKS, sampleLocks, snapshot, staticWarnings, type MigrationEffects } from "./effects.ts";
-import { runQueries, withPrisma, type QueryReport } from "./queries/differential.ts";
+import { prismaNotice, runQueries, withPrisma, type QueryReport } from "./queries/differential.ts";
 import { runPrismaCalls } from "./prisma/engine.ts";
 import type { QueryDiscovery } from "./queries/types.ts";
 
@@ -270,7 +270,7 @@ function headline(r: Report): string {
   if (r.history.some((h) => h.blocking)) return "Migration history was rewritten";
   if (q) {
     const untested = q.unsupported + q.couldNotRunAtBaseline + q.inconclusive;
-    const checks = s.total ? `; ${s.total} configured check(s) passed` : "";
+    const checks = `${r.queries?.prismaNotice ? "; Prisma model calls weren't tested (see coverage)" : ""}${s.total ? `; ${s.total} configured check(s) passed` : ""}`;
     if (!q.compared && !q.runsOnMigrated) return `No application query could be compared${q.found ? ` (${q.found} found, ${untested} not tested; see coverage)` : ""}${checks}`;
     const parts = [
       ...(q.compared ? [`${q.same} of ${q.compared} compared application quer${q.compared === 1 ? "y behaves" : "ies behave"} the same after the migration${q.resultOnly ? ` (${q.resultOnly} of them write${q.resultOnly === 1 ? "s" : ""} compared on the result only, not on what was stored)` : ""}`] : []),
@@ -616,6 +616,10 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
       if (!migrationFailed && ((discovered.base.prismaCalls?.length ?? 0) || (discovered.candidate.prismaCalls?.length ?? 0))) {
         const prisma = await runPrismaCalls({ server, baseDb, candDb, base: { source: input.base.source, discovery: discovered.base }, candidate: { source: input.candidate.source, discovery: discovered.candidate }, options: diffOptions, log });
         queryReport = withPrisma(queryReport, prisma, discovered);
+      }
+      if (!queryReport.prisma) {
+        const notice = prismaNotice(discovered.candidate);
+        if (notice) queryReport = { ...queryReport, prismaNotice: notice };
       }
     }
   } finally {

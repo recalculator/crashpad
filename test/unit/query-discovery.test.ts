@@ -1,6 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { discoverQueries } from "../../src/queries/extract.ts";
+import { prismaNotice } from "../../src/queries/differential.ts";
 import { FsSource, type Source } from "../../src/source.ts";
 import type { QueryDiscovery } from "../../src/queries/types.ts";
 
@@ -262,5 +263,24 @@ describe("Prisma model calls: reconstruction", () => {
     expect(used.unsupported[0]?.reason).toMatch(/middleware \(\$use at mw.ts:3\)/);
     const direct = await discover({ "db.ts": `${client}prisma.$use(async (params, next) => next(params));\n`, "a.ts": 'import { prisma } from "./db";\nexport const a = () => prisma.user.findMany();\n' });
     expect(direct.prismaCalls).toEqual([]);
+  });
+
+  it("says so when a Prisma project's model calls weren't recognized or its Prisma version isn't supported", async () => {
+    const pkg = (v: string) => JSON.stringify({ name: "api", dependencies: { "@prisma/client": v } });
+    const lock = (v: string) => JSON.stringify({ name: "api", lockfileVersion: 3, packages: { "": { name: "api" }, "node_modules/@prisma/client": { version: v } } });
+    // A NestJS-style service that extends PrismaClient, injected into another class.
+    const nest = {
+      "prisma/schema.prisma": 'datasource db {\n  provider = "postgresql"\n  url = env("DATABASE_URL")\n}\nmodel User {\n  id Int @id\n}\n',
+      "src/prisma.service.ts": 'import { PrismaClient } from "@prisma/client";\nexport class PrismaService extends PrismaClient {}\n',
+      "src/users.ts": 'import { PrismaService } from "./prisma.service";\nexport class Users {\n  constructor(private prisma: PrismaService) {}\n  all() { return this.prisma.user.findMany(); }\n}\n',
+    };
+    const d6 = await discover({ ...nest, "package.json": pkg("6.8.2"), "package-lock.json": lock("6.8.2") });
+    expect(d6.prismaCalls ?? []).toEqual([]);
+    expect(prismaNotice(d6)).toMatch(/depends on @prisma\/client 6\.8\.2, but no Prisma model call was recognized/);
+    expect(prismaNotice(d6)).not.toMatch(/aren't tested: Prisma/);
+    const d7 = await discover({ ...nest, "package.json": pkg("7.10.1"), "package-lock.json": lock("7.10.1") });
+    expect(prismaNotice(d7)).toMatch(/aren't tested: Prisma 7\.10\.1: Prisma 7 and later/);
+    // Not a Prisma project: nothing to say.
+    expect(prismaNotice(await discover({ "db.ts": 'import { Pool } from "pg";\nexport const p = new Pool();\n' }))).toBeUndefined();
   });
 });

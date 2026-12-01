@@ -5,6 +5,7 @@ import { valueFor } from "../data/generate.ts";
 import { parseStatements, walk, type Node } from "../sql/parser.ts";
 import type { DiscoveredQuery, ParamSlot, QueryDiscovery, SourceLoc, UnsupportedQuery } from "./types.ts";
 import type { PrismaRunResult, PrismaSummary } from "../prisma/engine.ts";
+import { prismaVersionProblem } from "../prisma/project.ts";
 
 /**
  * Differential execution of discovered application queries.
@@ -99,6 +100,8 @@ export interface QueryReport {
   coverage: QueryCoverage;
   /** Prisma model calls: version, schema, how many ran, how inputs were chosen. */
   prisma?: PrismaSummary;
+  /** The project uses Prisma but no model call ran: why, so it isn't mistaken for full coverage. */
+  prismaNotice?: string;
   findings: QueryFinding[];
   unsupported: UnsupportedQuery[];
   excluded: QueryDiscovery["excluded"];
@@ -108,11 +111,13 @@ export interface QueryReport {
 
 export const METHOD_LIMITS = [
   "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
-  "Only queries Crashpad could resolve statically were run. Queries built at runtime and unrecognized clients are listed as not tested.",
-  "Prisma model calls were run through Prisma Client generated at the project's exact Prisma version, from the baseline schema (calls new in the commit: from the candidate schema). Their runtime arguments were chosen by Crashpad: values sampled from the synthetic data, generated values, and fixed defaults for take/skip/sort; each finding lists them. Calls inside an interactive $transaction callback were run on their own.",
+  "Only queries Crashpad could resolve statically were run. Queries it found but couldn't resolve, such as SQL built at runtime, are listed as not tested; queries made through a client Crashpad doesn't recognize aren't found at all, so they appear in no count.",
   "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
   "Performance, query plans and production data volumes are not evaluated.",
 ];
+
+/** Shown only when Prisma model calls ran. */
+export const PRISMA_LIMIT = "Prisma model calls were run through Prisma Client generated at the project's exact Prisma version, from the baseline schema (calls new in the commit: from the candidate schema). Their runtime arguments were chosen by Crashpad: values sampled from the synthetic data, generated values, and fixed defaults for take/skip/sort; each finding lists them. Calls inside an interactive $transaction callback were run on their own.";
 
 const SENSITIVE = /pass(word)?|secret|token|api[_-]?key|ssn|card|cvv|salt|hash/i;
 
@@ -548,7 +553,7 @@ export function withPrisma(r: QueryReport, p: PrismaRunResult, d: { base: QueryD
   const findings = [...r.findings, ...p.findings];
   const unsupported = [...r.unsupported, ...p.unsupported];
   const prismaCandOnly = p.findings.filter((f) => f.question === "candidate-query-on-migrated-schema").length;
-  return { ...r, findings, unsupported, prisma: p.summary, coverage: coverageOf(findings, unsupported, r.coverage.found, r.coverage.candidateQueries + prismaCandOnly, d) };
+  return { ...r, findings, unsupported, prisma: p.summary, limits: p.findings.length ? [...r.limits, PRISMA_LIMIT] : r.limits, coverage: coverageOf(findings, unsupported, r.coverage.found, r.coverage.candidateQueries + prismaCandOnly, d) };
 }
 
 function coverageOf(findings: QueryFinding[], unsupported: UnsupportedQuery[], found: number, candidateQueries: number, d: { base: QueryDiscovery; candidate: QueryDiscovery }): QueryCoverage {
@@ -571,4 +576,21 @@ function coverageOf(findings: QueryFinding[], unsupported: UnsupportedQuery[], f
       stoppedEarly: d.candidate.stoppedEarly ?? d.base.stoppedEarly,
       clients: [...new Set([...d.base.clients, ...d.candidate.clients])],
   };
+}
+
+/**
+ * For a project that depends on Prisma when no model call reached Prisma's engine: an
+ * unsupported version, or no model call recognized at all. Without this, a report on such a
+ * project would describe its few raw queries as if they were the application's queries.
+ */
+export function prismaNotice(d: QueryDiscovery): string | undefined {
+  const setup = d.prisma;
+  if (!setup?.versions.length) return undefined;
+  const versions = [...new Set(setup.versions.filter((v) => v.resolved).map((v) => v.version))];
+  const problem = versions.map((v) => prismaVersionProblem(v)).find((x): x is string => !!x);
+  const found = (d.prismaCalls?.length ?? 0) + d.unsupported.filter((u) => u.via === "prisma-model").length;
+  const parts: string[] = [];
+  if (problem) parts.push(`Prisma model calls aren't tested: ${problem}.`);
+  if (!found) parts.push(`The project depends on @prisma/client${versions.length ? ` ${versions.join(", ")}` : ""}, but no Prisma model call was recognized in source. Crashpad follows clients created with new PrismaClient() and passed on through imports; it doesn't follow a client provided by dependency injection (for example a NestJS service that extends PrismaClient) or reached through another object's property (db.client.user.findMany()). Model calls may exist that weren't tested.`);
+  return parts.length ? parts.join(" ") : undefined;
 }

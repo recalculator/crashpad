@@ -105,6 +105,7 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
     out.push(`| ${q.found} | ${q.compared ?? q.tested} | ${q.same} | ${q.regressions + q.changed} | ${q.runsOnMigrated ?? 0} | ${q.couldNotRunAtBaseline} | ${q.inconclusive} | ${q.unsupported} |`, "");
     if (q.clients.length) out.push(`Database clients recognized: ${q.clients.map((c) => `\`${cell(c)}\``).join(", ")}.`, "");
     const pz = db.queries.prisma;
+    if (!pz && db.queries.prismaNotice) out.push(`**Prisma model calls:** ${db.queries.prismaNotice}`, "");
     if (pz) {
       const side = pz.baseline.problem ? `weren't run: ${pz.baseline.problem}` : `ran through Prisma ${pz.baseline.version}'s own engine (version from ${pz.baseline.versionFrom}), with a client generated from \`${pz.baseline.schemaPath}\` at the baseline${pz.candidate && !pz.candidate.problem ? " (calls new in this change: from the candidate schema)" : ""}`;
       out.push(`**Prisma model calls:** ${pz.found} call site(s) found, ${pz.extracted} reconstructed from source, ${pz.ran} run. They ${side}.`, "");

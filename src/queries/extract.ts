@@ -85,7 +85,9 @@ export async function discoverQueries(source: Source, root = ".", opts: Discover
   }
   for (const path of scan.files.filter((f) => f.kind === "code").map((f) => f.path)) d.extract(path);
   d.finishPrisma();
-  const prisma = d.prismaCalls.length ? await prismaSetup(source, root) : undefined;
+  // Read whenever the project depends on Prisma, so a report can say why no model call was tested.
+  const setup = await prismaSetup(source, root);
+  const prisma = d.prismaCalls.length || setup.versions.length ? setup : undefined;
   // Builder queries were compiled with Crashpad's bundled libraries. They only stand in for the
   // application's SQL when the project uses a compatible version; otherwise they aren't tested.
   const compiled = d.queries.filter((q) => q.compiledWith);
