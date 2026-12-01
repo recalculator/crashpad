@@ -158,7 +158,7 @@ function queryFindings(r: Report): Finding[] {
       baseline: side(q.baseline),
       candidate: side(q.candidate),
       evidence: [
-        { kind: "sql", label: `SQL (${q.via}${q.compiledWith ? `, compiled with ${q.compiledWith}` : ""})`, detail: q.sql },
+        { kind: "sql", label: q.via === "prisma-model" ? `SQL Prisma's engine sent (${q.compiledWith ?? "Prisma"})` : `SQL (${q.via}${q.compiledWith ? `, compiled with ${q.compiledWith}` : ""})`, detail: q.sql },
         ...(q.params.length ? [{ kind: "note" as const, label: "inputs", detail: q.params.map((p) => `$${p.n} = ${p.value === null ? "NULL" : JSON.stringify(p.value)} (${p.source}: ${p.basis})`).join("\n") }] : []),
         ...q.notes.map((n) => ({ kind: "note" as const, label: "comparison", detail: n })),
         ...(q.diff?.samples ? [{ kind: "diff" as const, label: "row samples", detail: `missing: ${JSON.stringify(q.diff.samples.missing)}\nnew: ${JSON.stringify(q.diff.samples.extra)}` }] : []),

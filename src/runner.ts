@@ -11,7 +11,8 @@ import { VERSION } from "./version.ts";
 import { pgErrorName } from "./db/errors.ts";
 import { generateData, type DataGeneration } from "./data/generate.ts";
 import { compareSnapshots, EFFECT_NOTES, HELD_LOCKS, sampleLocks, snapshot, staticWarnings, type MigrationEffects } from "./effects.ts";
-import { runQueries, type QueryReport } from "./queries/differential.ts";
+import { runQueries, withPrisma, type QueryReport } from "./queries/differential.ts";
+import { runPrismaCalls } from "./prisma/engine.ts";
 import type { QueryDiscovery } from "./queries/types.ts";
 
 export { pgErrorName };
@@ -608,7 +609,14 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
       // Files that configured checks already use are explicit checks, not discovered queries.
       const checkFiles = new Set([baseProject, candProject].flatMap((p) => p.manifest.checks.map((c) => (c.source ? checkSourcePath(p, c) : null)).filter((x): x is string => !!x)));
       const notChecks = (d: QueryDiscovery): QueryDiscovery => ({ ...d, queries: d.queries.filter((x) => !checkFiles.has(x.origin.path)) });
-      queryReport = await runQueries(baseSession, candSession, { base: notChecks(input.queries.base), candidate: notChecks(input.queries.candidate) }, { maxRows: limits.maxRows, statementTimeoutMs: limits.statementTimeoutMs, deadline, sampleLimit: Math.max(sampleLimit, 3) }, migrationFailed);
+      const discovered = { base: notChecks(input.queries.base), candidate: notChecks(input.queries.candidate) };
+      const diffOptions = { maxRows: limits.maxRows, statementTimeoutMs: limits.statementTimeoutMs, deadline, sampleLimit: Math.max(sampleLimit, 3) };
+      queryReport = await runQueries(baseSession, candSession, discovered, diffOptions, migrationFailed);
+      // Prisma model calls run through Prisma's own engine, in a separate process (src/prisma).
+      if (!migrationFailed && ((discovered.base.prismaCalls?.length ?? 0) || (discovered.candidate.prismaCalls?.length ?? 0))) {
+        const prisma = await runPrismaCalls({ server, baseDb, candDb, base: { source: input.base.source, discovery: discovered.base }, candidate: { source: input.candidate.source, discovery: discovered.candidate }, options: diffOptions, log });
+        queryReport = withPrisma(queryReport, prisma, discovered);
+      }
     }
   } finally {
     await baseSession?.close();

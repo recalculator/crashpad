@@ -92,6 +92,12 @@ const DEPTH_LIMIT = 200;
 export class Interpreter {
   private host: Host;
   private depth = 0;
+  /**
+   * Calls to application code evaluate to runtime values instead of failing. Used for Prisma
+   * model-call arguments, where a call's result is plain data: Crashpad later refuses a runtime
+   * value anywhere it could change the query's shape (a whole filter, selection, data object).
+   */
+  opaqueCalls = false;
   constructor(host: Host) {
     this.host = host;
   }
@@ -289,6 +295,7 @@ export class Interpreter {
           if (typeof obj === "string" && STRING_METHODS.has(String(key))) return (v as (...a: unknown[]) => unknown).bind(obj);
           if (Array.isArray(obj) && ARRAY_METHODS.has(String(key))) return (v as (...a: unknown[]) => unknown).bind(obj);
           if (v instanceof InterpretedFn) return v;
+          if (this.opaqueCalls) return new Runtime(text(m, n));
           throw new Unsupported(`calls ${text(m, n)}, which isn't a query-library method`);
         }
         if (typeof v === "function") return bindLib(v as (...a: unknown[]) => unknown, obj);
@@ -298,7 +305,18 @@ export class Interpreter {
       case "CallExpression":
       case "OptionalCallExpression": {
         const callee = this.eval(n.callee, m, scope);
-        if (callee instanceof Runtime) throw new Unsupported(`calls ${text(m, n.callee)}, which is application code or only known at runtime`);
+        if (callee instanceof Runtime) {
+          if (this.opaqueCalls) return new Runtime(text(m, n));
+          throw new Unsupported(`calls ${text(m, n.callee)}, which is application code or only known at runtime`);
+        }
+        if (this.opaqueCalls && callee instanceof InterpretedFn) {
+          try {
+            return callee.invoke(n.arguments.map((a: AstNode) => (a.type === "SpreadElement" ? new Runtime(text(m, a)) : this.eval(a, m, scope))));
+          } catch (err) {
+            if (err instanceof Unsupported) return new Runtime(text(m, n));
+            throw err;
+          }
+        }
         const args: unknown[] = [];
         for (const a of n.arguments) {
           if (a.type === "SpreadElement") {

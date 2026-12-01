@@ -6,7 +6,8 @@ import type { Source } from "../source.ts";
 import { InterpretedFn, Interpreter, isMarkedLib, markLib, Placeholder, Runtime, Unsupported, lookup, text, type Host, type Scope } from "./interpret.ts";
 import { parseModule, projectLibraryVersions, readAliases, readWorkspaces, resolveImport, sameCompileLine, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
 import { extractSqlFile } from "./sql-files.ts";
-import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type DiscoveryVia, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
+import { prismaSetup } from "../prisma/project.ts";
+import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type PrismaCall, type DiscoveryVia, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
 
 /**
  * Static discovery of application queries in Node.js/TypeScript source.
@@ -40,12 +41,14 @@ type ClientKind =
   | { kind: "pg" }
   | { kind: "pg-wrapper"; textArg: number; valuesArg: number | null; via: string }
   | { kind: "postgres-js" }
-  | { kind: "prisma"; kysely?: boolean; via?: string }
+  /** `blocked`: why model calls on this client can't be run as written (query/result extensions…). `tx`: an interactive-transaction callback's client. */
+  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string }
   | { kind: "drizzle"; init: AstNode | null; module: ParsedModule | null }
   | { kind: "kysely"; init: AstNode | null; module: ParsedModule | null };
 
 type TopBinding =
-  | { kind: "var"; init: AstNode | null; mutable: boolean; pattern?: { key: string } }
+  /** `changed`: the object/array is modified in place, so its value is only known at runtime (it still names a client if it is one). */
+  | { kind: "var"; init: AstNode | null; mutable: boolean; changed?: boolean; pattern?: { key: string } }
   | { kind: "func"; node: AstNode }
   | { kind: "import"; source: string; imported: string }
   | { kind: "class" };
@@ -81,6 +84,8 @@ export async function discoverQueries(source: Source, root = ".", opts: Discover
     }
   }
   for (const path of scan.files.filter((f) => f.kind === "code").map((f) => f.path)) d.extract(path);
+  d.finishPrisma();
+  const prisma = d.prismaCalls.length ? await prismaSetup(source, root) : undefined;
   // Builder queries were compiled with Crashpad's bundled libraries. They only stand in for the
   // application's SQL when the project uses a compatible version; otherwise they aren't tested.
   const compiled = d.queries.filter((q) => q.compiledWith);
@@ -109,7 +114,7 @@ export async function discoverQueries(source: Source, root = ".", opts: Discover
     stoppedEarly = `more than ${limits.maxQueries} queries were found; the first ${limits.maxQueries} are tested`;
     queries.length = limits.maxQueries;
   }
-  return { queries, unsupported, excluded: scan.excluded, filesScanned: scan.files.length, stoppedEarly, clients: [...d.clientsSeen].sort(), limits };
+  return { queries, prismaCalls: d.prismaCalls, ...(prisma ? { prisma } : {}), unsupported, excluded: scan.excluded, filesScanned: scan.files.length, stoppedEarly, clients: [...d.clientsSeen].sort(), limits };
 }
 
 class Discoverer {
@@ -119,6 +124,8 @@ class Discoverer {
   private mods = new Map<string, ModuleInfo>();
   private files = new Set<string>();
   queries: DiscoveredQuery[] = [];
+  prismaCalls: PrismaCall[] = [];
+  prismaMiddleware: Array<{ where: string; applied: boolean; helper?: string | null }> = [];
   unsupported: UnsupportedQuery[] = [];
   parseFailures: Array<{ path: string; reason: string }> = [];
   clientsSeen = new Set<string>();
@@ -254,16 +261,19 @@ class Discoverer {
     const exports = new Map<string, { local: string } | { source: string; imported: string }>();
     const starExports: string[] = [];
     const reassigned = new Set<string>();
+  const changed = new Set<string>(); // objects/arrays mutated in place: their initial value isn't their runtime value
     walkAll(m.ast!, (n) => {
       if (n.type === "AssignmentExpression" && n.left.type === "Identifier") reassigned.add(n.left.name);
       if (n.type === "UpdateExpression" && n.argument.type === "Identifier") reassigned.add(n.argument.name);
+      const mutated = mutatedName(n);
+      if (mutated) changed.add(mutated);
     });
     const declare = (d: AstNode, kind: string) => {
       const init = d.init ?? null;
       const req = init && init.type === "CallExpression" && init.callee.type === "Identifier" && init.callee.name === "require" && init.arguments[0]?.type === "StringLiteral" ? init.arguments[0].value : null;
       if (d.id.type === "Identifier") {
         if (req) top.set(d.id.name, { kind: "import", source: req, imported: "*" });
-        else top.set(d.id.name, { kind: "var", init, mutable: kind !== "const" && reassigned.has(d.id.name) });
+        else top.set(d.id.name, { kind: "var", init, mutable: kind !== "const" && reassigned.has(d.id.name), ...(changed.has(d.id.name) ? { changed: true } : {}) });
       } else if (d.id.type === "ObjectPattern") {
         for (const p of d.id.properties) {
           if (p.type !== "ObjectProperty" || p.computed || p.value.type !== "Identifier") continue;
@@ -328,7 +338,7 @@ class Discoverer {
     const scope: Scope = { vars: new Map(), parent: null };
     for (const [name, b] of top) {
       if (b.kind === "var") {
-        if (b.mutable || !b.init) scope.vars.set(name, { kind: "runtime", name });
+        if (b.mutable || b.changed || !b.init) scope.vars.set(name, { kind: "runtime", name });
         else if (b.pattern) scope.vars.set(name, { kind: "const", init: { type: "MemberExpression", object: b.init, property: { type: "Identifier", name: b.pattern.key }, computed: false, start: b.init.start, end: b.init.end } as AstNode, scope, module: m });
         else scope.vars.set(name, { kind: "const", init: b.init, scope, module: m });
       }
@@ -468,7 +478,10 @@ class Discoverer {
       case "NewExpression": {
         const lib = this.libRef(e.callee, info);
         if (lib && lib.source === "pg" && (lib.name === "Pool" || lib.name === "Client")) return this.seen({ kind: "pg" }, info, e);
-        if (lib && /(^@prisma\/client$|prisma|\/client$)/.test(lib.source) && lib.name === "PrismaClient") return this.seen({ kind: "prisma" }, info, e);
+        if (lib && /(^@prisma\/client$|prisma|\/client$)/.test(lib.source) && lib.name === "PrismaClient") {
+          const why = prismaOptionsEffect(e.arguments[0], info.m);
+          return this.seen(why ? { kind: "prisma", blocked: why, at: info.m.path } : { kind: "prisma", at: info.m.path }, info, e);
+        }
         if (lib && lib.source === "kysely" && lib.name === "Kysely") return this.seen({ kind: "kysely", init: e, module: info.m }, info, e);
         return null;
       }
@@ -480,8 +493,11 @@ class Discoverer {
           const recv = this.classifyExpr(e.callee.object, info, scope, depth + 1);
           const arg = e.arguments[0];
           const ext = arg?.type === "CallExpression" ? this.libRef(arg.callee, info) : null;
-          if (recv?.kind === "prisma" && ext?.source === "prisma-extension-kysely") return this.seen({ kind: "prisma", kysely: true }, info, e);
-          if (recv?.kind === "prisma") return recv;
+          if (recv?.kind === "prisma" && ext?.source === "prisma-extension-kysely") return this.seen({ ...recv, kind: "prisma", kysely: true }, info, e);
+          if (recv?.kind === "prisma") {
+            const why = prismaExtensionEffect(arg, info.m);
+            return why ? { ...recv, blocked: recv.blocked ?? why } : recv;
+          }
         }
         // Singleton helpers: remember("db", () => new PrismaClient()), cache(() => new Pool()) …
         // Assumes the helper returns what the function creates; the clients list says so.
@@ -502,7 +518,6 @@ class Discoverer {
           const recv = this.classifyExpr(e.callee.object, info, scope, depth + 1);
           const method = e.callee.property.name;
           if (recv?.kind === "pg" && method === "connect") return { kind: "pg" };
-          if (recv?.kind === "prisma" && method === "$extends") return { kind: "prisma" };
           if (recv?.kind === "kysely" && (method === "withSchema" || method === "withPlugin" || method === "withoutPlugins")) return null;
           // A builder chain (db.selectFrom(…).where(…)) is still that library's builder.
           if (recv && (recv.kind === "kysely" || recv.kind === "drizzle")) return recv;
@@ -571,7 +586,7 @@ class Discoverer {
           const recv = this.chainClient(parent.callee.object, info, scope);
           const p0 = (n.params as AstNode[])[0];
           if (recv && p0?.type === "Identifier") {
-            s.declare(p0.name, { init: null, scope: s, client: recv.client.kind === "pg-wrapper" ? { kind: "pg" } : recv.client });
+            s.declare(p0.name, { init: null, scope: s, client: recv.client.kind === "pg-wrapper" ? { kind: "pg" } : recv.client.kind === "prisma" ? { ...recv.client, tx: true } : recv.client });
             if (recv.client.kind === "drizzle" || recv.client.kind === "kysely") {
               try {
                 is.vars.set(p0.name, { kind: "value", value: this.it.eval(recv.root, info.m, interp) });
@@ -637,6 +652,7 @@ class Discoverer {
       }
     }
 
+    if (n.type === "CallExpression" && callee.type === "MemberExpression" && !callee.computed && callee.property.name === "$use") this.middlewareSite(n, info, scope, ancestors);
     const chain = this.chainClient(callee, info, scope);
     if (!chain) {
       this.unrecognized(n, m);
@@ -695,7 +711,7 @@ class Discoverer {
           return true;
         }
         if (n.type === "CallExpression" && prop && PRISMA_MODEL_OPS[prop] && callee.object.type === "MemberExpression" && callee.object.object === chain.root) {
-          this.unsupported.push({ via: "prisma-model", origin: loc(m, n), construct: text(m, n), category: PRISMA_MODEL_OPS[prop], reason: `Prisma Client model query (${callee.object.property.name}.${prop}): Prisma's query engine generates this SQL at runtime, and Crashpad doesn't run it, so it isn't tested` });
+          this.prismaModelCall(n, m, interp, callee.object, prop, c);
           return true;
         }
         return false;
@@ -812,6 +828,84 @@ class Discoverer {
       else params = null; // a values array built at runtime
     }
     this.addSql(n, m, via, sqlText, params, undefined, valuesNode ? text(m, valuesNode) : null);
+  }
+
+  /** A Prisma model call: reconstruct its arguments; Prisma's engine builds the SQL when it runs. */
+  private prismaModelCall(n: AstNode, m: ParsedModule, interp: Scope, modelExpr: AstNode, action: string, c: Extract<ClientKind, { kind: "prisma" }>): void {
+    const origin = loc(m, n);
+    const category = PRISMA_MODEL_OPS[action]!;
+    const construct = text(m, n);
+    if (modelExpr.computed || !modelExpr.property?.name) {
+      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: "the model is chosen at runtime (client[model]…)" });
+      return;
+    }
+    const model = modelExpr.property.name as string;
+    if (c.blocked) {
+      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: c.blocked });
+      return;
+    }
+    const a0 = n.arguments[0];
+    if (n.arguments.length > 1 || a0?.type === "SpreadElement") {
+      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: "the call passes more than one argument or spreads its arguments" });
+      return;
+    }
+    try {
+      const runtime: string[] = [];
+      let evaluated: unknown = {};
+      this.it.opaqueCalls = true;
+      try {
+        if (a0) evaluated = this.it.eval(a0, m, interp);
+      } finally {
+        this.it.opaqueCalls = false;
+      }
+      const args = encodePrismaArgs(evaluated, runtime, "");
+      if (args === null || typeof args !== "object" || Array.isArray(args) || isRuntimeMarker(args)) throw new Unsupported(`the whole argument (${a0 ? text(m, a0) : "none"}) is only known at runtime`);
+      this.prismaCalls.push({ id: `prisma-model:${origin.path}:${origin.line}:${origin.column}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
+    } catch (err) {
+      if (!(err instanceof Unsupported)) throw err;
+      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: `the call's arguments can't be reconstructed before runtime: ${err.message}` });
+    }
+  }
+
+  /**
+   * `client.$use(middleware)`. Middleware can rewrite any model call, so when it's applied
+   * no model call is run. A `$use` inside a helper that nothing calls isn't applied.
+   */
+  private middlewareSite(n: AstNode, info: ModuleInfo, scope: LocalScope, ancestors: AstNode[]): void {
+    const where = `${info.m.path}:${n.loc?.start.line ?? 1}`;
+    const recv = this.chainClient(n.callee.object, info, scope);
+    if (recv?.client.kind === "prisma") {
+      this.prismaMiddleware.push({ where, applied: true });
+      return;
+    }
+    if (recv) return;
+    const fn = [...ancestors].reverse().find(isFunction);
+    const name = fn?.id?.name ?? (() => {
+      const i = ancestors.indexOf(fn!);
+      const d = i > 0 ? ancestors[i - 1] : null;
+      return d?.type === "VariableDeclarator" && d.id.type === "Identifier" ? (d.id.name as string) : null;
+    })();
+    this.prismaMiddleware.push({ where, applied: true, helper: name ?? null });
+  }
+
+  /** Called after every module is extracted: decide whether Prisma middleware applies. */
+  finishPrisma(): void {
+    const applied = this.prismaMiddleware.filter((u) => {
+      if (!u.helper) return true;
+      // Applied if the helper is referenced anywhere other than its own declaration.
+      const re = new RegExp(`\\b${u.helper.replace(/[$]/g, "\\$")}\\b`, "g");
+      let refs = 0;
+      for (const info of this.mods.values()) refs += (info.m.text.match(re) ?? []).length;
+      if (refs <= 1) {
+        this.clientsSeen.add(`Prisma middleware ($use) in ${u.helper}() at ${u.where} is never called, so it isn't applied`);
+        return false;
+      }
+      return true;
+    });
+    if (!applied.length) return;
+    const reason = `Prisma middleware ($use at ${applied.map((u) => u.where).join(", ")}) can change any model call at runtime, so model calls aren't run`;
+    for (const c of this.prismaCalls) this.unsupported.push({ via: "prisma-model", origin: c.origin, construct: c.construct, category: c.category, reason });
+    this.prismaCalls = [];
   }
 
   /** Tagged template whose interpolations are bound parameters (postgres.js, Prisma $queryRaw). */
@@ -995,10 +1089,13 @@ function bindParam(s: LocalScope, is: Scope, p: AstNode): void {
 /** Register a block's declarations before its statements are visited. */
 function hoist(body: AstNode[], s: LocalScope, is: Scope, m: ParsedModule): void {
   const reassigned = new Set<string>();
+  const changed = new Set<string>(); // objects/arrays mutated in place: their initial value isn't their runtime value
   for (const st of body) {
     walkAll(st, (n) => {
       if (n.type === "AssignmentExpression" && n.left.type === "Identifier") reassigned.add(n.left.name);
       if (n.type === "UpdateExpression" && n.argument.type === "Identifier") reassigned.add(n.argument.name);
+      const mutated = mutatedName(n);
+      if (mutated) changed.add(mutated);
     });
   }
   for (const st of body) {
@@ -1008,7 +1105,7 @@ function hoist(body: AstNode[], s: LocalScope, is: Scope, m: ParsedModule): void
       if (d.id.type === "Identifier") {
         const mutable = decl.kind !== "const" && reassigned.has(d.id.name);
         s.declare(d.id.name, { init: mutable ? null : d.init ?? null, scope: s });
-        if (mutable || !d.init) is.vars.set(d.id.name, { kind: "runtime", name: d.id.name });
+        if (mutable || changed.has(d.id.name) || !d.init) is.vars.set(d.id.name, { kind: "runtime", name: d.id.name });
         else is.vars.set(d.id.name, { kind: "const", init: d.init, scope: is, module: m });
       } else {
         const names: string[] = [];
@@ -1065,3 +1162,97 @@ export function categorize(kind: string, node: Record<string, any>): "read" | "w
 }
 
 export { InterpretedFn, lookup };
+
+// ------------------------------------------------------------ Prisma model calls
+
+function isRuntimeMarker(v: unknown): boolean {
+  return !!v && typeof v === "object" && (v as Record<string, unknown>).$crashpad === "runtime";
+}
+
+/** Evaluated call arguments → JSON with markers for runtime values. Functions and library values are refused. */
+function encodePrismaArgs(v: unknown, runtime: string[], path: string): unknown {
+  if (v instanceof Runtime) {
+    runtime.push(v.expr);
+    return { $crashpad: "runtime", n: runtime.length - 1, expr: v.expr };
+  }
+  if (v === null || typeof v === "string" || typeof v === "boolean") return v;
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) throw new Unsupported(`${path || "an argument"} is ${v}`);
+    return v;
+  }
+  if (typeof v === "bigint") return { $crashpad: "bigint", v: v.toString() };
+  if (v === undefined) return undefined;
+  if (v instanceof InterpretedFn || typeof v === "function") throw new Unsupported(`${path || "an argument"} is a function`);
+  if (isMarkedLib(v)) throw new Unsupported(`${path || "an argument"} is a query-builder value, not plain data`);
+  if (Array.isArray(v)) return v.map((x, i) => encodePrismaArgs(x, runtime, `${path}[${i}]`) ?? null);
+  if (typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) {
+      const e = encodePrismaArgs(x, runtime, path ? `${path}.${k}` : k);
+      if (e !== undefined) out[k] = e;
+    }
+    return out;
+  }
+  throw new Unsupported(`${path || "an argument"} isn't plain data`);
+}
+
+/** Key-sorted JSON; runtime markers compare by their source text, not their number. */
+function canonicalJson(v: unknown): string {
+  if (isRuntimeMarker(v)) return JSON.stringify({ runtime: (v as { expr: string }).expr });
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
+  if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  return JSON.stringify(v);
+}
+
+/**
+ * Why `client.$extends(arg)` changes what model calls do, or null when it doesn't.
+ * `query` components rewrite calls and `result` components change results; an extension
+ * Crashpad can't read (a variable, a package's factory) is assumed to do either.
+ */
+function prismaExtensionEffect(arg: AstNode | undefined, m: ParsedModule): string | null {
+  const at = arg ? `${m.path}:${arg.loc?.start.line ?? 1}` : m.path;
+  let obj = arg;
+  // Prisma.defineExtension({...}) is the same object.
+  if (obj?.type === "CallExpression" && /(^|\.)defineExtension$/.test(text(m, obj.callee)) && obj.arguments[0]) obj = obj.arguments[0];
+  if (obj?.type !== "ObjectExpression") return `the client is extended with ${arg ? text(m, arg) : "an extension"} (${at}); Crashpad can't see whether it changes model calls, so they aren't run`;
+  for (const p of obj.properties as AstNode[]) {
+    if (p.type === "SpreadElement") return `the client is extended with an object Crashpad can't read fully (${at}), so model calls aren't run`;
+    const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
+    if (k === "query") return `a Prisma Client extension with a query component (${at}) rewrites model calls at runtime, so they aren't run`;
+    if (k === "result") return `a Prisma Client extension with a result component (${at}) changes model results at runtime, so they aren't run`;
+  }
+  return null;
+}
+
+/** PrismaClient constructor options that change queries or results (anything beyond connection and logging). */
+function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule): string | null {
+  if (!arg) return null;
+  if (arg.type !== "ObjectExpression") return null;
+  const harmless = new Set(["datasourceUrl", "datasources", "log", "errorFormat", "transactionOptions", "__internal"]);
+  for (const p of arg.properties as AstNode[]) {
+    if (p.type === "SpreadElement") return null;
+    const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
+    if (typeof k === "string" && !harmless.has(k)) return `the PrismaClient is created with the option ${k} (${m.path}:${arg.loc?.start.line ?? 1}), which can change queries or results, so its model calls aren't run`;
+  }
+  return null;
+}
+
+const MUTATING_METHODS = new Set(["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"]);
+
+/** The variable whose object or array this node changes in place: x.a = …, x[k]++, delete x.a, x.push(…), Object.assign(x, …). */
+function mutatedName(n: AstNode): string | null {
+  const root = (e: AstNode | null | undefined): string | null => {
+    let cur = e;
+    while (cur && (cur.type === "MemberExpression" || cur.type === "OptionalMemberExpression" || cur.type === "TSNonNullExpression")) cur = cur.type === "TSNonNullExpression" ? cur.expression : cur.object;
+    return cur?.type === "Identifier" ? (cur.name as string) : null;
+  };
+  if (n.type === "AssignmentExpression" && (n.left.type === "MemberExpression" || n.left.type === "OptionalMemberExpression")) return root(n.left);
+  if (n.type === "UpdateExpression" && n.argument.type === "MemberExpression") return root(n.argument);
+  if (n.type === "UnaryExpression" && n.operator === "delete") return root(n.argument);
+  if ((n.type === "CallExpression" || n.type === "OptionalCallExpression") && (n.callee.type === "MemberExpression" || n.callee.type === "OptionalMemberExpression")) {
+    const c = n.callee;
+    if (!c.computed && MUTATING_METHODS.has(c.property.name) && c.object.type === "Identifier") return c.object.name as string;
+    if (!c.computed && c.object.type === "Identifier" && c.object.name === "Object" && (c.property.name === "assign" || c.property.name === "defineProperty")) return root(n.arguments[0]);
+  }
+  return null;
+}

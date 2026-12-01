@@ -1,0 +1,202 @@
+import fs from "node:fs";
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import { discoverer } from "../../src/discovery/index.ts";
+import { GitSource } from "../../src/source.ts";
+import { runSuite, type SuiteResult } from "../../src/suite/runner.ts";
+import { DB_URL, g, tempDir } from "../helpers/project.ts";
+
+/**
+ * Prisma model calls end to end: static reconstruction, a Prisma Client generated at the
+ * project's exact version (from its lockfile) by Prisma's own CLI, and execution on REAL
+ * PostgreSQL. Needs network access the first time (npm and Prisma's engine download).
+ */
+
+const PRISMA = "6.8.2";
+const schema = (extraUser = "", postTitleMap = "post_title") => `
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = []
+}
+generator zod {
+  provider = "zod-prisma-types"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  USER
+  ADMIN
+}
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  role      Role     @default(USER)
+  createdAt DateTime @default(now()) @map("created_at")
+  posts     Post[]${extraUser}
+  @@map("users")
+}
+model Post {
+  id       Int    @id @default(autoincrement())
+  title    String @map("${postTitleMap}")
+  authorId Int    @map("author_id")
+  author   User   @relation(fields: [authorId], references: [id])
+  @@map("posts")
+}
+`;
+
+const BASE_FILES: Record<string, string> = {
+  "package.json": JSON.stringify({ name: "blog", private: true, dependencies: { "@prisma/client": PRISMA }, devDependencies: { prisma: PRISMA } }),
+  "package-lock.json": JSON.stringify({ name: "blog", lockfileVersion: 3, packages: { "": { name: "blog" }, "node_modules/@prisma/client": { version: PRISMA }, "node_modules/prisma": { version: PRISMA } } }),
+  "prisma/schema.prisma": schema(),
+  "prisma/migrations/0001_init/migration.sql": `CREATE TYPE "Role" AS ENUM ('USER', 'ADMIN');
+CREATE TABLE "users" ("id" SERIAL PRIMARY KEY, "email" TEXT NOT NULL, "role" "Role" NOT NULL DEFAULT 'USER', "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
+CREATE TABLE "posts" ("id" SERIAL PRIMARY KEY, "post_title" TEXT NOT NULL, "author_id" INTEGER NOT NULL REFERENCES "users"("id"));
+`,
+  "src/db.ts": `import { PrismaClient } from "@prisma/client";\nexport const prisma = new PrismaClient();\nexport const audited = prisma.$extends({ query: { user: { async findMany({ args, query }) { return query(args); } } } });\n`,
+  "src/users.ts": `import { Role } from "@prisma/client";
+import { prisma, audited } from "./db";
+export const byId = (userId: number) => prisma.user.findUnique({ where: { id: userId } });
+export const admins = () => prisma.user.findMany({ where: { role: Role.ADMIN }, include: { posts: true } });
+export const write = (title: string, authorId: number) => prisma.post.create({ data: { title, authorId } });
+export const retitle = (id: number) => prisma.$transaction(async (tx) => { await tx.post.updateMany({ where: { authorId: id }, data: { title: "x" } }); });
+export const either = (flag: boolean, a: string) => prisma.user.findMany({ where: flag ? { email: a } : { role: Role.USER } });
+export const counted = (filter: object) => prisma.user.count({ where: filter });
+export const first = (dir: "asc" | "desc") => prisma.user.findFirst({ select: { email: true }, orderBy: { email: dir } });
+export const viaExtension = () => audited.user.findMany();
+`,
+};
+
+let repo: string;
+let baseSha: string;
+
+async function check(candidate: Record<string, string | null>, label: string): Promise<SuiteResult> {
+  g(repo, "checkout", "-q", "-B", label, baseSha);
+  for (const [f, c] of Object.entries(candidate)) {
+    const p = path.join(repo, f);
+    if (c === null) fs.rmSync(p, { force: true });
+    else {
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, c);
+    }
+  }
+  g(repo, "add", "-A");
+  g(repo, "commit", "-q", "-m", label);
+  const head = g(repo, "rev-parse", "HEAD");
+  return runSuite({
+    repoRoot: repo,
+    projectDir: ".",
+    base: { ref: "main", commit: baseSha, source: new GitSource(repo, baseSha, "main") },
+    candidate: { label, commit: head, source: new GitSource(repo, head, label), code: { root: repo, commit: head } },
+    databaseUrl: DB_URL,
+    discover: discoverer(),
+    deadlineMs: 240_000,
+  });
+}
+
+const at = (r: SuiteResult, line: number) => r.report.database!.queries!.findings.find((f) => f.via === "prisma-model" && f.origin.path === "src/users.ts" && f.origin.line === line);
+const unsupportedAt = (r: SuiteResult, line: number) => r.report.database!.queries!.unsupported.find((u) => u.via === "prisma-model" && u.origin.line === line);
+
+beforeAll(() => {
+  repo = tempDir("crashpad-prisma-");
+  g(repo, "init", "-q", "-b", "main");
+  for (const [f, c] of Object.entries(BASE_FILES)) {
+    fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
+    fs.writeFileSync(path.join(repo, f), c);
+  }
+  g(repo, "add", "-A");
+  g(repo, "commit", "-q", "-m", "baseline");
+  baseSha = g(repo, "rev-parse", "HEAD");
+});
+
+describe("Prisma model calls through Prisma's engine", () => {
+  it("passes an additive change and shows the SQL, inputs and what wasn't run", async () => {
+    const r = await check({ "prisma/schema.prisma": schema("\n  nickname  String?"), "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' }, "additive");
+    const q = r.report.database!.queries!;
+    const dump = JSON.stringify({ findings: q.findings.map((f) => [f.origin.line, f.status, f.message]), unsupported: q.unsupported.map((u) => [u.origin.line, u.reason]), prisma: q.prisma }, null, 1);
+    expect(q.prisma?.baseline.version, dump).toBe(PRISMA);
+    expect(q.prisma?.baseline.schemaNotes.join(" "), dump).toMatch(/generators not run: zod/);
+    // findUnique with a runtime id: sampled from the generated data.
+    expect(at(r, 3)?.status, dump).toBe("same");
+    expect(at(r, 3)?.params[0]?.source).toBe("sampled-from-data");
+    expect(at(r, 3)?.sql).toMatch(/FROM "public"\."users"/);
+    // Relation loading: two statements from Prisma's engine; the enum member comes from the source.
+    expect(at(r, 4)?.status, dump).toBe("same");
+    expect(at(r, 4)?.sql.split(";\n").length).toBe(2);
+    expect(at(r, 4)?.params[0]?.source).toBe("literal");
+    // Write with a foreign key: the key is sampled from the referenced table; state is compared.
+    expect(at(r, 5)?.status, dump).toBe("same");
+    expect(at(r, 5)?.sql).toMatch(/INSERT INTO "public"\."posts"/);
+    // Inside an interactive transaction callback: run on its own, and said so.
+    expect(at(r, 6)?.status, dump).toBe("same");
+    expect(at(r, 6)?.notes.join(" ")).toMatch(/interactive \$transaction callback/);
+    // Not reconstructible / not typable / changed by an extension: visibly not run.
+    expect(unsupportedAt(r, 7)?.reason, dump).toMatch(/chooses between query parts at runtime/);
+    expect(unsupportedAt(r, 8)?.reason, dump).toMatch(/whole filter only known at runtime|whole where argument/);
+    expect(at(r, 9)?.params.find((p) => p.source === "default")?.basis, dump).toMatch(/direction/);
+    expect(unsupportedAt(r, 10)?.reason, dump).toMatch(/query component/);
+    if (process.env.CRASHPAD_TEST_DUMP) fs.writeFileSync(process.env.CRASHPAD_TEST_DUMP, JSON.stringify(q, null, 1));
+    expect(r.report.exitCode, dump).toBe(0);
+  }, 300_000);
+
+  it("reports the baseline client failing on the migrated database (renamed column)", async () => {
+    const r = await check({ "prisma/schema.prisma": schema("", "title"), "prisma/migrations/0002_rename/migration.sql": 'ALTER TABLE "posts" RENAME COLUMN "post_title" TO "title";\n' }, "rename");
+    const q = r.report.database!.queries!;
+    const dump = JSON.stringify(q.findings.map((f) => [f.origin.line, f.status, f.message]), null, 1);
+    expect(at(r, 4)?.status, dump).toBe("regression");
+    expect(at(r, 4)?.message, dump).toMatch(/P2022|post_title/);
+    expect(at(r, 5)?.status, dump).toBe("regression");
+    expect(at(r, 3)?.status, dump).toBe("same");
+    expect(r.report.exitCode).toBe(1);
+  }, 300_000);
+
+  it("runs calls new in the candidate with the candidate client, and catches a schema the migrations don't match", async () => {
+    const code = `${BASE_FILES["src/users.ts"]}export const nicknamed = () => prisma.user.findMany({ where: { nickname: { not: null } } });\n`;
+    const ok = await check({ "src/users.ts": code, "prisma/schema.prisma": schema("\n  nickname  String?"), "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' }, "new-call");
+    const f = ok.report.database!.queries!.findings.find((x) => x.via === "prisma-model" && x.origin.line === 11);
+    expect(f?.status, JSON.stringify(ok.report.database!.queries!.findings.map((x) => [x.origin.line, x.status, x.message]))).toBe("runs-on-migrated");
+    expect(f?.question).toBe("candidate-query-on-migrated-schema");
+    // Same code and schema, but the migration that adds the column is missing.
+    const bad = await check({ "src/users.ts": code, "prisma/schema.prisma": schema("\n  nickname  String?") }, "no-migration");
+    const b = bad.report.database!.queries!.findings.find((x) => x.via === "prisma-model" && x.origin.line === 11);
+    expect(b?.status).toBe("regression");
+    expect(bad.report.exitCode).toBe(1);
+  }, 300_000);
+});
+
+describe("Prisma's query compiler (engineType = \"client\")", () => {
+  it("runs calls through @prisma/adapter-pg at the project's version, as the project does", async () => {
+    const v = "6.16.1";
+    const dir = tempDir("crashpad-prisma-qc-");
+    g(dir, "init", "-q", "-b", "main");
+    const files: Record<string, string> = {
+      ...BASE_FILES,
+      "package.json": JSON.stringify({ name: "blog", private: true, dependencies: { "@prisma/client": v, "@prisma/adapter-pg": v }, devDependencies: { prisma: v } }),
+      "package-lock.json": JSON.stringify({ name: "blog", lockfileVersion: 3, packages: { "": { name: "blog" }, "node_modules/@prisma/client": { version: v }, "node_modules/prisma": { version: v } } }),
+      "prisma/schema.prisma": schema().replace('provider        = "prisma-client-js"', 'provider        = "prisma-client"\n  engineType      = "client"\n  output          = "../src/generated"'),
+    };
+    for (const [f, c] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), c);
+    }
+    g(dir, "add", "-A");
+    g(dir, "commit", "-q", "-m", "baseline");
+    const base = g(dir, "rev-parse", "HEAD");
+    fs.mkdirSync(path.join(dir, "prisma/migrations/0002_nick"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "prisma/migrations/0002_nick/migration.sql"), 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n');
+    g(dir, "add", "-A");
+    g(dir, "commit", "-q", "-m", "additive");
+    const head = g(dir, "rev-parse", "HEAD");
+    const r = await runSuite({ repoRoot: dir, projectDir: ".", base: { ref: "main", commit: base, source: new GitSource(dir, base, "main") }, candidate: { label: "additive", commit: head, source: new GitSource(dir, head, "additive"), code: { root: dir, commit: head } }, databaseUrl: DB_URL, discover: discoverer(), deadlineMs: 240_000 });
+    const q = r.report.database!.queries!;
+    const dump = JSON.stringify({ f: q.findings.map((f) => [f.origin.line, f.status, f.message]), u: q.unsupported.map((u) => [u.origin.line, u.reason]), p: q.prisma }, null, 1);
+    expect(q.prisma?.baseline.schemaNotes.join(" "), dump).toMatch(/query compiler/);
+    expect(q.prisma?.baseline.schemaNotes.join(" "), dump).toMatch(/generator is prisma-client/);
+    const f = q.findings.find((x) => x.via === "prisma-model" && x.origin.line === 4);
+    expect(f?.status, dump).toBe("same");
+    expect(f?.sql.split(";\n").length).toBe(2);
+    expect(f?.compiledWith).toMatch(/Prisma 6\.16\.1/);
+  }, 300_000);
+});

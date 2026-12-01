@@ -75,7 +75,8 @@ describe("query discovery: fixture app", async () => {
   it("reports what it can't resolve, with the reason, instead of testing it", () => {
     expect(unsupportedAt(d, "src/users.ts", 22)?.reason).toMatch(/built at runtime/);
     expect(unsupportedAt(d, "src/pgjs.ts", 7)?.reason).toMatch(/SQL fragment or helper/);
-    expect(unsupportedAt(d, "src/prisma.ts", 9)).toMatchObject({ via: "prisma-model", category: "read", reason: expect.stringMatching(/query engine generates this SQL at runtime/) });
+    // Prisma model calls are reconstructed (Prisma's engine builds their SQL when they run).
+    expect(d.prismaCalls?.find((c) => c.origin.path === "src/prisma.ts" && c.origin.line === 9)).toMatchObject({ model: "membership", action: "findMany", category: "read", args: { where: { orgId: { $crashpad: "runtime", expr: "orgId" } } } });
     expect(unsupportedAt(d, "src/drizzle/queries.ts", 18)?.reason).toMatch(/built in several steps/);
     expect(unsupportedAt(d, "src/kysely.ts", 21)?.reason).toMatch(/only known at runtime \(sort === "asc"/);
     expect(unsupportedAt(d, "src/other.ts", 9)?.via).toBe("unrecognized-client");
@@ -163,7 +164,9 @@ describe("query discovery: edge cases", () => {
       "apps/web/src/a.ts": "import { prisma, kprisma } from '@acme/db';\nexport const f = (id: number) => prisma.user.findMany({ where: { id } });\nexport const g = (id: number) => prisma.$queryRaw`SELECT 1 FROM \"User\" WHERE id = ${id}`;\nexport const h = (id: number) => kprisma.$kysely.selectFrom('User').select('email').where('id', '=', id).execute();\n",
     }));
     expect(d.queries.map((q) => [q.via, q.sql])).toEqual([["prisma-raw", 'SELECT 1 FROM "User" WHERE id = $1'], ["kysely-builder", 'select "email" from "User" where "id" = $1']]);
-    expect(d.unsupported.map((u) => u.via)).toEqual(["prisma-model"]);
+    expect(d.unsupported).toEqual([]);
+    expect(d.prismaCalls?.map((c) => c.key)).toEqual(['user.findMany:{"where":{"id":{"runtime":"id"}}}']);
+    expect(d.prisma).toMatchObject({ schemaPath: null, schemaProblem: expect.stringMatching(/no Prisma schema/) });
     expect(d.clients.join("\n")).toMatch(/created through remember\(\).*assumes remember\(\) returns it/);
   });
 
@@ -199,5 +202,65 @@ describe("query discovery: edge cases", () => {
     const d = await discoverQueries(new MemSource(files), ".", { limits: { maxFiles: 5 } });
     expect(d.filesScanned).toBe(5);
     expect(d.stoppedEarly).toBe("the limit of 5 files was reached");
+  });
+});
+
+describe("Prisma model calls: reconstruction", () => {
+  const discover = (files: Record<string, string>) => discoverQueries(new MemSource({ "package.json": "{}", ...files }));
+  const client = 'import { PrismaClient, Role } from "@prisma/client";\nexport const prisma = new PrismaClient();\n';
+
+  it("keeps literals, marks runtime values, and treats application calls in value positions as runtime values", async () => {
+    const d = await discover({
+      "db.ts": client,
+      "a.ts": 'import { prisma } from "./db";\nimport { nanoid } from "nanoid";\nexport const f = (id: string, n: bigint) => prisma.user.update({ where: { id }, data: { token: nanoid(), role: Role.ADMIN, big: 5n, n } });\n',
+    });
+    const c = d.prismaCalls![0]!;
+    expect(c).toMatchObject({ model: "user", action: "update", category: "write", inTransactionCallback: false });
+    expect(c.args).toEqual({ where: { id: { $crashpad: "runtime", n: 0, expr: "id" } }, data: { token: { $crashpad: "runtime", n: 1, expr: "nanoid()" }, role: { $crashpad: "runtime", n: 2, expr: "Role.ADMIN" }, big: { $crashpad: "bigint", v: "5" }, n: { $crashpad: "runtime", n: 3, expr: "n" } } });
+  });
+
+  it("marks calls inside an interactive $transaction callback", async () => {
+    const d = await discover({ "db.ts": client, "a.ts": 'import { prisma } from "./db";\nexport const f = (id: number) => prisma.$transaction(async (tx) => tx.post.deleteMany({ where: { authorId: id } }));\n' });
+    expect(d.prismaCalls![0]).toMatchObject({ model: "post", action: "deleteMany", inTransactionCallback: true });
+  });
+
+  it("refuses arguments whose shape is decided at runtime", async () => {
+    const d = await discover({
+      "db.ts": client,
+      "a.ts": 'import { prisma } from "./db";\nexport const a = (f: boolean, w: object) => prisma.user.findMany({ where: f ? { id: 1 } : { id: 2 } });\nexport const b = (w: object) => prisma.user.findMany({ where: { ...w } });\nexport const c = (m: string) => (prisma as any)[m].findMany();\n',
+    });
+    expect(d.prismaCalls).toEqual([]);
+    expect(d.unsupported.map((u) => u.reason)).toEqual([expect.stringMatching(/chooses between query parts at runtime/), expect.stringMatching(/spreads w/)]);
+  });
+
+  it("doesn't take a variable mutated in place for its initial value", async () => {
+    const d = await discover({ "db.ts": client, "a.ts": 'import { prisma } from "./db";\nexport const f = (t: number) => {\n  const where: any = {};\n  where.teamId = t;\n  return prisma.doc.findMany({ where });\n};\n' });
+    // `where` is only known at runtime; it is never sent as {}.
+    expect(d.prismaCalls![0]!.args).toEqual({ where: { $crashpad: "runtime", n: 0, expr: "where" } });
+  });
+
+  it("doesn't run model calls on a client whose extensions or options change them", async () => {
+    const d = await discover({
+      "db.ts": 'import { PrismaClient } from "@prisma/client";\nimport { withAccelerate } from "@prisma/extension-accelerate";\nexport const prisma = new PrismaClient();\nexport const q = prisma.$extends({ query: { $allModels: { async $allOperations({ args, query }) { return query(args); } } } });\nexport const r = prisma.$extends({ result: { user: { full: { needs: {}, compute: () => 1 } } } });\nexport const acc = prisma.$extends(withAccelerate());\nexport const plain = prisma.$extends({ client: { $hello: () => 1 } });\nexport const omitting = new PrismaClient({ omit: { user: { password: true } } });\n',
+      "a.ts": 'import { q, r, acc, plain, omitting } from "./db";\nexport const a = () => q.user.findMany();\nexport const b = () => r.user.findMany();\nexport const c = () => acc.user.findMany();\nexport const d = () => plain.user.findMany();\nexport const e = () => omitting.user.findMany();\n',
+    });
+    expect(d.prismaCalls!.map((c) => c.origin.line)).toEqual([5]);
+    const why = (line: number) => d.unsupported.find((u) => u.origin.path === "a.ts" && u.origin.line === line)?.reason;
+    expect(why(2)).toMatch(/query component/);
+    expect(why(3)).toMatch(/result component/);
+    expect(why(4)).toMatch(/can't see whether it changes model calls/);
+    expect(why(6)).toMatch(/option omit/);
+  });
+
+  it("applies $use middleware to every model call, unless the helper that installs it is never called", async () => {
+    const helper = 'import type { PrismaClient } from "@prisma/client";\nexport function addMiddleware(p: PrismaClient) {\n  p.$use(async (params, next) => next(params));\n}\n';
+    const unused = await discover({ "db.ts": client, "mw.ts": helper, "a.ts": 'import { prisma } from "./db";\nexport const a = () => prisma.user.findMany();\n' });
+    expect(unused.prismaCalls!.length).toBe(1);
+    expect(unused.clients.join("\n")).toMatch(/addMiddleware\(\) .* is never called/);
+    const used = await discover({ "db.ts": `${client}import { addMiddleware } from "./mw";\naddMiddleware(prisma);\n`, "mw.ts": helper, "a.ts": 'import { prisma } from "./db";\nexport const a = () => prisma.user.findMany();\n' });
+    expect(used.prismaCalls).toEqual([]);
+    expect(used.unsupported[0]?.reason).toMatch(/middleware \(\$use at mw.ts:3\)/);
+    const direct = await discover({ "db.ts": `${client}prisma.$use(async (params, next) => next(params));\n`, "a.ts": 'import { prisma } from "./db";\nexport const a = () => prisma.user.findMany();\n' });
+    expect(direct.prismaCalls).toEqual([]);
   });
 });

@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { inputDependent } from "../../src/prisma/engine.ts";
+import { prepareSchema, prismaSetup, prismaVersionProblem, schemaForCall } from "../../src/prisma/project.ts";
+import { toolchainEnv } from "../../src/prisma/toolchain.ts";
+import type { Source } from "../../src/source.ts";
+
+class MemSource implements Source {
+  readonly label = "mem";
+  private files: Record<string, string>;
+  constructor(files: Record<string, string>) {
+    this.files = files;
+  }
+  async readFile(rel: string) {
+    return this.files[rel] ?? null;
+  }
+  async listFiles(rel: string) {
+    const pre = rel === "." ? "" : `${rel}/`;
+    const out = Object.keys(this.files).filter((f) => f.startsWith(pre) && !f.slice(pre.length).includes("/")).map((f) => f.slice(pre.length));
+    return out.length ? out : null;
+  }
+  async listDirs(rel: string) {
+    const pre = rel === "." ? "" : `${rel}/`;
+    const out = [...new Set(Object.keys(this.files).filter((f) => f.startsWith(pre) && f.slice(pre.length).includes("/")).map((f) => f.slice(pre.length).split("/")[0]!))];
+    return out.length ? out : null;
+  }
+}
+
+const SCHEMA = `generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
+  output          = "../generated"
+  binaryTargets   = ["native", "linux-musl"]
+}
+generator zod {
+  provider = "zod-prisma-types"
+}
+datasource db {
+  provider     = "postgresql"
+  url          = env("DATABASE_URL")
+  directUrl    = env("DIRECT_URL")
+  relationMode = "prisma"
+}
+model User {
+  id Int @id
+}
+`;
+
+describe("Prisma schema preparation", () => {
+  it("keeps Prisma Client's generator settings that change SQL, and nothing that runs project code", async () => {
+    const r = await prepareSchema(new MemSource({ "prisma/schema.prisma": SCHEMA }), "prisma/schema.prisma");
+    if (!r.ok) throw new Error(r.reason);
+    const t = r.schema.text;
+    expect(t).toMatch(/provider = "prisma-client-js"/);
+    expect(t).toMatch(/previewFeatures = \["relationJoins"\]/);
+    expect(t).not.toMatch(/zod|binaryTargets|DIRECT_URL|DATABASE_URL|\.\.\/generated/);
+    expect(t).toMatch(/url = env\("CRASHPAD_PRISMA_URL"\)/);
+    // relationMode changes the SQL Prisma sends (emulated relations): kept.
+    expect(t).toMatch(/relationMode = "prisma"/);
+    expect(r.schema.adapter).toBeNull();
+    expect(r.schema.notes.join(" ")).toMatch(/generators not run: zod/);
+  });
+
+  it("uses the query compiler when the project does, and refuses other databases", async () => {
+    const qc = await prepareSchema(new MemSource({ "s.prisma": SCHEMA.replace('provider        = "prisma-client-js"', 'provider = "prisma-client"\n  engineType = "client"') }), "s.prisma");
+    expect(qc.ok && qc.schema.adapter).toBe("pg");
+    expect(qc.ok && qc.schema.text).toMatch(/engineType = "client"/);
+    const my = await prepareSchema(new MemSource({ "s.prisma": SCHEMA.replace('"postgresql"', '"mysql"') }), "s.prisma");
+    expect(my).toEqual({ ok: false, reason: expect.stringMatching(/only PostgreSQL/) });
+  });
+
+  it("joins a multi-file schema folder", async () => {
+    const r = await prepareSchema(new MemSource({ "prisma/schema/base.prisma": SCHEMA.replace(/model User[\s\S]*$/, ""), "prisma/schema/user.prisma": "model User {\n  id Int @id\n}\n" }), "prisma/schema");
+    expect(r.ok && r.schema.text).toMatch(/model User/);
+  });
+});
+
+describe("Prisma versions and schemas", () => {
+  it("runs only versions whose engine Crashpad can drive", () => {
+    expect(prismaVersionProblem("6.8.2")).toBeNull();
+    expect(prismaVersionProblem("4.7.0")).toBeNull();
+    expect(prismaVersionProblem("4.6.1")).toMatch(/interactive transactions/);
+    expect(prismaVersionProblem("7.0.0")).toMatch(/driver adapter/);
+  });
+
+  it("picks each call's schema from the package that creates its client", async () => {
+    const src = new MemSource({
+      "package.json": JSON.stringify({ workspaces: ["packages/*", "examples/*"] }),
+      "packages/prisma/package.json": "{}",
+      "packages/prisma/schema.prisma": SCHEMA,
+      "examples/base/package.json": "{}",
+      "examples/base/prisma/schema.prisma": SCHEMA,
+      "package-lock.json": JSON.stringify({ packages: { "node_modules/@prisma/client": { version: "6.8.2" } } }),
+    });
+    const setup = await prismaSetup(src, ".");
+    expect(setup.schemas).toEqual(["examples/base/prisma/schema.prisma", "packages/prisma/schema.prisma"]);
+    expect(setup.owners).toEqual({ "examples/base/prisma/schema.prisma": "examples/base", "packages/prisma/schema.prisma": "packages/prisma" });
+    expect(schemaForCall(setup, "packages/prisma/index.ts")).toEqual({ schema: "packages/prisma/schema.prisma" });
+    expect(schemaForCall(setup, "examples/base/src/db.ts")).toEqual({ schema: "examples/base/prisma/schema.prisma" });
+    expect(schemaForCall(setup, "apps/web/db.ts")).toEqual({ problem: expect.stringMatching(/none belongs to the package/) });
+    expect(schemaForCall(setup, undefined)).toEqual({ problem: expect.stringMatching(/didn't see where this call's client is created/) });
+    expect(setup.versions).toEqual([{ version: "6.8.2", from: "package-lock.json", resolved: true }]);
+  });
+});
+
+describe("Prisma execution environment and failure classes", () => {
+  it("passes no credentials or database URLs to npm and Prisma's CLI", () => {
+    const saved = { ...process.env };
+    try {
+      Object.assign(process.env, { DATABASE_URL: "postgres://u:p@h/db", GITHUB_TOKEN: "x", NPM_TOKEN: "y", HTTPS_PROXY: "http://user:pw@proxy:1", npm_config_registry: "https://registry.example.test" });
+      const env = toolchainEnv("/tmp/h");
+      expect(Object.keys(env).sort()).toEqual(expect.not.arrayContaining(["DATABASE_URL", "GITHUB_TOKEN", "NPM_TOKEN", "HTTPS_PROXY"]));
+      expect(env.npm_config_registry).toBe("https://registry.example.test");
+      expect(env.HOME).toBe("/tmp/h");
+    } finally {
+      process.env = saved;
+    }
+  });
+
+  it("treats input-dependent failures differently from schema failures", () => {
+    expect(inputDependent({ code: null, name: "P2025" })).toBe(true);
+    expect(inputDependent({ code: "23505", name: "P2002" })).toBe(true);
+    expect(inputDependent({ code: null, name: "P2022" })).toBe(false);
+    expect(inputDependent({ code: "42703", name: "P2010" })).toBe(false);
+  });
+});

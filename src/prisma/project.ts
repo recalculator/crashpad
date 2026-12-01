@@ -1,0 +1,153 @@
+import { createHash } from "node:crypto";
+import type { Source } from "../source.ts";
+import { projectLibraryVersions, workspaceDirs } from "../queries/modules.ts";
+import type { PrismaSetup } from "../queries/types.ts";
+
+/**
+ * The project's Prisma setup, read statically: where its schema is and which
+ * @prisma/client version its lockfile resolves. Nothing is installed or run here.
+ */
+
+const join = (d: string, n: string) => (d === "." || d === "" ? n : `${d}/${n}`);
+
+/** Prisma versions whose engine Crashpad can drive: interactive transactions (GA in 4.7) and a schema-level URL (removed in 7). */
+export const PRISMA_SUPPORTED = { min: "4.7.0", belowMajor: 7 };
+
+export function prismaVersionProblem(v: string): string | null {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
+  if (!m) return `Prisma version ${v} isn't a release version`;
+  const [maj, min] = [Number(m[1]), Number(m[2])];
+  if (maj >= PRISMA_SUPPORTED.belowMajor) return `Prisma ${v}: Prisma 7 and later need a driver adapter and prisma.config.ts, which Crashpad doesn't set up yet`;
+  if (maj < 4 || (maj === 4 && min < 7)) return `Prisma ${v}: versions before ${PRISMA_SUPPORTED.min} have no generally available interactive transactions, which Crashpad needs to roll every call back`;
+  return null;
+}
+
+export async function prismaSetup(source: Source, root: string): Promise<PrismaSetup> {
+  const versions = (await projectLibraryVersions(source, root, ["@prisma/client"]))["@prisma/client"] ?? [];
+  const found = new Set<string>();
+  const dirs = [root, ...(await workspaceDirs(source, root)).map((w) => join(root, w))];
+  for (const d of dirs) {
+    // package.json "prisma": { "schema": "…" }
+    const pkg = await source.readFile(join(d, "package.json"));
+    if (pkg) {
+      try {
+        const p = (JSON.parse(pkg) as { prisma?: { schema?: string } }).prisma?.schema;
+        if (typeof p === "string") {
+          const rel = join(d, p.replace(/^\.\//, "").replace(/\/$/, ""));
+          if ((await source.readFile(rel)) !== null || (await prismaFiles(source, rel)).length) found.add(rel);
+          continue;
+        }
+      } catch {
+        /* not JSON */
+      }
+    }
+    let here = false;
+    for (const c of ["prisma/schema.prisma", "schema.prisma"]) {
+      if ((await source.readFile(join(d, c))) !== null) {
+        found.add(join(d, c));
+        here = true;
+      }
+    }
+    if (!here && (await prismaFiles(source, join(d, "prisma/schema"))).length) found.add(join(d, "prisma/schema"));
+  }
+  const list = [...found].sort();
+  // Each schema belongs to the nearest folder above it with a package.json (its package).
+  const owners: Record<string, string> = {};
+  for (const sc of list) {
+    const parts = sc.split("/").slice(0, -1);
+    let owner = ".";
+    for (let i = parts.length; i > 0; i--) {
+      const dir = parts.slice(0, i).join("/");
+      if ((await source.readFile(`${dir}/package.json`)) !== null) {
+        owner = dir;
+        break;
+      }
+    }
+    owners[sc] = owner;
+  }
+  if (list.length === 1) return { schemaPath: list[0]!, schemas: list, owners, versions };
+  if (!list.length) return { schemaPath: null, schemaProblem: "no Prisma schema was found (prisma/schema.prisma, schema.prisma, prisma/schema/, or package.json prisma.schema)", versions };
+  return { schemaPath: null, schemas: list, owners, schemaProblem: `several Prisma schemas were found (${list.join(", ")})`, versions };
+}
+
+async function prismaFiles(source: Source, folder: string): Promise<string[]> {
+  return ((await source.listFiles(folder)) ?? []).filter((f) => f.endsWith(".prisma"));
+}
+
+export interface PreparedSchema {
+  /** One schema text, ready for `prisma generate`. */
+  text: string;
+  hash: string;
+  /** Changes Crashpad made, shown in the report. */
+  notes: string[];
+  /** The project uses Prisma's query compiler (engineType = "client"), which runs through a driver adapter. */
+  adapter: "pg" | null;
+}
+
+/**
+ * Read the schema at a commit and keep only what Prisma Client needs: the datasource (with
+ * its URL replaced by an environment variable Crashpad sets to a test database) and the
+ * prisma-client-js generator with its preview features. Other generators are project code
+ * (or third-party packages) and are never run.
+ */
+export async function prepareSchema(source: Source, schemaPath: string, opts: { projectGenerator?: boolean } = {}): Promise<{ ok: true; schema: PreparedSchema } | { ok: false; reason: string }> {
+  let text = await source.readFile(schemaPath);
+  if (text === null) {
+    const files = await prismaFiles(source, schemaPath);
+    if (!files.length) return { ok: false, reason: `the Prisma schema ${schemaPath} isn't present at this commit` };
+    const parts: string[] = [];
+    for (const f of files) parts.push(`// ${f}\n${(await source.readFile(join(schemaPath, f))) ?? ""}`);
+    text = parts.join("\n\n");
+  }
+  const notes: string[] = [];
+  const blocks = [...text.matchAll(/^\s*(generator|datasource)\s+(\w+)\s*\{[^}]*\}/gm)];
+  const ds = blocks.filter((b) => b[1] === "datasource");
+  if (ds.length !== 1) return { ok: false, reason: `the Prisma schema has ${ds.length} datasource blocks` };
+  const provider = /provider\s*=\s*"([^"]+)"/.exec(ds[0]![0])?.[1];
+  if (provider !== "postgresql" && provider !== "postgres") return { ok: false, reason: `the Prisma datasource provider is ${provider ?? "unknown"}; only PostgreSQL is supported` };
+  const gens = blocks.filter((b) => b[1] === "generator");
+  const client = gens.filter((g) => /provider\s*=\s*"(prisma-client-js|prisma-client)"/.test(g[0]));
+  if (client.length > 1) return { ok: false, reason: "the schema has several Prisma Client generators" };
+  const preview = client[0] ? /previewFeatures\s*=\s*(\[[^\]]*\])/.exec(client[0][0])?.[1] : undefined;
+  // engineType = "client" (and the earlier queryCompiler preview) builds SQL with Prisma's query compiler instead of
+  // the Rust engine; the SQL can differ, so Crashpad uses the same, through @prisma/adapter-pg.
+  const compiler = !!client[0] && (/engineType\s*=\s*"client"/.test(client[0][0]) || /"queryCompiler"/.test(preview ?? ""));
+  if (compiler) notes.push('the schema uses Prisma\'s query compiler (engineType = "client"); Crashpad uses it too, through @prisma/adapter-pg at the same version');
+  if (client[0] && /provider\s*=\s*"prisma-client"/.test(client[0][0])) notes.push("the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine");
+  const dropped = gens.filter((g) => !client.includes(g)).map((g) => g[2]);
+  if (dropped.length) notes.push(`generators not run: ${dropped.join(", ")} (only Prisma Client is generated)`);
+  // Remove all generator and datasource blocks, then add Crashpad's.
+  let body = text;
+  for (const b of blocks) body = body.replace(b[0], "");
+  const dsBody = ds[0]![0]
+    .replace(/^\s*datasource\s+(\w+)\s*\{/, "datasource $1 {")
+    .replace(/^\s*(url|directUrl|shadowDatabaseUrl)\s*=.*$/gm, "")
+    .replace(/\}\s*$/, `  url = env("CRASHPAD_PRISMA_URL")\n}`);
+  if (opts.projectGenerator) {
+    // Validation only (fidelity check): the project's own Prisma Client generator block, with only its output moved.
+    if (!client[0] || /provider\s*=\s*"prisma-client"/.test(client[0][0])) return { ok: false, reason: "the project's generator isn't prisma-client-js, whose output Crashpad can load for comparison" };
+    const gen = client[0][0].replace(/^\s*output\s*=.*$/m, "").replace(/\}\s*$/, '  output = "CRASHPAD_OUTPUT"\n}').trim();
+    const out = `${gen}\n\n${dsBody}\n\n${body}`;
+    return { ok: true, schema: { text: out, hash: createHash("sha256").update(out).digest("hex").slice(0, 16), notes: ["the project's own Prisma Client generator block"], adapter: compiler ? "pg" : null } };
+  }
+  const head = `generator client {\n  provider = "prisma-client-js"\n  output   = "CRASHPAD_OUTPUT"\n${preview ? `  previewFeatures = ${preview}\n` : ""}${compiler ? '  engineType = "client"\n' : ""}}\n\n${dsBody}\n`;
+  const out = `${head}\n${body}`;
+  return { ok: true, schema: { text: out, hash: createHash("sha256").update(out).digest("hex").slice(0, 16), notes, adapter: compiler ? "pg" : null } };
+}
+
+/**
+ * The schema a call's client uses: the one whose package contains the file that creates the
+ * client (longest match). With one schema, that one. Null when it can't be told.
+ */
+export function schemaForCall(setup: PrismaSetup | undefined, clientAt: string | undefined): { schema: string } | { problem: string } {
+  const schemas = setup?.schemas ?? (setup?.schemaPath ? [setup.schemaPath] : []);
+  if (!schemas.length) return { problem: setup?.schemaProblem ?? "no Prisma schema was found" };
+  if (schemas.length === 1) return { schema: schemas[0]! };
+  if (!clientAt) return { problem: `several Prisma schemas were found (${schemas.join(", ")}) and Crashpad didn't see where this call's client is created` };
+  const owning = schemas
+    .map((sc) => ({ sc, owner: setup?.owners?.[sc] ?? "." }))
+    .filter((x) => x.owner === "." || clientAt === x.owner || clientAt.startsWith(`${x.owner}/`))
+    .sort((a, b) => b.owner.length - a.owner.length);
+  if (!owning.length || (owning.length > 1 && owning[0]!.owner.length === owning[1]!.owner.length)) return { problem: `several Prisma schemas were found (${schemas.join(", ")}); none belongs to the package that creates this call's client (${clientAt})` };
+  return { schema: owning[0]!.sc };
+}
