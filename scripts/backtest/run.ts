@@ -33,6 +33,8 @@ interface Case {
   projectDir: string;
   /** Where application queries are searched (default: the repository root). */
   queryRoot?: string;
+  /** Explicit database configuration (as a user would set it), used instead of discovery's. Recorded in the report. */
+  database?: Record<string, unknown>;
 }
 
 const args = process.argv.slice(2);
@@ -69,7 +71,8 @@ const base = new GitSource(repoDir, c.baseline, `baseline ${c.baseline.slice(0, 
 const cand = new GitSource(repoDir, c.candidate, `candidate ${c.candidate.slice(0, 12)}`);
 log("discovering the database configuration");
 const discovered = await discoverNode(cand, c.projectDir);
-const dbLayer = (discovered.layer as Record<string, unknown>).database;
+const dbLayer = c.database ?? (discovered.layer as Record<string, unknown>).database;
+if (c.database) log(`using the explicit database configuration from the case: ${JSON.stringify(c.database)}`);
 if (!dbLayer) {
   const out = { case: c, outcome: "unsupported", reason: "Crashpad's discovery found no supported migration directory", discovery: discovered };
   fs.writeFileSync(path.join(path.dirname(casePath), "report.json"), `${JSON.stringify(out, null, 2)}\n`);
