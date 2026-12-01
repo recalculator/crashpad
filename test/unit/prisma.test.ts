@@ -131,10 +131,10 @@ describe("Prisma execution environment and failure classes", () => {
     // The migrated run wrote to a table the baseline didn't: a real difference, naming the side.
     const real = compareState({}, { '"public"."posts"': row }, {});
     expect(real.difference).toMatch(/"public"\."posts" on the migrated database only/);
-    // The two baseline runs disagree: the capture is unreliable, so nothing is claimed.
+    // The two baseline runs disagree: the capture is unreliable, so neither a match nor a difference is claimed.
     const unreliable = compareState({}, { '"public"."posts"': row }, { '"public"."posts"': row });
     expect(unreliable.difference).toBeNull();
-    expect(unreliable.notes.join(" ")).toMatch(/two identical baseline runs captured writes to different tables/);
+    expect(unreliable.incomplete).toMatch(/two identical baseline runs showed writes to different tables/);
     expect(compareState({ t: row }, { t: row }, { t: row }).difference).toBeNull();
   });
 });
