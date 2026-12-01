@@ -403,11 +403,15 @@ function describeDiff(a: unknown, b: unknown, at: string): string[] {
   return JSON.stringify(a) === JSON.stringify(b) ? [] : [`${here} was ${JSON.stringify(a)?.slice(0, 80)}, now ${JSON.stringify(b)?.slice(0, 80)}`];
 }
 
-function compareState(b1: Record<string, string[]>, c1: Record<string, string[]>, b2: Record<string, string[]> | null): { difference: string | null; notes: string[] } {
+export function compareState(b1: Record<string, string[]>, c1: Record<string, string[]>, b2: Record<string, string[]> | null): { difference: string | null; notes: string[] } {
   const notes: string[] = [];
+  // Two identical baseline runs that disagree on which tables were written mean the capture
+  // itself is unreliable for this call, so a missing table proves nothing.
+  const names = (x: Record<string, string[]>) => Object.keys(x).sort().join(",");
+  if (b2 && names(b1) !== names(b2)) return { difference: null, notes: [`stored data wasn't compared: two identical baseline runs captured writes to different tables (${names(b1) || "none"} / ${names(b2) || "none"})`] };
   const tables = new Set([...Object.keys(b1), ...Object.keys(c1)]);
   for (const t of tables) {
-    if (!b1[t] || !c1[t]) return { difference: `the call wrote to ${t} on only one of the databases`, notes };
+    if (!b1[t] || !c1[t]) return { difference: `the call wrote to ${t} on the ${b1[t] ? "baseline" : "migrated"} database only (tables written: baseline ${names(b1) || "none"}; migrated ${names(c1) || "none"})`, notes };
     const r1 = b1[t]!.map((x) => JSON.parse(x) as Record<string, unknown>);
     const rc = c1[t]!.map((x) => JSON.parse(x) as Record<string, unknown>);
     const volatile = new Set<string>();

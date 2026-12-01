@@ -504,6 +504,22 @@ function dbCode(e: any): string | null {
   return m ?? null;
 }
 
+// Prisma delivers $on("query") events asynchronously: when a call resolves, its last
+// statements may not be in the log yet. A tagged statement, run on the same connection and
+// waited for in the log, marks the point where every earlier statement has been delivered.
+let syncs = 0;
+async function logSync(tx: any, statements: string[]): Promise<number> {
+  const tag = `crashpad_sync_${++syncs}`;
+  await tx.$queryRawUnsafe(`SELECT 1 AS ${tag}`);
+  const until = Date.now() + 5_000;
+  for (;;) {
+    const i = statements.findIndex((s) => s.includes(tag));
+    if (i >= 0) return i;
+    if (Date.now() > until) throw new Error("Prisma's query log didn't deliver the statements in time");
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
+
 const WRITE_TARGET = /^\s*(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+((?:"(?:[^"]|"")+"\.)?"(?:[^"]|"")+")/i;
 
 async function exec(side: { c: any; log: { current: string[] | null } }, call: Call, args: unknown): Promise<Run> {
@@ -518,9 +534,9 @@ async function exec(side: { c: any; log: { current: string[] | null } }, call: C
       async (tx: any) => {
         if (call.category === "read") await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
         await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${Math.max(1, Math.floor(job.statementTimeoutMs))}`);
-        mark = statements.length;
+        mark = (await logSync(tx, statements)) + 1;
         const r = await tx[call.model][call.action](structuredClone(args));
-        end = statements.length;
+        end = await logSync(tx, statements);
         if (call.category !== "write") throw new Rollback(r);
         await tx.$executeRawUnsafe("SET CONSTRAINTS ALL IMMEDIATE");
         const tables = [...new Set(statements.slice(mark, end).map((s) => WRITE_TARGET.exec(s)?.[1]).filter((x): x is string => !!x))];
