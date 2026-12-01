@@ -37,13 +37,18 @@ interface Protocol {
   repositories: { repository: string; revision: string; projectDir?: string; database?: Record<string, unknown>; databaseWhy?: string }[];
   controls: number;
   fidelity: { sample: number; seed: number };
+  /** Case kinds to run (default: all); "control" for controls. */
+  cases?: string[];
+  /** Runtime budgets, minutes. A case over its budget is stopped and reported as timed out; a repository over its budget runs no further cases. */
+  budget?: { caseMinutes: number; repositoryMinutes: number };
 }
 
 const args = process.argv.slice(2);
 const proto = JSON.parse(fs.readFileSync(path.resolve(args[0]!), "utf8")) as Protocol;
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 // --cases unchanged,additive: run only these case kinds (controls are "control").
-const onlyCases = args.includes("--cases") ? new Set(args[args.indexOf("--cases") + 1]!.split(",")) : null;
+const onlyCases = args.includes("--cases") ? new Set(args[args.indexOf("--cases") + 1]!.split(",")) : proto.cases ? new Set(proto.cases) : null;
+let repoStarted = Date.now();
 const dbArgs = args.includes("--database-url") ? ["--database-url", args[args.indexOf("--database-url") + 1]!] : [];
 const self = path.resolve(import.meta.dirname, "../..");
 const attempt = args.includes("--attempt") ? Number(args[args.indexOf("--attempt") + 1]) : 1;
@@ -111,6 +116,12 @@ const joinP = (d: string, n: string) => (d === "." || d === "" ? n : `${d}/${n}`
 function runCase(dir: string, def: Record<string, unknown>, env: Record<string, string> = {}): void {
   if (onlyCases && !onlyCases.has(String(def.kind))) return;
   fs.mkdirSync(dir, { recursive: true });
+  if (proto.budget && Date.now() - repoStarted > proto.budget.repositoryMinutes * 60_000) {
+    fs.writeFileSync(path.join(dir, "case.json"), `${JSON.stringify(def, null, 2)}\n`);
+    fs.writeFileSync(path.join(dir, "NOT-RUN.txt"), `repository budget of ${proto.budget.repositoryMinutes} minutes used up before this case\n`);
+    process.stderr.write(`  ${def.id}: not run (repository budget used up)\n`);
+    return;
+  }
   fs.writeFileSync(path.join(dir, "case.json"), `${JSON.stringify(def, null, 2)}\n`);
   if (fs.existsSync(path.join(dir, "report.json"))) {
     process.stderr.write(`  ${def.id}: report exists, not rerun\n`);
@@ -118,7 +129,8 @@ function runCase(dir: string, def: Record<string, unknown>, env: Record<string, 
   }
   process.stderr.write(`  ${def.id}: running\n`);
   const started = Date.now();
-  const r = spawnSync(process.execPath, [path.join(self, "scripts/backtest/run.ts"), path.join(dir, "case.json"), ...dbArgs], { cwd: self, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, env: { ...process.env, ...env } });
+  const r = spawnSync(process.execPath, [path.join(self, "scripts/backtest/run.ts"), path.join(dir, "case.json"), ...dbArgs], { cwd: self, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, env: { ...process.env, ...env }, ...(proto.budget ? { timeout: proto.budget.caseMinutes * 60_000, killSignal: "SIGKILL" as const } : {}) });
+  if (r.error && (r.error as NodeJS.ErrnoException).code === "ETIMEDOUT") fs.writeFileSync(path.join(dir, "TIMED-OUT.txt"), `stopped after the case budget of ${proto.budget!.caseMinutes} minutes\n`);
   // Logs are committed with the results: the local home directory is replaced by ~.
   const redact = (t: string) => t.split(os.homedir()).join("~");
   fs.writeFileSync(path.join(dir, "run.log"), redact(`exit ${r.status} after ${((Date.now() - started) / 1000).toFixed(0)} s\n\n${r.stderr ?? ""}`));
@@ -134,6 +146,7 @@ for (const repo of proto.repositories) {
   const outDir = path.join(outRoot, slug);
   fs.mkdirSync(outDir, { recursive: true });
   process.stderr.write(`== ${repository} @ ${revision.slice(0, 12)}\n`);
+  repoStarted = Date.now();
   if (!fs.existsSync(path.join(repoDir, ".git"))) spawnSync("git", ["clone", "--quiet", "--no-checkout", `https://github.com/${repository}.git`, repoDir], { stdio: "inherit" });
   try {
     gitIn(repoDir, ["cat-file", "-e", `${revision}^{commit}`]);
