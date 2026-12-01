@@ -321,6 +321,7 @@ function toFinding(call: PrismaCall, r: Extract<Outcome, { status: "ran" }>, que
     if (b1.state && c1.state) {
       const st = compareState(b1.state, c1.state, b2.state ?? null);
       notes.push(...st.notes);
+      notes.push(`stored data was compared in the table(s) Prisma's SQL wrote to (${Object.keys(b1.state).join(", ") || "none"}); rows changed elsewhere by cascades or triggers weren't compared`);
       if (st.difference) return done("changed-result", `The database holds different data after the call: ${st.difference}`, { diff: { state: st.difference } });
     } else notes.push(`what the call left in its tables wasn't compared: ${b1.stateSkipped ?? c1.stateSkipped ?? "the written tables couldn't be identified from Prisma's SQL"}; only the result was`);
   }

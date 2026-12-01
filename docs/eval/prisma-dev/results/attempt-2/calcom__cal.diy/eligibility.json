@@ -1,0 +1,26 @@
+{
+  "repository": "calcom/cal.diy",
+  "revision": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "schemasFound": [
+    {
+      "schema": "packages/platform/examples/base/prisma/schema.prisma",
+      "migrations": "packages/platform/examples/base/prisma/migrations",
+      "count": 0,
+      "provider": "sqlite"
+    },
+    {
+      "schema": "packages/prisma/schema.prisma",
+      "migrations": "packages/prisma/migrations",
+      "count": 595,
+      "provider": "postgresql"
+    }
+  ],
+  "eligible": true,
+  "chosen": {
+    "schema": "packages/prisma/schema.prisma",
+    "migrations": "packages/prisma/migrations",
+    "count": 595,
+    "provider": "postgresql"
+  },
+  "rule": "a Prisma schema with a PostgreSQL datasource and at least one migrations/<name>/migration.sql; with several, the one with the most migrations"
+}

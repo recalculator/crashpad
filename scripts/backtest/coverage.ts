@@ -12,22 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { discoverQueries } from "../../src/queries/extract.ts";
 import { GitSource } from "../../src/source.ts";
-
-/** Coarse reason classes for the not-tested breakdown. */
-export function reasonClass(reason: string): string {
-  if (/Crashpad compiles with/.test(reason)) return "builder library version differs";
-  if (/middleware/.test(reason)) return "Prisma middleware";
-  if (/extension|extended/.test(reason)) return "Prisma Client extension";
-  if (/PrismaClient is created with the option/.test(reason)) return "PrismaClient options";
-  if (/chooses between query parts at runtime/.test(reason)) return "arguments chosen at runtime (conditional)";
-  if (/spreads/.test(reason)) return "arguments spread from runtime values";
-  if (/calls .*application code|isn't a query-library method|application code/.test(reason)) return "arguments built by application functions";
-  if (/whole argument|only known at runtime/.test(reason)) return "whole argument only known at runtime";
-  if (/model is chosen at runtime/.test(reason)) return "model chosen at runtime";
-  if (/can't be reconstructed/.test(reason)) return "other argument reconstruction";
-  if (/Prisma\.sql|composed at runtime/.test(reason)) return "raw SQL composed at runtime";
-  return "other";
-}
+import { reasonClass } from "../eval/reasons.ts";
 
 const rows: string[] = ["| Case (baseline) | Found | SQL resolved | Prisma calls reconstructed | Prisma calls not reconstructed | Other not tested |", "|---|---|---|---|---|---|"];
 const out: Record<string, unknown> = {};

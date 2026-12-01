@@ -1,0 +1,2747 @@
+{
+  "case": {
+    "id": "calcom__cal.diy-control-353f71b",
+    "kind": "control",
+    "repository": "calcom/cal.diy",
+    "baseline": "12446d826b0e16c225c26a7aed2b0f270daca998",
+    "candidate": "353f71bdc69cd7772b4ecf33ca91b860f9be0777",
+    "projectDir": "packages",
+    "selectedBy": "most recent first-parent commits at or before ae027bb70e69 that add a migration.sql"
+  },
+  "crashpad": {
+    "version": "0.5.0-beta.1",
+    "commit": "6bb3423ec013b72a1898b45075a48d7056e75c92",
+    "dirty": true
+  },
+  "postgres": 160014,
+  "ranAt": "2026-12-01T01:48:50.903Z",
+  "durationMs": 631172,
+  "exitCode": 0,
+  "headline": "No application query could be compared",
+  "discoveryFacts": [
+    "Prisma migrations (prisma/migrations, 590 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source"
+  ],
+  "report": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-12-01T01:48:50.893Z",
+    "durationMs": 19841,
+    "project": "packages",
+    "base": {
+      "ref": "12446d826b0e16c225c26a7aed2b0f270daca998",
+      "commit": "12446d826b0e16c225c26a7aed2b0f270daca998"
+    },
+    "candidate": {
+      "label": "353f71bdc69c",
+      "commit": "353f71bdc69cd7772b4ecf33ca91b860f9be0777"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 0,
+    "status": "pass",
+    "headline": "No application query could be compared",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "packages/prisma/migrations/20210605225044_init/migration.sql",
+        "packages/prisma/migrations/20210605225507_added_bookings/migration.sql",
+        "packages/prisma/migrations/20210606013704_made_booking_uid_unique/migration.sql",
+        "packages/prisma/migrations/20210613133618_add_team_membership_verification/migration.sql",
+        "packages/prisma/migrations/20210615140247_added_selected_calendar/migration.sql",
+        "packages/prisma/migrations/20210615142134_added_custom_event_name/migration.sql",
+        "packages/prisma/migrations/20210615153546_added_buffer_time/migration.sql",
+        "packages/prisma/migrations/20210615153759_add_email_verification_column/migration.sql",
+        "packages/prisma/migrations/20210618140954_added_event_type_custom/migration.sql",
+        "packages/prisma/migrations/20210628153550_password_reset_request/migration.sql",
+        "packages/prisma/migrations/20210629160507_hide_branding/migration.sql",
+        "packages/prisma/migrations/20210630014738_schedule_availability/migration.sql",
+        "packages/prisma/migrations/20210709231256_add_user_theme/migration.sql",
+        "packages/prisma/migrations/20210714151216_event_type_period_settings/migration.sql",
+        "packages/prisma/migrations/20210717120159_booking_confirmation/migration.sql",
+        "packages/prisma/migrations/20210718184017_reminder_mails/migration.sql",
+        "packages/prisma/migrations/20210722225431_minimum_booking_notice/migration.sql",
+        "packages/prisma/migrations/20210725123357_add_location_to_booking/migration.sql",
+        "packages/prisma/migrations/20210813142905_event_payment/migration.sql",
+        "packages/prisma/migrations/20210813194355_add_slug_to_team/migration.sql",
+        "packages/prisma/migrations/20210814175645_custom_inputs_type_enum/migration.sql",
+        "packages/prisma/migrations/20210820130519_add_placeholder_to_custom_event_types/migration.sql",
+        "packages/prisma/migrations/20210824054220_add_bio_branding_logo_to_team/migration.sql",
+        "packages/prisma/migrations/20210825004801_schedule_schema/migration.sql",
+        "packages/prisma/migrations/20210830064354_add_unique_to_team_slug/migration.sql",
+        "packages/prisma/migrations/20210902112455_event_type_unique_user_id_slug/migration.sql",
+        "packages/prisma/migrations/20210902121313_user_plan/migration.sql",
+        "packages/prisma/migrations/20210902125945_user_username_unique/migration.sql",
+        "packages/prisma/migrations/20210904162403_add_booking_status_enum/migration.sql",
+        "packages/prisma/migrations/20210908042159_teams_feature/migration.sql",
+        "packages/prisma/migrations/20210908220336_add_daily_data_table/migration.sql",
+        "packages/prisma/migrations/20210908235519_undo_unique_user_id_slug/migration.sql",
+        "packages/prisma/migrations/20210913211650_add_meeting_info/migration.sql",
+        "packages/prisma/migrations/20210918013258_add_two_factor_fields/migration.sql",
+        "packages/prisma/migrations/20210918152354_user_id_slug_fix/migration.sql",
+        "packages/prisma/migrations/20210919174415_add_user_locale/migration.sql",
+        "packages/prisma/migrations/20210922004424_add_disable_guests_to_event_type/migration.sql",
+        "packages/prisma/migrations/20211004231654_add_webhook_model/migration.sql",
+        "packages/prisma/migrations/20211011152041_non_optionals/migration.sql",
+        "packages/prisma/migrations/20211028233838_add_user_webhooks_relation/migration.sql",
+        "packages/prisma/migrations/20211101151249_update_rejected_bookings/migration.sql",
+        "packages/prisma/migrations/20211105200545_availability_start_and_end_time_as_time/migration.sql",
+        "packages/prisma/migrations/20211106121119_add_event_type_position/migration.sql",
+        "packages/prisma/migrations/20211110063531_add_custom_brand_color/migration.sql",
+        "packages/prisma/migrations/20211110142845_add_identity_provider_columns/migration.sql",
+        "packages/prisma/migrations/20211111013358_period_type_enum/migration.sql",
+        "packages/prisma/migrations/20211112145539_add_saml_login/migration.sql",
+        "packages/prisma/migrations/20211115182559_availability_issue/migration.sql",
+        "packages/prisma/migrations/20211120211639_add_payload_template/migration.sql",
+        "packages/prisma/migrations/20211207010154_add_destination_calendar/migration.sql",
+        "packages/prisma/migrations/20211209201138_membership_admin_role/migration.sql",
+        "packages/prisma/migrations/20211210182230_add_invited_to/migration.sql",
+        "packages/prisma/migrations/20211217201940_upgrade_to_v3/migration.sql",
+        "packages/prisma/migrations/20211217215952_added_slot_interval_to_event_type/migration.sql",
+        "packages/prisma/migrations/20211220192703_email_to_lowercase/migration.sql",
+        "packages/prisma/migrations/20211222174947_placeholder/migration.sql",
+        "packages/prisma/migrations/20211222181246_add_sc_address/migration.sql",
+        "packages/prisma/migrations/20211228004752_adds_user_metadata/migration.sql",
+        "packages/prisma/migrations/20211231142312_add_user_on_delete_cascade/migration.sql",
+        "packages/prisma/migrations/20220105104913_add_away_field/migration.sql",
+        "packages/prisma/migrations/20220113145333_rename_column_sc_address_to_smart_contract_address/migration.sql",
+        "packages/prisma/migrations/20220117193242_trial_users_by_default/migration.sql",
+        "packages/prisma/migrations/20220121210720_add_cancellation_reason/migration.sql",
+        "packages/prisma/migrations/20220125035907_add_attendee_locale/migration.sql",
+        "packages/prisma/migrations/20220131170110_add_metadata_column_to_event_type/migration.sql",
+        "packages/prisma/migrations/20220205135022_add_verified_column/migration.sql",
+        "packages/prisma/migrations/20220209082843_add_rejection_reason/migration.sql",
+        "packages/prisma/migrations/20220217093836_add_webhook_for_event/migration.sql",
+        "packages/prisma/migrations/20220228122419_add_time_format/migration.sql",
+        "packages/prisma/migrations/20220302035831_add_before_and_after_event_buffer/migration.sql",
+        "packages/prisma/migrations/20220302110201_add_dark_mode_brand_color/migration.sql",
+        "packages/prisma/migrations/20220303171305_adds_user_trial_ends_at/migration.sql",
+        "packages/prisma/migrations/20220305233635_availability_schedules/migration.sql",
+        "packages/prisma/migrations/20220305233635_rename_indexes/migration.sql",
+        "packages/prisma/migrations/20220306010113_renames_verification_request_to_verification_token/migration.sql",
+        "packages/prisma/migrations/20220323033335_reschedule_fields_to_bookings_table/migration.sql",
+        "packages/prisma/migrations/20220323162642_events_hide_notes/migration.sql",
+        "packages/prisma/migrations/20220328185001_soft_delete_booking_references/migration.sql",
+        "packages/prisma/migrations/20220330071743_add_dynamic_group_booking/migration.sql",
+        "packages/prisma/migrations/20220404132522_redirect_url/migration.sql",
+        "packages/prisma/migrations/20220409155714_impersonate_users/migration.sql",
+        "packages/prisma/migrations/20220409195425_index_event_types_team_id_slug/migration.sql",
+        "packages/prisma/migrations/20220412172742_payment_on_delete_cascade/migration.sql",
+        "packages/prisma/migrations/20220413002425_adds_api_keys/migration.sql",
+        "packages/prisma/migrations/20220413173832_add_seats_to_event_type_model/migration.sql",
+        "packages/prisma/migrations/20220420152505_add_hashed_event_url/migration.sql",
+        "packages/prisma/migrations/20220420230104_update_booking_id_constrain/migration.sql",
+        "packages/prisma/migrations/20220420230105_rename_verification_token_unique_id/migration.sql",
+        "packages/prisma/migrations/20220423022403_recurring_event/migration.sql",
+        "packages/prisma/migrations/20220423175732_added_next_auth_models/migration.sql",
+        "packages/prisma/migrations/20220502154345_adds_apps/migration.sql",
+        "packages/prisma/migrations/20220503183922_add_external_calendar_id_to_booking_reference/migration.sql",
+        "packages/prisma/migrations/20220503194835_adds_app_relation_to_webhook_and_api_keys/migration.sql",
+        "packages/prisma/migrations/20220511095513_add_custom_inputs_to_booking/migration.sql",
+        "packages/prisma/migrations/20220513151152_adds_feedback_table/migration.sql",
+        "packages/prisma/migrations/20220518201335_add_user_relationship_to_feedback/migration.sql",
+        "packages/prisma/migrations/20220525110759_add_user_impersonation_toggle/migration.sql",
+        "packages/prisma/migrations/20220525182228_cal_video_preinstalled/migration.sql",
+        "packages/prisma/migrations/20220526151550_cascades_impersonations_on_user_delete/migration.sql",
+        "packages/prisma/migrations/20220604144700_fixes_booking_status/migration.sql",
+        "packages/prisma/migrations/20220604210102_removes_booking_confirmed_rejected/migration.sql",
+        "packages/prisma/migrations/20220614090326_add_webhook_secret/migration.sql",
+        "packages/prisma/migrations/20220616072241_app_routing_forms/migration.sql",
+        "packages/prisma/migrations/20220620181226_add_all_userid_to_users/migration.sql",
+        "packages/prisma/migrations/20220622110735_allow_one_schedule_to_apply_to_multiple_event_types/migration.sql",
+        "packages/prisma/migrations/20220628184929_adds_missing_owner_relationship/migration.sql",
+        "packages/prisma/migrations/20220628190334_adds_missing_oncascades/migration.sql",
+        "packages/prisma/migrations/20220628191702_adds_default_date_to_feedback/migration.sql",
+        "packages/prisma/migrations/20220629151617_connect_destination_calendar_to_credential/migration.sql",
+        "packages/prisma/migrations/20220711182928_add_workflows/migration.sql",
+        "packages/prisma/migrations/20220714175322_destination_calendar_one_to_many_bookings/migration.sql",
+        "packages/prisma/migrations/20220719110415_form_submitted_webhook/migration.sql",
+        "packages/prisma/migrations/20220719144253_disabled_impersonation_teams/migration.sql",
+        "packages/prisma/migrations/20220721183745_/migration.sql",
+        "packages/prisma/migrations/20220723001233_/migration.sql",
+        "packages/prisma/migrations/20220728111440_add_created_at_form_response/migration.sql",
+        "packages/prisma/migrations/20220803090845_migrate_daily_event_reference_to_booking_reference/migration.sql",
+        "packages/prisma/migrations/20220803091114_drop_daily_event_reference/migration.sql",
+        "packages/prisma/migrations/20220811132430_add_unique_index_to_webhook/migration.sql",
+        "packages/prisma/migrations/20220811234822_add_after_meeting_ends_trigger/migration.sql",
+        "packages/prisma/migrations/20220817201039_/migration.sql",
+        "packages/prisma/migrations/20220827082641_reschedule_workflow_trigger_added/migration.sql",
+        "packages/prisma/migrations/20220912134714_add_automation_category/migration.sql",
+        "packages/prisma/migrations/20220913034937_move_n8n_zapier_to_automation_category/migration.sql",
+        "packages/prisma/migrations/20220914215052_convert_pro_plan_to_free/migration.sql",
+        "packages/prisma/migrations/20220917042621_rename_routing_forms_slug/migration.sql",
+        "packages/prisma/migrations/20220917201512_revert_convert_pro_plan_to_free/migration.sql",
+        "packages/prisma/migrations/20220926105434_add_booking_limit/migration.sql",
+        "packages/prisma/migrations/20220929132137_add_seats_hide_attendees/migration.sql",
+        "packages/prisma/migrations/20221006044939_routing_form_type_migration/migration.sql",
+        "packages/prisma/migrations/20221006121954_add_after_event_ends_workflow_trigger/migration.sql",
+        "packages/prisma/migrations/20221006133952_add_analytics_category/migration.sql",
+        "packages/prisma/migrations/20221007112203_add_email_address_workflow_action/migration.sql",
+        "packages/prisma/migrations/20221011001632_make_team_name_slug_required/migration.sql",
+        "packages/prisma/migrations/20221011012344_add_membership_cascade/migration.sql",
+        "packages/prisma/migrations/20221017115710_add_number_required_to_workflow_step/migration.sql",
+        "packages/prisma/migrations/20221017205314_add_invalid_field_credential_table/migration.sql",
+        "packages/prisma/migrations/20221028093727_add_routing_form_settings/migration.sql",
+        "packages/prisma/migrations/20221107201132_add_team_subscription_cols/migration.sql",
+        "packages/prisma/migrations/20221110164757_add_sender_to_workflow_step/migration.sql",
+        "packages/prisma/migrations/20221111152547_add_enabled_col_to_apps/migration.sql",
+        "packages/prisma/migrations/20221121115813_/migration.sql",
+        "packages/prisma/migrations/20221129112344_adding_radio_custom_input/migration.sql",
+        "packages/prisma/migrations/20221129125935_add_metadata_to_booking/migration.sql",
+        "packages/prisma/migrations/20221201191836_credential_invalid_col_default_false/migration.sql",
+        "packages/prisma/migrations/20221206152547_set_enabled_to_current_apps/migration.sql",
+        "packages/prisma/migrations/20221208221811_remove_user_plan/migration.sql",
+        "packages/prisma/migrations/20221214210020_set_seats_show_attendees_to_default_false/migration.sql",
+        "packages/prisma/migrations/20221215120525_add_verified_numbers/migration.sql",
+        "packages/prisma/migrations/20230105203125_add_hide_book_a_team_member/migration.sql",
+        "packages/prisma/migrations/20230105212846_add_availability_schedule_indexes/migration.sql",
+        "packages/prisma/migrations/20230111183922_add_host_relation/migration.sql",
+        "packages/prisma/migrations/20230124154235_add_booking_fields/migration.sql",
+        "packages/prisma/migrations/20230125175109_remove_type_from_payment_and_add_app_relationship/migration.sql",
+        "packages/prisma/migrations/20230125182832_add_deployment/migration.sql",
+        "packages/prisma/migrations/20230129094557_add_recording_exist/migration.sql",
+        "packages/prisma/migrations/20230131062229_add_theme_and_brand_colors_for_teams/migration.sql",
+        "packages/prisma/migrations/20230210132534_add_workflows_to_teams/migration.sql",
+        "packages/prisma/migrations/20230210182245_add_verified_numbers_to_team/migration.sql",
+        "packages/prisma/migrations/20230214083325_add_duration_limits/migration.sql",
+        "packages/prisma/migrations/20230216134219_managed_events/migration.sql",
+        "packages/prisma/migrations/20230216171757_host_user_id_event_type_id/migration.sql",
+        "packages/prisma/migrations/20230217230604_add_cancelled_to_workflow_reminder/migration.sql",
+        "packages/prisma/migrations/20230222152136_assign_event_type_ownership/migration.sql",
+        "packages/prisma/migrations/20230303162003_add_booking_seat_reference/migration.sql",
+        "packages/prisma/migrations/20230303195431_add_feature_flags/migration.sql",
+        "packages/prisma/migrations/20230303195432_add_feature_flag_default_values/migration.sql",
+        "packages/prisma/migrations/20230309203435_make_booking_and_workflow_step_optional_for_workflow_reminder/migration.sql",
+        "packages/prisma/migrations/20230328204152_add_selected_slots_table/migration.sql",
+        "packages/prisma/migrations/20230329000000_add_insights_feature_flag/migration.sql",
+        "packages/prisma/migrations/20230330030031_add_payment_option/migration.sql",
+        "packages/prisma/migrations/20230404100155_remove_reminder_body_email_subject_from_reminder_template/migration.sql",
+        "packages/prisma/migrations/20230404202721_add_feature_flag_managed_event_types/migration.sql",
+        "packages/prisma/migrations/20230410234751_add_foreign_key_indexes/migration.sql",
+        "packages/prisma/migrations/20230412094052_fix_apps/migration.sql",
+        "packages/prisma/migrations/20230414112451_add_recording_ready/migration.sql",
+        "packages/prisma/migrations/20230417102118_app_logo_subdomain/migration.sql",
+        "packages/prisma/migrations/20230418002117_booking_time_status/migration.sql",
+        "packages/prisma/migrations/20230420222915_add_whatsapp_workflow_migrations/migration.sql",
+        "packages/prisma/migrations/20230422152301_add_team_invite_token/migration.sql",
+        "packages/prisma/migrations/20230424163718_offset_start_times/migration.sql",
+        "packages/prisma/migrations/20230428142539_event_type_workflow_uniqueness/migration.sql",
+        "packages/prisma/migrations/20230513235419_add_booking_webhooks/migration.sql",
+        "packages/prisma/migrations/20230515121841_add_team_webhooks/migration.sql",
+        "packages/prisma/migrations/20230518084145_add_feature_flag_google_workspace/migration.sql",
+        "packages/prisma/migrations/20230522115850_add_enum_booking_requested_booking_rejected/migration.sql",
+        "packages/prisma/migrations/20230523101834_email_verification_feature_flag/migration.sql",
+        "packages/prisma/migrations/20230524105015_added_newbooker_feature_flag/migration.sql",
+        "packages/prisma/migrations/20230531133843_organizations/migration.sql",
+        "packages/prisma/migrations/20230601141825_add_locale_timezone_timeformat_in_team/migration.sql",
+        "packages/prisma/migrations/20230601181657_disable_signup_feature_flag/migration.sql",
+        "packages/prisma/migrations/20230603115613_reorganise_app_categories/migration.sql",
+        "packages/prisma/migrations/20230605142353_team_routing_forms/migration.sql",
+        "packages/prisma/migrations/20230606202918_add_team_id_to_credential/migration.sql",
+        "packages/prisma/migrations/20230622164946_remove_host_remnants_from_old_team_members/migration.sql",
+        "packages/prisma/migrations/20230629083927_add_team_id_in_api_key/migration.sql",
+        "packages/prisma/migrations/20230629124638_membership_autoinc_id/migration.sql",
+        "packages/prisma/migrations/20230701125542_add_is_private/migration.sql",
+        "packages/prisma/migrations/20230712192734_fixes_team_verification_tokens/migration.sql",
+        "packages/prisma/migrations/20230717175901_add_booker_email_verification/migration.sql",
+        "packages/prisma/migrations/20230719214513_update_booking_time_status_fields_event_parent_id/migration.sql",
+        "packages/prisma/migrations/20230726083334_fix_workflow_reminders_not_canceled_for_canceled_seats/migration.sql",
+        "packages/prisma/migrations/20230803132959_adds_field_for_seo_indexing_checking/migration.sql",
+        "packages/prisma/migrations/20230804153419_add_backup_codes/migration.sql",
+        "packages/prisma/migrations/20230815080823_zapier_scheduled_triggers/migration.sql",
+        "packages/prisma/migrations/20230815131901_add_position_column_to_routing_forms_and_workflows/migration.sql",
+        "packages/prisma/migrations/20230828094603_add_include_calendar_event/migration.sql",
+        "packages/prisma/migrations/20230828175052_/migration.sql",
+        "packages/prisma/migrations/20230902163155_add_seats_show_availability_count_field/migration.sql",
+        "packages/prisma/migrations/20230904102526_add_booking_payment_initiated/migration.sql",
+        "packages/prisma/migrations/20230907002853_add_calendar_cache/migration.sql",
+        "packages/prisma/migrations/20230911172537_connect_selected_calendar_to_credential/migration.sql",
+        "packages/prisma/migrations/20230920175742_add_oauth_model/migration.sql",
+        "packages/prisma/migrations/20230921002822_fix_booking_time_status/migration.sql",
+        "packages/prisma/migrations/20231001101010_add_user_email_to_booking_time_status/migration.sql",
+        "packages/prisma/migrations/20231014180034_add_temp_org_redirect/migration.sql",
+        "packages/prisma/migrations/20231016125421_add_username_idx/migration.sql",
+        "packages/prisma/migrations/20231016153526_add_workflow_reminder_indexes/migration.sql",
+        "packages/prisma/migrations/20231020090443_add_lock_timezone_toggle/migration.sql",
+        "packages/prisma/migrations/20231024173642_idx_booking_status_starttime_endtime/migration.sql",
+        "packages/prisma/migrations/20231110122349_paid_apps/migration.sql",
+        "packages/prisma/migrations/20231113131945_idx_teamid_verification_token/migration.sql",
+        "packages/prisma/migrations/20231113202947_add_ical_columns_to_booking/migration.sql",
+        "packages/prisma/migrations/20231114090318_add_avatar_url/migration.sql",
+        "packages/prisma/migrations/20231117002911_add_users_locked/migration.sql",
+        "packages/prisma/migrations/20231117081852_idx_eventtype_scheduleid/migration.sql",
+        "packages/prisma/migrations/20231201233433_add_new_user_field_app_theme/migration.sql",
+        "packages/prisma/migrations/20231202181233_adding_show_first_available_timeslot/migration.sql",
+        "packages/prisma/migrations/20231203154633_adding_is_mandatory_reminder_field_for_mandatory_reminders/migration.sql",
+        "packages/prisma/migrations/20231206191034_add_cal_video_logo/migration.sql",
+        "packages/prisma/migrations/20231206220118_add_recurring_event_id/migration.sql",
+        "packages/prisma/migrations/20231213083720_add_meeting_started_webhook/migration.sql",
+        "packages/prisma/migrations/20231213153230_add_instant_meeting/migration.sql",
+        "packages/prisma/migrations/20231220152005_add_email_in_destination_calendar/migration.sql",
+        "packages/prisma/migrations/20240105110500_removed_newbooker_feature_flag/migration.sql",
+        "packages/prisma/migrations/20240109041925_add_out_of_office_entry_table/migration.sql",
+        "packages/prisma/migrations/20240111075727_remove_brand_colours_default/migration.sql",
+        "packages/prisma/migrations/20240114195534_assign_all_team_members/migration.sql",
+        "packages/prisma/migrations/20240116085902_add_pending_payment_column_to_teams/migration.sql",
+        "packages/prisma/migrations/20240117062434_move_org_metadata_to_org_settings/migration.sql",
+        "packages/prisma/migrations/20240130134919_add_profile_table_and_add_event_type_relation/migration.sql",
+        "packages/prisma/migrations/20240131021824_revert_20230404202721_add_feature_flag_managed_event_types/migration.sql",
+        "packages/prisma/migrations/20240205185412_add_email_field_in_booking/migration.sql",
+        "packages/prisma/migrations/20240206162624_add_priority_field_to_host/migration.sql",
+        "packages/prisma/migrations/20240207222843_add_google_watched_calendars/migration.sql",
+        "packages/prisma/migrations/20240208075646_use_event_type_destination_calendar/migration.sql",
+        "packages/prisma/migrations/20240209223121_adds_user_password/migration.sql",
+        "packages/prisma/migrations/20240213081819_add_secondary_email/migration.sql",
+        "packages/prisma/migrations/20240213220617_drop_deprecated_passwords/migration.sql",
+        "packages/prisma/migrations/20240214093418_add_banner_url/migration.sql",
+        "packages/prisma/migrations/20240220151951_add_dsync_data/migration.sql",
+        "packages/prisma/migrations/20240221051147_link_secondary_email_with_token/migration.sql",
+        "packages/prisma/migrations/20240222120917_link_secondary_emails_with_events/migration.sql",
+        "packages/prisma/migrations/20240223033247_add_dsync_team_group_mapping/migration.sql",
+        "packages/prisma/migrations/20240226125946_add_idempotency_key/migration.sql",
+        "packages/prisma/migrations/20240229154858_add_insights_db_indexes/migration.sql",
+        "packages/prisma/migrations/20240304093822_lock_eventtype_creation_for_orgs/migration.sql",
+        "packages/prisma/migrations/20240305054507_add_reasons_to_out_of_office_entries/migration.sql",
+        "packages/prisma/migrations/20240305054508_default_reasons_out_of_office/migration.sql",
+        "packages/prisma/migrations/20240306041233_move_dsyncdata_to_organization_settings/migration.sql",
+        "packages/prisma/migrations/20240307200336_rename_dsync_org_id_to_organization_id/migration.sql",
+        "packages/prisma/migrations/20240307203026_rename_team_group_mapping_org_id_to_organization_id/migration.sql",
+        "packages/prisma/migrations/20240308211937_add_notes_field_to_ooo_entry/migration.sql",
+        "packages/prisma/migrations/20240308214010_add_is_banner_in_avatar/migration.sql",
+        "packages/prisma/migrations/20240313151954_connect_dsync_data_to_org_settings_org_id/migration.sql",
+        "packages/prisma/migrations/20240314152130_platform_wide_webhooks/migration.sql",
+        "packages/prisma/migrations/20240318085938_add_provider_email/migration.sql",
+        "packages/prisma/migrations/20240319144740_platform/migration.sql",
+        "packages/prisma/migrations/20240321143215_move_avatars_cols_to_avatar_table/migration.sql",
+        "packages/prisma/migrations/20240321153033_add_travel_schedules/migration.sql",
+        "packages/prisma/migrations/20240322152654_add_webhook_to_scheduled_webhook_triggers/migration.sql",
+        "packages/prisma/migrations/20240325082604_add_is_platform_flag_to_team/migration.sql",
+        "packages/prisma/migrations/20240325162556_add_user_is_platform_managed/migration.sql",
+        "packages/prisma/migrations/20240327121006_added_rating_workflow_template/migration.sql",
+        "packages/prisma/migrations/20240327130910_added_rating_feedback_and_noshowhost_for_booking/migration.sql",
+        "packages/prisma/migrations/20240327153218_adds_tasker_feature/migration.sql",
+        "packages/prisma/migrations/20240327165803_forward_parameters_on_success_redirect/migration.sql",
+        "packages/prisma/migrations/20240328080307_add_ai_phone_call_config/migration.sql",
+        "packages/prisma/migrations/20240329084749_platform_snake_case_to_pascal_case/migration.sql",
+        "packages/prisma/migrations/20240401034329_add_admin_review_org/migration.sql",
+        "packages/prisma/migrations/20240404092234_add_guest_company_and_email/migration.sql",
+        "packages/prisma/migrations/20240405142908_make_guest_company_and_email_optional/migration.sql",
+        "packages/prisma/migrations/20240408155446_add_phone_number_in_attendee/migration.sql",
+        "packages/prisma/migrations/20240411114622_platform_urls_emails/migration.sql",
+        "packages/prisma/migrations/20240417175106_add_sms_lock_state/migration.sql",
+        "packages/prisma/migrations/20240419114622_add_ratings_to_insights/migration.sql",
+        "packages/prisma/migrations/20240425121424_platform_billing/migration.sql",
+        "packages/prisma/migrations/20240429100018_add_org_admin_no_slots_notification/migration.sql",
+        "packages/prisma/migrations/20240502213807_add_webhook_scheduled_triggers_to_bookings/migration.sql",
+        "packages/prisma/migrations/20240506065443_added_notifications_subscriptions_table/migration.sql",
+        "packages/prisma/migrations/20240506101739_add_rolling_window_period_type/migration.sql",
+        "packages/prisma/migrations/20240508134359_add_retry_count_to_workflow_reminder/migration.sql",
+        "packages/prisma/migrations/20240513101457_add_verified_emails/migration.sql",
+        "packages/prisma/migrations/20240517144241_add_org_wide_workflows/migration.sql",
+        "packages/prisma/migrations/20240531082824_add_meeting_attendee_no_show_column/migration.sql",
+        "packages/prisma/migrations/20240605135455_rescheduled_by_and_cancelled_by_for_bookings/migration.sql",
+        "packages/prisma/migrations/20240607082125_removal_of_logo_and_avatar/migration.sql",
+        "packages/prisma/migrations/20240610084425_add_cal_ai_template/migration.sql",
+        "packages/prisma/migrations/20240611054408_add_ooo_created_as_webhook_enum/migration.sql",
+        "packages/prisma/migrations/20240619195146_add_booking_no_show_updated_webhook/migration.sql",
+        "packages/prisma/migrations/20240624195855_add_instant_meeting_expiry_offset/migration.sql",
+        "packages/prisma/migrations/20240626171118_add_weights_to_host/migration.sql",
+        "packages/prisma/migrations/20240626191137_add_recording_transcription_ready_webhook/migration.sql",
+        "packages/prisma/migrations/20240627170642_host_schedule/migration.sql",
+        "packages/prisma/migrations/20240711080953_unique_username_in_org/migration.sql",
+        "packages/prisma/migrations/20240712162735_default_no_show_host_to_false/migration.sql",
+        "packages/prisma/migrations/20240722105401_add_is_admin_api_enabled_organization_setting/migration.sql",
+        "packages/prisma/migrations/20240724124035_update_null_no_show_host_to_false/migration.sql",
+        "packages/prisma/migrations/20240730122536_add_created_by_oauth_client_to_org_teams/migration.sql",
+        "packages/prisma/migrations/20240730142744_delete_platform_team_when_oauth_client_deleted/migration.sql",
+        "packages/prisma/migrations/20240802053512_allow_rescheduling_with_same_round_robin_host/migration.sql",
+        "packages/prisma/migrations/20240802124001_webhooks_oauth_client/migration.sql",
+        "packages/prisma/migrations/20240804185106_add_sms_lock_reviewed_by_admin_flag_in_user_and_team_table/migration.sql",
+        "packages/prisma/migrations/20240808084028_add_attribute_tables/migration.sql",
+        "packages/prisma/migrations/20240810164200_event_type_color/migration.sql",
+        "packages/prisma/migrations/20240813102151_add_allow_seo_indexing_and_org_profile_redirects_to_verified_domain_to_organization_settings_table/migration.sql",
+        "packages/prisma/migrations/20240816083533_attribute_feature_flag/migration.sql",
+        "packages/prisma/migrations/20240816160101_support_multiple_hashed_links_for_an_event_type/migration.sql",
+        "packages/prisma/migrations/20240823033245_booking_one_time_password/migration.sql",
+        "packages/prisma/migrations/20240823092832_add_requires_confirmation_will_block_slot/migration.sql",
+        "packages/prisma/migrations/20240830084943_add_instant_meeting_schedule/migration.sql",
+        "packages/prisma/migrations/20240909084221_add_referal_link_id/migration.sql",
+        "packages/prisma/migrations/20240909162522_union_insights_data/migration.sql",
+        "packages/prisma/migrations/20240910195018_add_event_type_show_optimized_slots/migration.sql",
+        "packages/prisma/migrations/20240912150824_add_booking_limits_to_team/migration.sql",
+        "packages/prisma/migrations/20240918202101_adds_per_user_and_team_feature_flags/migration.sql",
+        "packages/prisma/migrations/20240920000000_adds_feature_flag_organizer_request_email_v2/migration.sql",
+        "packages/prisma/migrations/20240920100549_add_daily_no_show/migration.sql",
+        "packages/prisma/migrations/20240920192534_add_no_show_daily_webhook_trigger/migration.sql",
+        "packages/prisma/migrations/20240920195815_add_time_unit_in_webhooks/migration.sql",
+        "packages/prisma/migrations/20240924112248_booking_reference_null_credential_on_delete/migration.sql",
+        "packages/prisma/migrations/20240925153154_add_hide_calendar_event_details/migration.sql",
+        "packages/prisma/migrations/20241001091544_add_api_key_rate_limit/migration.sql",
+        "packages/prisma/migrations/20241003145122_add_include_managed_events_in_limits_to_teams/migration.sql",
+        "packages/prisma/migrations/20241007134700_add_connection_bw_booking_and_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20241008124232_remove_attribute_value_unique/migration.sql",
+        "packages/prisma/migrations/20241010070020_add_active/migration.sql",
+        "packages/prisma/migrations/20241010171846_add_eventtype_parent_id_index/migration.sql",
+        "packages/prisma/migrations/20241014202509_add_form_submitted_no_event_webhook/migration.sql",
+        "packages/prisma/migrations/202410181114246_add_membership_indices/migration.sql",
+        "packages/prisma/migrations/20241018121846_add_credentials_invalid_index/migration.sql",
+        "packages/prisma/migrations/20241023041541_add_user_last_active_at/migration.sql",
+        "packages/prisma/migrations/20241025143558_add_reassign_reason_to_booking/migration.sql",
+        "packages/prisma/migrations/20241028103610_add_segment_related_assignment_columns_event_type/migration.sql",
+        "packages/prisma/migrations/20241031084229_add_reassign_by_column_to_booking/migration.sql",
+        "packages/prisma/migrations/20241101180315_add_created_at_to_host/migration.sql",
+        "packages/prisma/migrations/20241108222820_add_weights_to_attribute/migration.sql",
+        "packages/prisma/migrations/20241114154333_add_max_lead_threshold/migration.sql",
+        "packages/prisma/migrations/20241114174956_add_instant_meeting_parameters/migration.sql",
+        "packages/prisma/migrations/20241114210330_add_event_type_translation_model/migration.sql",
+        "packages/prisma/migrations/20241116180203_add_missing_profile_id_idx/migration.sql",
+        "packages/prisma/migrations/20241118085804_add_booking_seat_metadata/migration.sql",
+        "packages/prisma/migrations/20241119132536_add_source_locale_and_target_locale/migration.sql",
+        "packages/prisma/migrations/20241119185538_add_index_for_user_and_team_features/migration.sql",
+        "packages/prisma/migrations/20241120161007_update_event_type_translation/migration.sql",
+        "packages/prisma/migrations/20241121043631_add_assignment_reason_table/migration.sql",
+        "packages/prisma/migrations/20241122050747_add_title_to_event_type_auto_translated_field/migration.sql",
+        "packages/prisma/migrations/20241126132214_scim_attributes_sync_related_attrs_added/migration.sql",
+        "packages/prisma/migrations/20241127102756_remove_fields_from_evenet_type_translation/migration.sql",
+        "packages/prisma/migrations/20241129194340_add_requires_confirmation_for_free_email_to_eventtype/migration.sql",
+        "packages/prisma/migrations/20241202182411_add_watchlist/migration.sql",
+        "packages/prisma/migrations/20241203184322_add_watchlist_severity/migration.sql",
+        "packages/prisma/migrations/20241205095738_add_feature_flag_domain_wide_delegation/migration.sql",
+        "packages/prisma/migrations/20241206131352_add_dwd/migration.sql",
+        "packages/prisma/migrations/20241212164338_create_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20241216000000_add_calendar_cache_serve/migration.sql",
+        "packages/prisma/migrations/20241218125130_add_optional_uuid_two_step_primary_key/migration.sql",
+        "packages/prisma/migrations/20241218143848_add_event_to_selected_calendar_make_id_required/migration.sql",
+        "packages/prisma/migrations/20241218164539_add_selected_calendar_error/migration.sql",
+        "packages/prisma/migrations/20241223163249_allow_rescheduling_past_booking_setting/migration.sql",
+        "packages/prisma/migrations/20241224023424_add_index_team_id_on_attribute/migration.sql",
+        "packages/prisma/migrations/20241230140747531_add_salesforce_crm_tasker/migration.sql",
+        "packages/prisma/migrations/20250101000000_add_calendar_cache_and_sync_fields/migration.sql",
+        "packages/prisma/migrations/20250108095727_assignment_reason_index/migration.sql",
+        "packages/prisma/migrations/20250109145213_update_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20250109161330_update_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20250113170733_add_routingforms_incompletebooking_action_table/migration.sql",
+        "packages/prisma/migrations/20250117091620_event_type_add_interface_language/migration.sql",
+        "packages/prisma/migrations/20250120135752_add_creation_source_for_bookings_and_users/migration.sql",
+        "packages/prisma/migrations/20250122083420_create_internal_notes_tables/migration.sql",
+        "packages/prisma/migrations/20250123170615_add_workflowstep_safe/migration.sql",
+        "packages/prisma/migrations/20250203180603_add_can_send_transcription_email/migration.sql",
+        "packages/prisma/migrations/20250204105304_add_updated_by_to_routing_form/migration.sql",
+        "packages/prisma/migrations/20250209012421_add_rr_reassign_reason/migration.sql",
+        "packages/prisma/migrations/20250210114958_add_default_event_types_enabled_to_platform_oauth_client/migration.sql",
+        "packages/prisma/migrations/20250213092458_allow_non_unique_platform_billing_customer_id/migration.sql",
+        "packages/prisma/migrations/20250213092715_add_platform_billing_managed_organizations_fields/migration.sql",
+        "packages/prisma/migrations/20250213093931_create_managed_organization_table/migration.sql",
+        "packages/prisma/migrations/20250213144302_add_managed_organizations_unique_constraint/migration.sql",
+        "packages/prisma/migrations/20250218111500_add_org_onboarding/migration.sql",
+        "packages/prisma/migrations/20250221140631_add_rr_reset_interval_to_team/migration.sql",
+        "packages/prisma/migrations/20250226133600_add_last_failed_attempt_to_task/migration.sql",
+        "packages/prisma/migrations/20250305114246_delegation_credentials_schema/migration.sql",
+        "packages/prisma/migrations/20250311134135_add_tracking_to_booking/migration.sql",
+        "packages/prisma/migrations/20250312140531_add_filter_segment/migration.sql",
+        "packages/prisma/migrations/20250313110448_update_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20250324051542_add_hide_team_profile_link_in_team/migration.sql",
+        "packages/prisma/migrations/20250331140235_add_reference_uid_to_task/migration.sql",
+        "packages/prisma/migrations/20250331185500_adding_disable_cancellation_and_disable_rescheduling/migration.sql",
+        "packages/prisma/migrations/20250401191319_/migration.sql",
+        "packages/prisma/migrations/20250403094343_add_search_term_to_filter_segment/migration.sql",
+        "packages/prisma/migrations/20250407034337_add_id_field_calendar_cache/migration.sql",
+        "packages/prisma/migrations/20250407204810_add_membership_creation_date/migration.sql",
+        "packages/prisma/migrations/20250409135411_updated_at_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20250413115818_add_azure/migration.sql",
+        "packages/prisma/migrations/20250415173346_add_whitelist_workflows_to_user/migration.sql",
+        "packages/prisma/migrations/20250417131239_add_workflowoptoutcontact_table/migration.sql",
+        "packages/prisma/migrations/20250418155253_custom_reply_to_email/migration.sql",
+        "packages/prisma/migrations/20250419103412_delegation_credential_calendar_cache/migration.sql",
+        "packages/prisma/migrations/20250420171801_hide_organizer_email/migration.sql",
+        "packages/prisma/migrations/20250425220800_add_selected_calendar_credential_id_index/migration.sql",
+        "packages/prisma/migrations/20250430031041_add_include_no_show_in_rr_calculation/migration.sql",
+        "packages/prisma/migrations/20250430084050_disable_org_phone_only_sms/migration.sql",
+        "packages/prisma/migrations/20250502113653_create_denormalized_tables_for_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20250502113828_setup_triggers_for_routing_form_response_denormalized/migration.sql",
+        "packages/prisma/migrations/20250502114245_setup_triggers_for_routing_form_response_field/migration.sql",
+        "packages/prisma/migrations/20250502130807_create_booking_denormalized/migration.sql",
+        "packages/prisma/migrations/20250502130843_setup_triggers_for_booking_denormalized/migration.sql",
+        "packages/prisma/migrations/20250502154530900_add_login_overlay/migration.sql",
+        "packages/prisma/migrations/20250505135207_create_booking_time_status_denormalized/migration.sql",
+        "packages/prisma/migrations/20250506000000_remove_around_from_event_types/migration.sql",
+        "packages/prisma/migrations/20250506000001_remove_around_credentials/migration.sql",
+        "packages/prisma/migrations/20250506000002_remove_around_app/migration.sql",
+        "packages/prisma/migrations/20250506113723_add_credit_balance/migration.sql",
+        "packages/prisma/migrations/20250508131736_add_workflow_smtp_feature_flag/migration.sql",
+        "packages/prisma/migrations/20250512153630_add_use_api_v2_for_team_slots_feature_flag/migration.sql",
+        "packages/prisma/migrations/20250512205531_upgrade_prisma_to_6_7_0/migration.sql",
+        "packages/prisma/migrations/20250519083756_missing_migration_routing_form_response_denormalized/migration.sql",
+        "packages/prisma/migrations/20250519090442_add_schedule_restrictions/migration.sql",
+        "packages/prisma/migrations/20250520071309_add_pbac_tables/migration.sql",
+        "packages/prisma/migrations/20250520072457_add_more_error_tracking_fields_selected_calendar/migration.sql",
+        "packages/prisma/migrations/20250520103718_add_last_enabled_at_disabled_at_to_delegation_credential/migration.sql",
+        "packages/prisma/migrations/20250520103801_add_missing_default_now_to_created_at_membership/migration.sql",
+        "packages/prisma/migrations/20250520143014_booking_denormalized_backfill/migration.sql",
+        "packages/prisma/migrations/20250521070158_add_pbac_feature_flags/migration.sql",
+        "packages/prisma/migrations/20250522083627_update_memberships_to_new_roles/migration.sql",
+        "packages/prisma/migrations/20250523155738_add_cal_video_settings/migration.sql",
+        "packages/prisma/migrations/20250525034030_add_index_credential_delegation_credential_id/migration.sql",
+        "packages/prisma/migrations/20250526143547_create_user_filter_segment_preference/migration.sql",
+        "packages/prisma/migrations/20250527091330_add_color_to_pbac_role/migration.sql",
+        "packages/prisma/migrations/20250527092133_add_rr_timestamp_basis_to_team/migration.sql",
+        "packages/prisma/migrations/20250528061149_add_transcription_setting/migration.sql",
+        "packages/prisma/migrations/20250529130535_add_index_restriction_schedule_id/migration.sql",
+        "packages/prisma/migrations/20250605102526_add_allow_reschedule_of_cancelled_column/migration.sql",
+        "packages/prisma/migrations/20250609132708_added_bookerbookinglimit/migration.sql",
+        "packages/prisma/migrations/20250610135051_add_transcription_cal_video_setting/migration.sql",
+        "packages/prisma/migrations/20250611095054_add_are_calendar_events_enabled_for_oauth_client/migration.sql",
+        "packages/prisma/migrations/20250611112835_add_credit_purchase_log/migration.sql",
+        "packages/prisma/migrations/20250611123345_add_sms_segments_to_credit_expense_log/migration.sql",
+        "packages/prisma/migrations/20250612210429_remove_profile_cascade_delete_on_eventtype/migration.sql",
+        "packages/prisma/migrations/20250613224705_max_booker_booking_limit_offer_reschedule/migration.sql",
+        "packages/prisma/migrations/20250617060130_add_queued_response_table/migration.sql",
+        "packages/prisma/migrations/20250617070118_update_memberships_one_time/migration.sql",
+        "packages/prisma/migrations/20250617092501_add_automatic_recording/migration.sql",
+        "packages/prisma/migrations/20250617123959_update_handle_routing_form_response_fields/migration.sql",
+        "packages/prisma/migrations/20250618093846_routing_form_response_denormalize_backfill/migration.sql",
+        "packages/prisma/migrations/20250618093923_routing_form_response_field_backfill/migration.sql",
+        "packages/prisma/migrations/20250618151833_add_uuid_to_app_routingforms_formresponse/migration.sql",
+        "packages/prisma/migrations/20250626092518_app_routing_forms_form_response_uuid_nullable/migration.sql",
+        "packages/prisma/migrations/20250627091352_add_signature_token_to_deployment/migration.sql",
+        "packages/prisma/migrations/20250627195833_add_date_fields_to_calendar_records/migration.sql",
+        "packages/prisma/migrations/20250704081718_add_host_groups/migration.sql",
+        "packages/prisma/migrations/20250707145503_add_private_links_expiration_capability/migration.sql",
+        "packages/prisma/migrations/20250709150348_attributes_unique_on_slug_team_id/migration.sql",
+        "packages/prisma/migrations/20250710172011_add_indexes_and_uniq_index_to_task_table/migration.sql",
+        "packages/prisma/migrations/20250711154030_setup_triggers_for_routing_form_response_denormalized_2/migration.sql",
+        "packages/prisma/migrations/20250714075355_add_attributes_pbac_permissions/migration.sql",
+        "packages/prisma/migrations/20250715154531_event_locked_timezone/migration.sql",
+        "packages/prisma/migrations/20250715160635_add_calendar_cache_updated_at/migration.sql",
+        "packages/prisma/migrations/20250716135157_team_booking_page_cache_feature_flag/migration.sql",
+        "packages/prisma/migrations/20250730091450_add_host_many_to_member_one_relation/migration.sql",
+        "packages/prisma/migrations/20250731135727_add_phone_email_to_expense_log/migration.sql",
+        "packages/prisma/migrations/20250806093054_insert_role_permissions_for_routing_form_pbac/migration.sql",
+        "packages/prisma/migrations/20250807134931_add_cal_ai_self_serve/migration.sql",
+        "packages/prisma/migrations/20250811123707_add_team_list_members_permission_to_admin_role/migration.sql",
+        "packages/prisma/migrations/20250812084523_add_system_segment_id/migration.sql",
+        "packages/prisma/migrations/20250812101632_add_impersonate_permissions_to_admin_role/migration.sql",
+        "packages/prisma/migrations/20250813182504_adding_booking_triggers_to_workflows/migration.sql",
+        "packages/prisma/migrations/20250817234749_add_cal_ai_voice_agents/migration.sql",
+        "packages/prisma/migrations/20250818151914_routing_form_response_denormalized_backfill2/migration.sql",
+        "packages/prisma/migrations/20250820094118_add_event_type_booking_requires_auth_column/migration.sql",
+        "packages/prisma/migrations/20250821141229_add_external_ref_and_duration/migration.sql",
+        "packages/prisma/migrations/20250829133535_add_member_defaults_permissions_teams/migration.sql",
+        "packages/prisma/migrations/20250902070438_add_disable_autofill_org_setting/migration.sql",
+        "packages/prisma/migrations/20250903165210_add_on_cascade/migration.sql",
+        "packages/prisma/migrations/20250905082756_change_internal_note_preset_team_fkey_to_cascade/migration.sql",
+        "packages/prisma/migrations/20250905115031_add_webhooks_permissions_default_roles/migration.sql",
+        "packages/prisma/migrations/20250905121358_add_feature_flag_tiered_support_chat/migration.sql",
+        "packages/prisma/migrations/20250909093954_add_form_submitted_workflow_trigger/migration.sql",
+        "packages/prisma/migrations/20250909134440_add_form_submitted_no_event/migration.sql",
+        "packages/prisma/migrations/20250911093331_pbac_team_billing/migration.sql",
+        "packages/prisma/migrations/20250919124540_booking_denormalized_starttime_endtime/migration.sql",
+        "packages/prisma/migrations/20250919174231_add_event_type_timestamps/migration.sql",
+        "packages/prisma/migrations/20250923082416_add_spam_block/migration.sql",
+        "packages/prisma/migrations/20250923085350_add_list_members_private_permissions/migration.sql",
+        "packages/prisma/migrations/20250924082337_remove_booking_read_permission_from_member/migration.sql",
+        "packages/prisma/migrations/20250924091435_update_watchlist_created_by_id_fkey/migration.sql",
+        "packages/prisma/migrations/20250924205500_calendar_subscription_features/migration.sql",
+        "packages/prisma/migrations/20250925122623_add_default_now_eventtype_table_created_at/migration.sql",
+        "packages/prisma/migrations/20250925134226_add_availability_ooo_permissions_default_roles/migration.sql",
+        "packages/prisma/migrations/20250926134500_update_watchlist_action_block_for_critical_severity/migration.sql",
+        "packages/prisma/migrations/20250929190134_init_team_and_org_billing_tables/migration.sql",
+        "packages/prisma/migrations/20250930135416_add_type_to_workflow/migration.sql",
+        "packages/prisma/migrations/20251002092823_add_booker_botid_feature_flag/migration.sql",
+        "packages/prisma/migrations/20251003103832_upsert_watchlist_audit/migration.sql",
+        "packages/prisma/migrations/20251005102651_add_onboarding_v3_feature_flag/migration.sql",
+        "packages/prisma/migrations/20251006103705_add_inbound_agent/migration.sql",
+        "packages/prisma/migrations/20251006111422_add_requires_booker_email_verification/migration.sql",
+        "packages/prisma/migrations/20251006191654_drop_watchlist_deleted_column_index/migration.sql",
+        "packages/prisma/migrations/20251007090722_modify_onboarding_table_orgs/migration.sql",
+        "packages/prisma/migrations/20251010135752_billing_tables_add_dates/migration.sql",
+        "packages/prisma/migrations/20251013185902_add_booking_report/migration.sql",
+        "packages/prisma/migrations/20251014143620_add_watchlist_audit_relation/migration.sql",
+        "packages/prisma/migrations/20251015211003000_add_watchlist_admin_permissions/migration.sql",
+        "packages/prisma/migrations/20251017161715_cleanup_future_events/migration.sql",
+        "packages/prisma/migrations/20251023133244_add_user_uuid_column/migration.sql",
+        "packages/prisma/migrations/20251024025759_add_webhook_version/migration.sql",
+        "packages/prisma/migrations/20251027102656_add_video_call_guest/migration.sql",
+        "packages/prisma/migrations/20251028124351_add_partial_indexes_for_user_delete_cascade/migration.sql",
+        "packages/prisma/migrations/20251029103123_add_booking_calendar_view_feature_flag/migration.sql",
+        "packages/prisma/migrations/20251030081154_add_report_status/migration.sql",
+        "packages/prisma/migrations/20251103175338_make_user_uuid_required/migration.sql",
+        "packages/prisma/migrations/20251110081648_add_delegation_credential_error_webhook_trigger/migration.sql",
+        "packages/prisma/migrations/20251110160435_add_outbound_event_type_id_to_agent/migration.sql",
+        "packages/prisma/migrations/20251112171210_add_org_auto_join_on_signup_to_organization_settings/migration.sql",
+        "packages/prisma/migrations/20251114173403_add_bookings_v3_feature_flag/migration.sql",
+        "packages/prisma/migrations/20251115043236_add_audit_booking/migration.sql",
+        "packages/prisma/migrations/20251115054502_insert_system_actor/migration.sql",
+        "packages/prisma/migrations/20251118120422_add_attendee_email_setting/migration.sql",
+        "packages/prisma/migrations/20251119124132_add_uuidv7_to_audit_actor/migration.sql",
+        "packages/prisma/migrations/20251121114503_add_pkce_oauth_client_type/migration.sql",
+        "packages/prisma/migrations/20251126085109_pbac_add_attributes_edit_users_permission/migration.sql",
+        "packages/prisma/migrations/20251127102536_add_from_reschdule_index_to_booking/migration.sql",
+        "packages/prisma/migrations/20251129125459_add_show_note_publicly_to_ooo/migration.sql",
+        "packages/prisma/migrations/20251201113559_add_booking_audit_feature_flag/migration.sql",
+        "packages/prisma/migrations/20251202143411_add_auto_translate_title_enabled/migration.sql",
+        "packages/prisma/migrations/20251202181340_add_user_holiday_settings/migration.sql",
+        "packages/prisma/migrations/20251203000000_add_holiday_cache/migration.sql",
+        "packages/prisma/migrations/20251203102204_add_min_reschedule_period/migration.sql",
+        "packages/prisma/migrations/20251205111359_add_is_trust_to_o_auth_client/migration.sql",
+        "packages/prisma/migrations/20251205150624_enable_host_subset/migration.sql",
+        "packages/prisma/migrations/20251208035931_watchlist_audit_on_delete_set_null/migration.sql",
+        "packages/prisma/migrations/20251210143104_add_enabled_to_user_and_team_features/migration.sql",
+        "packages/prisma/migrations/20251216074521_enhance_booking_audit_schema/migration.sql",
+        "packages/prisma/migrations/20251217090304_enhance_audit_schema/migration.sql",
+        "packages/prisma/migrations/20251217155117_add_auto_opt_in_features/migration.sql",
+        "packages/prisma/migrations/20251218173119_add_global_watchlist/migration.sql",
+        "packages/prisma/migrations/20251220034814_add_custom_calendar_reminder/migration.sql",
+        "packages/prisma/migrations/20251224092336_add_context_audit_action/migration.sql",
+        "packages/prisma/migrations/20260105071846_update_watchlist_index_with_is_global/migration.sql",
+        "packages/prisma/migrations/20260106093811_add_monthly_proration_tracking/migration.sql",
+        "packages/prisma/migrations/20260107093019_add_magic_link_source/migration.sql",
+        "packages/prisma/migrations/20260109090244_seed_sidebar_tips_feature/migration.sql",
+        "packages/prisma/migrations/20260112170655_pbac_add_feature_permissions/migration.sql",
+        "packages/prisma/migrations/20260112172746_add_integration_attribute_sync/migration.sql",
+        "packages/prisma/migrations/20260113140724_add_missing_integrationattributesync_and_credential_index/migration.sql",
+        "packages/prisma/migrations/20260114154054_add_oauth_client_properties/migration.sql",
+        "packages/prisma/migrations/20260115111819_add_cancellation_reason_require/migration.sql",
+        "packages/prisma/migrations/20260115155453_add_integration_sync_constraint_on_mapping_and_attribute/migration.sql",
+        "packages/prisma/migrations/20260116145525_add_custom_host_location/migration.sql",
+        "packages/prisma/migrations/20260119113000_add_system_source/migration.sql",
+        "packages/prisma/migrations/20260119120000_add_seat_change_log_operation_id/migration.sql",
+        "packages/prisma/migrations/20260119184420_add_calendar_subscription_error/migration.sql",
+        "packages/prisma/migrations/20260120093500_add_no_show_updated_audit_action/migration.sql",
+        "packages/prisma/migrations/20260121145242_add_workflow_step_translation/migration.sql",
+        "packages/prisma/migrations/20260121191700_add_eventtype_parentid_teamid_index/migration.sql",
+        "packages/prisma/migrations/20260122133147_add_wrong_assignment_webhook/migration.sql",
+        "packages/prisma/migrations/20260122140703_add_credential_teamid_index/migration.sql",
+        "packages/prisma/migrations/20260122145500_drop_user_starttime_endtime/migration.sql",
+        "packages/prisma/migrations/20260122165837_add_encrypted_key_to_credential/migration.sql",
+        "packages/prisma/migrations/20260126173100_add_form_response_formid_createdat_index/migration.sql",
+        "packages/prisma/migrations/20260127035022_add_routing_trace_tables/migration.sql",
+        "packages/prisma/migrations/20260127140951_add_invoice_url_to_proration/migration.sql",
+        "packages/prisma/migrations/20260128004200_add_booking_composite_indexes/migration.sql",
+        "packages/prisma/migrations/20260128170309_add_secondary_email_index/migration.sql",
+        "packages/prisma/migrations/20260129090913_enable_pbac_globally/migration.sql",
+        "packages/prisma/migrations/20260129170000_pbac_add_password_reset_permission/migration.sql",
+        "packages/prisma/migrations/20260129205827_add_wrong_assignment_report_table/migration.sql",
+        "packages/prisma/migrations/20260130000000_add_selected_calendar_channel_id_index/migration.sql",
+        "packages/prisma/migrations/20260130043627_add_reviewed_fields_to_wrong_assignment_report/migration.sql",
+        "packages/prisma/migrations/20260130100000_add_high_water_mark_fields/migration.sql",
+        "packages/prisma/migrations/20260201053520_add_redirect_url_on_no_routing_form_response/migration.sql",
+        "packages/prisma/migrations/20260210000000_add_billing_mode/migration.sql",
+        "packages/prisma/migrations/20260210142544_add_audit_logs_permissions_to_admin_role/migration.sql",
+        "packages/prisma/migrations/20260211234000_add_composite_index_wrong_assignment_report/migration.sql",
+        "packages/prisma/migrations/20260212202500_add_signup_watchlist_review_feature/migration.sql",
+        "packages/prisma/migrations/20260213000000_enable_onboarding_v3_globally/migration.sql",
+        "packages/prisma/migrations/20260218000000_add_routing_form_fallback_hit_webhook_trigger/migration.sql",
+        "packages/prisma/migrations/20260219000000_add_fallback_action_to_queued_form_response/migration.sql"
+      ],
+      "new": [
+        {
+          "file": "packages/prisma/migrations/20260226000000_seed_sink_shortener_feature/migration.sql",
+          "status": "applied",
+          "durationMs": 11
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 0,
+        "tested": 0,
+        "compared": 0,
+        "same": 0,
+        "runsOnMigrated": 0,
+        "regressions": 0,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 0,
+        "candidateQueries": 0,
+        "excludedFiles": 256,
+        "stoppedEarly": "the limit of 4000 files was reached",
+        "clients": []
+      },
+      "findings": [],
+      "unsupported": [],
+      "excluded": [
+        {
+          "path": ".changeset/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".claude/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".cursor/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".github/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".husky/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".opencode/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".snaplet/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".vscode/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".well-known/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".yarn/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "__checks__/csp-login.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "__checks__/organization.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v1/lib/helpers/rateLimitApiKey.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v1/lib/helpers/verifyApiKey.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v1/pages/api/slots/_get.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v1/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/api/v2/src/ee/bookings/2024-08-13/controllers/e2e/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/api/v2/src/ee/event-types/event-types_2024_06_14/services/output-event-types.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/ee/event-types/event-types_2024_06_14/transformers/api-to-internal/api-to-internal.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/ee/event-types/event-types_2024_06_14/transformers/internal-to-api/internal-to-api.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/lib/docs/",
+          "reason": "documentation"
+        },
+        {
+          "path": "apps/api/v2/src/lib/inputs/capitalize-timezone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/lib/is-origin-allowed/is-origin-allowed.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/lib/pagination/pagination.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/auth/guards/billing/platform-plan.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/auth/guards/or-guard/or.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/auth/guards/permissions/permissions.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/cal-unified-calendars/pipes/get-calendar-event-details-output-pipe.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/cal-unified-calendars/pipes/google-calendar-event-input.pipe.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/organizations/delegation-credentials/services/organizations-delegation-credential.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/organizations/roles/permissions/inputs/validators/org-permission-string.validator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/organizations/teams/memberships/e2e/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/api/v2/src/modules/organizations/teams/roles/permissions/inputs/validators/team-permission-string.validator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/slots/slots-2024-09-04/controllers/e2e/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/api/v2/src/modules/slots/slots-2024-09-04/services/slots.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/teams/teams/validators/ssrfSafeUrlValidator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/users/validators/avatarValidator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/src/modules/webhooks/utils/validate-webhook-url.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/v2/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/proxy.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/WithEmbedSSR.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/(use-page-wrapper)/settings/(settings-layout)/organizations/actions/validateUserHasOrg.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/(use-page-wrapper)/settings/(settings-layout)/organizations/actions/validateUserHasOrgAdmin.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/(use-page-wrapper)/settings/(settings-layout)/organizations/roles/_components/usePermissions.unit.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/(use-page-wrapper)/settings/(settings-layout)/organizations/roles/_components/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/defaultResponderForAppDir.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/api/auth/oauth/token/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/auth/signup/handlers/calcomSignupHandler.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/api/auth/signup/handlers/selfHostedHandler.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/app/api/cron/calendar-subscriptions/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/cron/calendar-subscriptions-cleanup/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/cron/credentials/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/cron/selected-calendars/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/link/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/routing-forms/queued-response/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/social/og/image/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/verify-booking-token/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/video/recording/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/webhooks/calendar-subscription/[provider]/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/api/webhooks/retell-ai/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/app/e2e/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/components/apps/InstallAppButtonChild.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/components/apps/routing-forms/TestFormDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/components/booking/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/components/booking/actions/bookingActions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/components/dialog/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/components/phone-input/PhoneInput.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/docs/",
+          "reason": "documentation"
+        },
+        {
+          "path": "apps/web/lib/buildNonce.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/lib/handleOrgRedirect.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/lib/withEmbedSsr.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/lib/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/lib/apps/[slug]/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/lib/daily-webhook/tests/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/lib/pages/auth/verify-email.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/lib/pages/document/_applyThemeForDocument.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/signup-view.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/apps/components/appCard.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/bookings/components/Booker.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/bookings/components/BookingDetailsSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/bookings/components/DatePicker.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/bookings/components/__mocks__/",
+          "reason": "test mocks"
+        },
+        {
+          "path": "apps/web/modules/bookings/hooks/useActiveFiltersValidator.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/bookings/hooks/useBookings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/bookings/hooks/useSwitchToCorrectStatusTab.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/bookings/lib/bookingSheetKeyboardHandler.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/data-table/components/filters/ColumnVisibilityButton.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/ee/organizations/attributes/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/modules/ee/organizations/lib/onboardingStore.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/ee/teams/components/EditMemberSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/ee/teams/components/createButton/create-button-with-teams-list.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/event-types/components/Segment.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/event-types/components/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/modules/event-types/components/tabs/advanced/FormBuilder.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/feature-opt-in/hooks/useFeatureOptInBanner.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/feature-opt-in/hooks/useOptInFeedback.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/form-builder/components/FormBuilderField.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/onboarding/hooks/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/modules/schedules/components/date-override-list.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/shell/user-dropdown/UserDropdown.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/timezone/components/TimezoneSelect.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/users/components/AdminPasswordBanner.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/users/lib/UserListTableUtils.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/users/views/users-public-view.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/modules/videos/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/pages/api/book/recurring-event.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/web/playwright/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/web/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "docs/",
+          "reason": "documentation"
+        },
+        {
+          "path": "packages/app-store/AppDependencyComponent.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/BookingPageTagManager.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/delegationCredential.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/utils.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_components/eventTypeAppCardInterface.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/bulkUpdateEventsToDefaultLocation.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/getBulkEventTypes.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/getDefaultLocations.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/validateAppKeys.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/oauth/OAuthManager.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/oauth/updateProfilePhotoMicrosoft.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/payments/handlePaymentSuccess.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/_utils/raqb/raqbUtils.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/closecom/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/googlecalendar/lib/__mocks__/",
+          "reason": "test mocks"
+        },
+        {
+          "path": "packages/app-store/googlecalendar/lib/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/googlecalendar/tests/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/hubspot/lib/CrmService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/office365video/lib/VideoApiAdapter.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/routing-forms/components/react-awesome-query-builder/widgets.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/RoutingFormResponseDataFactory.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/findFieldValueByIdentifier.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/formSubmissionUtils.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/processRoute.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/resolveQueryValue.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/substituteVariables.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/transformResponse.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/queuedFormResponse/QueuedFormResponseService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/responseData/getHumanReadableFieldResponseValue.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/lib/responseData/parseRoutingFormResponse.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/routing-forms/playwright/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/salesforce/lib/CrmService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/salesforce/lib/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/salesforce/lib/graphql/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/salesforce/lib/tracing/SalesforceRoutingTraceService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/salesforce/lib/utils/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/salesforce/sfdc-package/.sfdx/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "packages/app-store/stripepayment/api/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/stripepayment/lib/VerificationTokenService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/stripepayment/lib/repositories/VerificationTokenRepository.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store/stripepayment/pages/setup/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/tests/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/app-store/zoomvideo/lib/VideoApiAdapter.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/app-store-cli/src/validateCreateAppFlags.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/dayjs/__mocks__/",
+          "reason": "test mocks"
+        },
+        {
+          "path": "packages/emails/email-manager.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/emails/lib/generateIcsString.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/emails/lib/getICalUID.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/emails/templates/admin-oauth-client-notification.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/emails/templates/oauth-client-approved-notification.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/emails/templates/oauth-client-rejected-notification.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/embeds/embed-core/playwright/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/embeds/embed-core/src/EmbedElement.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/embeds/embed-core/src/embed.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/embeds/embed-core/src/ModalBox/ModalBox.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/embeds/embed-core/src/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/embeds/embed-core/src/embed-iframe/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/embeds/embed-core/src/lib/domUtils.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/embeds/embed-core/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/embeds/embed-react/playwright/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/embeds/embed-react/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/CalendarEventBuilder.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/get-cal-video-reference.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/handleMarkNoShow.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/attributes/lib/getAttributes.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/attributes/services/attributeService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/auth/__mocks__/",
+          "reason": "test mocks"
+        },
+        {
+          "path": "packages/features/auth/lib/getServerSession.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/auth/lib/identityProviders.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/auth/lib/next-auth-options.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/auth/lib/outlook.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/auth/lib/samlAccountLinking.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/auth/signup/handlers/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/auth/signup/lib/fetchSignup.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/auth/signup/utils/getOrgUsernameFromEmail.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/availability/lib/calculateHolidayBlockedDates.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/availability/lib/detectEventTypeScheduleForUser.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/availability/lib/getUserAvailabilityIncludingBusyTimesFromLimits.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/availability/lib/getAggregatedAvailability/getAggregatedAvailability.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/availability/lib/getAggregatedAvailability/date-range-utils/filterRedundantDateRanges.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/availability/lib/getAggregatedAvailability/date-range-utils/mergeOverlappingDateRanges.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/booking-audit/lib/actions/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/booking-audit/lib/service/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/__mocks__/",
+          "reason": "test mocks"
+        },
+        {
+          "path": "packages/features/bookings/Booker/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/bookings/Booker/hooks/useInitialFormValues.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/hooks/useStableTimezone.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/utils/areDifferentValidMonths.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/utils/getPrefetchMonthCount.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/utils/isFeatureEnabledForVisitor.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/utils/isMonthChange.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/utils/isMonthViewPrefetchEnabled.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/utils/isPrefetchNextMonthEnabled.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/Booker/utils/isTimeslotAvailable.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/EventManager.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/bookingSuccessRedirect.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/buildEventUrlFromBooking.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/getAssignmentReasonCategory.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/getBookingResponsesSchema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/getCalendarLinks.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/getLuckyUser.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/handlePayment.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/conflictChecker/checkForConflicts.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/getAllCredentialsForUsersOnEvent/getAllCredentials.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/handleCancelBooking/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/bookings/lib/handleNewBooking/getBookingData.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/handleNewBooking/global-booking-limits.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/handleNewBooking/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/bookings/lib/handleSeats/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/bookings/lib/host-filtering/filterHostsByLeadThreshold.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/host-filtering/filterHostsBySameRoundRobinHost.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/host-filtering/findQualifiedHostsWithDelegationCredentials.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/payment/handleNoShowFee.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/payment/processNoShowFeeOnCancellation.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/payment/processPaymentRefund.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/payment/shouldChargeNoShowCancellationFee.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/reschedule/determineReschedulePreventionRedirect.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/service/InstantBookingCreateService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/lib/service/RecurringBookingService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/repositories/BookingRepository.getAllAcceptedTeamBookingsOfUsers.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/repositories/BookingRepository.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/repositories/WrongAssignmentReportRepository.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bookings/services/BookingAccessService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/bot-detection/BotDetectionService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/busyTimes/services/getBusyTimes.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/cache/decorators/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/calAIPhone/AIPhoneServiceRegistry.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calAIPhone/providers/retellAI/RetellAIPhoneServiceProvider.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calAIPhone/providers/retellAI/RetellAIPhoneServiceProviderFactory.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calAIPhone/providers/retellAI/RetellAIService.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calAIPhone/providers/retellAI/RetellSDKClient.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calAIPhone/providers/retellAI/services/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/calendar-subscription/adapters/__mocks__/",
+          "reason": "test mocks"
+        },
+        {
+          "path": "packages/features/calendar-subscription/adapters/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/calendar-subscription/lib/__mocks__/",
+          "reason": "test mocks"
+        },
+        {
+          "path": "packages/features/calendar-subscription/lib/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/calendar-subscription/lib/cache/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/calendar-subscription/lib/sync/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/calendars/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/features/calendars/lib/CalendarManager.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calendars/lib/getAvailableDatesInMonth.timezone.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calendars/lib/getCalendarsEvents.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calendars/lib/timezone-conversion.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/features/calendars/lib/__mocks__/",
+          "reason": "test mocks"
+        }
+      ],
+      "limits": [
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries built at runtime and unrecognized clients are listed as not tested.",
+        "Prisma model calls were run through Prisma Client generated at the project's exact Prisma version, from the baseline schema (calls new in the commit: from the candidate schema). Their runtime arguments were chosen by Crashpad: values sampled from the synthetic data, generated values, and fixed defaults for take/skip/sort; each finding lists them. Calls inside an interactive $transaction callback were run on their own.",
+        "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
+        "Performance, query plans and production data volumes are not evaluated."
+      ]
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.App",
+          "existing": 1,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": [
+            "categories (\"AppCategories\"[])"
+          ]
+        },
+        {
+          "table": "public.AuditActor",
+          "existing": 1,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BookingDenormalized",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Deployment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Feature",
+          "existing": 36,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.HolidayCache",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.ReminderMail",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.ResetPasswordRequest",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SelectedSlots",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Task",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TempOrgRedirect",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.VideoCallGuest",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Watchlist",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WatchlistEventAudit",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkflowOptOutContact",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkspacePlatform",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.avatars",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BookingAudit",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WatchlistAudit",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AccessCode",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": [
+            "scopes (\"AccessScope\"[])"
+          ]
+        },
+        {
+          "table": "public.Agent",
+          "existing": 0,
+          "inserted": 0,
+          "attempted": 4,
+          "failures": [
+            "23514 new row for relation \"Agent\" violates check constraint \"Agent_owner_check\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Attendee",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Availability",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Booking",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AssignmentReason",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BookingSeat",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Payment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Tracking",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BookingReference",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BookingReport",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CalAiPhoneNumber",
+          "existing": 0,
+          "inserted": 0,
+          "attempted": 4,
+          "failures": [
+            "23514 new row for relation \"CalAiPhoneNumber\" violates check constraint \"CalAiPhoneNumber_owner_check\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Credential",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CalendarCache",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CreditBalance",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CreditExpenseLog",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CreditPurchaseLog",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.DSyncData",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.DestinationCalendar",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EventType",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AIPhoneCallConfiguration",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CalVideoSettings",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EventTypeCustomInput",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.HashedLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.HostGroup",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OAuthClient",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OutOfOfficeReason",
+          "existing": 5,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.PendingRoutingTrace",
+          "existing": 0,
+          "inserted": 0,
+          "attempted": 4,
+          "failures": [
+            "23514 new row for relation \"PendingRoutingTrace\" violates check constraint \"PendingRoutingTrace_at_least_one_response_id\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Role",
+          "existing": 3,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RolePermission",
+          "existing": 89,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RoutingTrace",
+          "existing": 0,
+          "inserted": 0,
+          "attempted": 4,
+          "failures": [
+            "23514 new row for relation \"RoutingTrace\" violates check constraint \"RoutingTrace_at_least_one_response_id\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Team",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Attribute",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.DSyncTeamGroupMapping",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.DelegationCredential",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.DomainWideDelegation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.InstantMeetingToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationAttributeSync",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.InternalNotePreset",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.ManagedOrganization",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OrganizationBilling",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OrganizationSettings",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.PlatformBilling",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.PlatformOAuthClient",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TeamBilling",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TeamFeatures",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AttributeOption",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AttributeSyncFieldMapping",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AttributeSyncRule",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.MonthlyProration",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SeatChangeLog",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.VerificationToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.VerifiedEmail",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.VerifiedNumber",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Webhook",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": [
+            "eventTriggers (\"WebhookTriggerEvents\"[])"
+          ]
+        },
+        {
+          "table": "public.WebhookScheduledTriggers",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Workflow",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkflowStep",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkflowsOnEventTypes",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkflowsOnTeams",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkflowReminder",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkflowStepTranslation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WrongAssignmentReport",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.users",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AccessToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Account",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.ApiKey",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.App_RoutingForms_Form",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BookingInternalNote",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EventTypeTranslation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Feedback",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FilterSegment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Impersonations",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Membership",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.NotificationsSubscriptions",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OrganizationOnboarding",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OutOfOfficeEntry",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.PlatformAuthorizationToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Profile",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RefreshToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Schedule",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SecondaryEmail",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SelectedCalendar",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Session",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TravelSchedule",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserFeatures",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserHolidaySettings",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserPassword",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._PlatformOAuthClientToUser",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._user_eventtype",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.App_RoutingForms_FormResponse",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.App_RoutingForms_IncompleteBookingActions",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AttributeToUser",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CalendarCacheEvent",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Host",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RateLimit",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserFilterSegmentPreference",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.WorkflowsOnRoutingForms",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.App_RoutingForms_QueuedFormResponse",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.HostLocation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RoutingFormResponseDenormalized",
+          "existing": 4,
+          "inserted": 0,
+          "attempted": 4,
+          "failures": [
+            "23505 duplicate key value violates unique constraint \"RoutingFormResponseDenormalized_pkey\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RoutingFormResponseField",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 464,
+      "durationMs": 283
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [],
+        "columnsRemoved": [],
+        "columnsAdded": [],
+        "typeChanges": [],
+        "rowCountChanges": [
+          {
+            "table": "public.Feature",
+            "before": 40,
+            "after": 41
+          }
+        ],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [
+          {
+            "migration": "packages/prisma/migrations/20260226000000_seed_sink_shortener_feature/migration.sql",
+            "relation": "public.Feature",
+            "mode": "RowExclusiveLock"
+          }
+        ],
+        "durations": [
+          {
+            "migration": "packages/prisma/migrations/20260226000000_seed_sink_shortener_feature/migration.sql",
+            "ms": 11
+          }
+        ]
+      },
+      "static": [],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  }
+}

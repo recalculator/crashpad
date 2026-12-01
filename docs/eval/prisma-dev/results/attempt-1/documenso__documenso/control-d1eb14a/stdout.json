@@ -1,0 +1,38 @@
+{
+  "exitCode": 0,
+  "headline": "431 of 431 compared application queries behave the same after the migration; 4 new queries run on the migrated database; 294 of 729 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "packages/prisma/migrations/20250721085125_include_audit_trail_log/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 729,
+    "tested": 463,
+    "compared": 431,
+    "same": 431,
+    "runsOnMigrated": 4,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 28,
+    "inconclusive": 0,
+    "unsupported": 266,
+    "candidateQueries": 4,
+    "excludedFiles": 13,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (packages/prisma/index.ts:13)",
+      "Prisma Client (packages/prisma/index.ts:19)",
+      "Prisma Client (packages/prisma/index.ts:35)",
+      "Prisma Client created through remember() (packages/prisma/index.ts:10); Crashpad assumes remember() returns it",
+      "Prisma Client created through remember() (packages/prisma/index.ts:18); Crashpad assumes remember() returns it",
+      "Prisma middleware ($use) in addPrismaMiddleware() at packages/prisma/prisma-middleware.ts:4 is never called, so it isn't applied"
+    ]
+  },
+  "data": {
+    "rows": 176,
+    "failedTables": []
+  }
+}

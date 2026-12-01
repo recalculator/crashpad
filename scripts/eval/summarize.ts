@@ -11,6 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { reasonClass } from "./reasons.ts";
 
 const proto = JSON.parse(fs.readFileSync(path.resolve(process.argv[2]!), "utf8")) as { name: string; out: string; repositories: { repository: string; revision: string }[] };
 const attempt = process.argv.includes("--attempt") ? Number(process.argv[process.argv.indexOf("--attempt") + 1]) : 1;
@@ -80,12 +81,19 @@ for (const { repository, revision } of proto.repositories) {
       notes += ` ${flagged.length} flagged (to classify)`;
       score = { flagged: flagged.map((f) => ({ where: `${f.origin.path}:${f.origin.line}`, via: f.via, question: f.question, status: f.status, message: f.message.slice(0, 400) })) };
     }
+    // Every Prisma call site not run in this case (discovery and runner), by reason class.
+    const why: Record<string, number> = {};
+    for (const u of (q?.unsupported ?? []) as { via: string; reason: string }[]) if (u.via === "prisma-model") why[reasonClass(u.reason)] = (why[reasonClass(u.reason)] ?? 0) + 1;
+    score = { ...score, notRunByReason: why };
     const fid = q?.prisma?.fidelity;
     if (fid) notes += ` fidelity ${fid.notComparable ? `not comparable (${fid.notComparable})` : `${fid.matches}/${fid.compared} SQL matches`}`;
     md.push(`| ${c} | ${rep.exitCode} | ${q?.prisma?.ran ?? 0} | ${pf.filter((f) => f.question === "baseline-query-on-migrated-schema" && COMPARED.has(f.status)).length} | ${n("same")} | ${n("regression")} | ${n("changed-result")} | ${n("runs-on-migrated")} | ${n("could-not-run-at-baseline")} | ${n("inconclusive")} | ${runnerUnsupported} | ${expected} | ${notes.trim()} |`);
     (repoOut.cases as Record<string, unknown>)[c] = { kind: def.kind, baseline: def.baseline, candidate: def.candidate, exitCode: rep.exitCode, headline: rep.headline, crashpad: rep.crashpad, prisma: q?.prisma ? { ...q.prisma, fidelity: fid ? { ...fid, mismatches: fid.mismatches?.length } : undefined } : null, statuses: Object.fromEntries(["same", "regression", "changed-result", "runs-on-migrated", "could-not-run-at-baseline", "inconclusive"].map((s) => [s, n(s)])), score };
   }
   md.push("");
+  const kg = (repoOut.cases as Record<string, { score?: { notRunByReason?: Record<string, number> } }>)["known-good"] ?? Object.values(repoOut.cases as Record<string, { score?: { notRunByReason?: Record<string, number> } }>)[0];
+  const nr = Object.entries(kg?.score?.notRunByReason ?? {}).sort((a, b) => b[1] - a[1]);
+  if (nr.length) md.push(`<details><summary>Prisma call sites not run${(repoOut.cases as Record<string, unknown>)["known-good"] ? " in the known-good case" : ""}, by reason</summary>`, "", ...nr.map(([k, v]) => `- ${v}: ${k}`), "", "</details>", "");
   json[repository] = repoOut;
 }
 fs.writeFileSync(path.join(root, "results.md"), `${md.join("\n")}\n`);

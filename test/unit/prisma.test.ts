@@ -99,6 +99,9 @@ describe("Prisma versions and schemas", () => {
     expect(schemaForCall(setup, "apps/web/db.ts")).toEqual({ problem: expect.stringMatching(/none belongs to the package/) });
     expect(schemaForCall(setup, undefined)).toEqual({ problem: expect.stringMatching(/didn't see where this call's client is created/) });
     expect(setup.versions).toEqual([{ version: "6.8.2", from: "package-lock.json", resolved: true }]);
+    // package.json "prisma.schema" pointing elsewhere names the same file, normalized.
+    const viaPkg = await prismaSetup(new MemSource({ "package.json": JSON.stringify({ workspaces: ["apps/*", "packages/*"] }), "apps/api/package.json": JSON.stringify({ prisma: { schema: "../../packages/prisma/schema.prisma" } }), "packages/prisma/package.json": "{}", "packages/prisma/schema.prisma": SCHEMA }), ".");
+    expect(viaPkg.schemas).toEqual(["packages/prisma/schema.prisma"]);
   });
 });
 

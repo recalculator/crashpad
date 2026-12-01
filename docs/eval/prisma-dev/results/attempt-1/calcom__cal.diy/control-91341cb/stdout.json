@@ -1,0 +1,36 @@
+{
+  "exitCode": 0,
+  "headline": "3 of 3 compared application queries behave the same after the migration; 974 of 977 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "packages/prisma/migrations/20260430000000_drop_instant_meeting_webhook_trigger/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 977,
+    "tested": 3,
+    "compared": 3,
+    "same": 3,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 974,
+    "candidateQueries": 0,
+    "excludedFiles": 341,
+    "stoppedEarly": "the limit of 4000 files was reached",
+    "clients": [
+      "Prisma Client (packages/prisma/index.ts:48)"
+    ]
+  },
+  "data": {
+    "rows": 400,
+    "failedTables": [
+      "public.Agent",
+      "public.CalAiPhoneNumber"
+    ]
+  }
+}

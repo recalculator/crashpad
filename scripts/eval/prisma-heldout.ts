@@ -28,6 +28,7 @@ import path from "node:path";
 import { prismaSetup } from "../../src/prisma/project.ts";
 import { discoverQueries } from "../../src/queries/extract.ts";
 import { GitSource } from "../../src/source.ts";
+import { reasonClass } from "./reasons.ts";
 
 interface Protocol {
   name: string;
@@ -173,8 +174,8 @@ for (const { repository, revision } of proto.repositories) {
   const byModel = new Map<string, number>();
   for (const c of calls) byModel.set(c.model, (byModel.get(c.model) ?? 0) + 1);
   const reasons: Record<string, number> = {};
-  for (const u of d.unsupported) reasons[`${u.via}: ${u.reason.replace(/\(.*$/, "").replace(/: .*$/, "").slice(0, 120)}`] = (reasons[`${u.via}: ${u.reason.replace(/\(.*$/, "").replace(/: .*$/, "").slice(0, 120)}`] ?? 0) + 1;
-  fs.writeFileSync(path.join(outDir, "static-coverage.json"), `${JSON.stringify({ revision, prismaSitesFound: calls.length + d.unsupported.filter((u) => u.via === "prisma-model").length, prismaReconstructed: calls.length, prismaNotReconstructed: d.unsupported.filter((u) => u.via === "prisma-model").length, sqlResolved: d.queries.length, otherNotTested: d.unsupported.filter((u) => u.via !== "prisma-model").length, notTestedByReason: reasons, callsByModel: Object.fromEntries([...byModel].sort((a, b) => b[1] - a[1])), prismaSetup: d.prisma ?? null, clients: d.clients }, null, 2)}\n`);
+  for (const u of d.unsupported) reasons[`${u.via}: ${reasonClass(u.reason)}`] = (reasons[`${u.via}: ${reasonClass(u.reason)}`] ?? 0) + 1;
+  fs.writeFileSync(path.join(outDir, "static-coverage.json"), `${JSON.stringify({ revision, prismaSitesFound: calls.length + d.unsupported.filter((u) => u.via === "prisma-model").length, prismaReconstructed: calls.length, prismaNotReconstructed: d.unsupported.filter((u) => u.via === "prisma-model").length, sqlResolved: d.queries.length, otherNotTested: d.unsupported.filter((u) => u.via !== "prisma-model").length, notTestedByReason: reasons, callsByModel: Object.fromEntries([...byModel].sort((a, b) => b[1] - a[1])), prismaSetup: d.prisma ?? setup, clients: d.clients }, null, 2)}\n`);
 
   // 3. Controls, by date.
   const log = gitIn(repoDir, ["log", "--first-parent", "--diff-filter=A", "--format=%H %cI", revision, "--", `${chosen.migrations}/*/migration.sql`]).split("\n").filter(Boolean);

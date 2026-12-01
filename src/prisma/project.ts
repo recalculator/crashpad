@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import path from "node:path";
 import type { Source } from "../source.ts";
 import { projectLibraryVersions, workspaceDirs } from "../queries/modules.ts";
 import type { PrismaSetup } from "../queries/types.ts";
@@ -33,7 +34,8 @@ export async function prismaSetup(source: Source, root: string): Promise<PrismaS
       try {
         const p = (JSON.parse(pkg) as { prisma?: { schema?: string } }).prisma?.schema;
         if (typeof p === "string") {
-          const rel = join(d, p.replace(/^\.\//, "").replace(/\/$/, ""));
+          const rel = path.posix.normalize(join(d, p.replace(/^\.\//, "").replace(/\/$/, "")));
+          if (rel.startsWith("..")) continue; // outside the repository
           if ((await source.readFile(rel)) !== null || (await prismaFiles(source, rel)).length) found.add(rel);
           continue;
         }

@@ -1,0 +1,148 @@
+{
+  "calcom/cal.diy": {
+    "static": {
+      "revision": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+      "prismaSitesFound": 960,
+      "prismaReconstructed": 0,
+      "prismaNotReconstructed": 960,
+      "sqlResolved": 3,
+      "otherNotTested": 1,
+      "notTestedByReason": {
+        "prisma-model: the client is extended with excludeLockedUsersExtension": 960,
+        "prisma-raw: interpolates a SQL fragment or helper ": 1
+      },
+      "callsByModel": {},
+      "prismaSetup": null,
+      "clients": [
+        "Prisma Client (packages/prisma/index.ts:48)"
+      ]
+    },
+    "probe": null,
+    "cases": {
+      "control-353f71b": {
+        "kind": "control",
+        "baseline": "12446d826b0e16c225c26a7aed2b0f270daca998",
+        "candidate": "353f71bdc69cd7772b4ecf33ca91b860f9be0777",
+        "exitCode": 0,
+        "headline": "No application query could be compared",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "6bb3423ec013b72a1898b45075a48d7056e75c92",
+          "dirty": true
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-4081d11": {
+        "kind": "control",
+        "baseline": "f883dee08496d8857323874316b28c15364225d0",
+        "candidate": "4081d11fbec98a4267f6946877cc138a1a24505b",
+        "exitCode": 2,
+        "headline": "Migration history was rewritten",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "6bb3423ec013b72a1898b45075a48d7056e75c92",
+          "dirty": true
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-91341cb": {
+        "kind": "control",
+        "baseline": "1591a50bc5e3769e9cc912b24404bcce38f35d78",
+        "candidate": "91341cbba403460fac033f95003ce2e2911d4a4e",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 974 of 977 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "6bb3423ec013b72a1898b45075a48d7056e75c92",
+          "dirty": true
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "Prisma Client extension that can change calls": 973
+          }
+        }
+      },
+      "control-ab21c7f": {
+        "kind": "control",
+        "baseline": "a17f28e9ab44d34a24840cff70082470d775b9b1",
+        "candidate": "ab21c7f805a089fa3a11ffd61c4a9aecc349c16c",
+        "exitCode": 0,
+        "headline": "3 new queries run on the migrated database; 1052 of 1055 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "6bb3423ec013b72a1898b45075a48d7056e75c92",
+          "dirty": true
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "Prisma Client extension that can change calls": 1051
+          }
+        }
+      },
+      "control-e2add3f": {
+        "kind": "control",
+        "baseline": "b7340f71518ef794737c8fdf6847f8afb04ab51e",
+        "candidate": "e2add3f2c921e61b1b08021cb336d84313f20dbb",
+        "exitCode": 2,
+        "headline": "Migration history was rewritten",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "6bb3423ec013b72a1898b45075a48d7056e75c92",
+          "dirty": true
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      }
+    }
+  }
+}
