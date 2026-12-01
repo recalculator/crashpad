@@ -1,0 +1,327 @@
+{
+  "selection": {
+    "query": "prisma language:TypeScript stars:>=1000 pushed:>=2026-10-01 archived:false fork:false",
+    "count": 5,
+    "exclude": [
+      "documenso/documenso",
+      "calcom/cal.com",
+      "calcom/cal.diy",
+      "formbricks/formbricks",
+      "hoppscotch/hoppscotch",
+      "lukevella/rallly",
+      "umami-software/umami"
+    ],
+    "out": "docs/eval/prisma-heldout-2/selected.json",
+    "supported": {
+      "min": [
+        4,
+        7
+      ],
+      "belowMajor": 8
+    }
+  },
+  "startedAt": "2026-12-01T20:17:37.231Z",
+  "finishedAt": "2026-12-01T20:18:47.059Z",
+  "pinned": [
+    {
+      "repository": "elie222/inbox-zero",
+      "revision": "13c52bb991d180feb06b8e0976c21051bf133fc9"
+    },
+    {
+      "repository": "ghostfolio/ghostfolio",
+      "revision": "df7b81384cd1affd1330e665aabc7901680f4fae"
+    },
+    {
+      "repository": "Snouzy/workout-cool",
+      "revision": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e"
+    },
+    {
+      "repository": "trycompai/comp",
+      "revision": "5f610275bdaf3fb7640789691ce7268416d80feb"
+    }
+  ],
+  "considered": [
+    {
+      "repository": "calcom/cal.diy",
+      "stars": 50528,
+      "pushedAt": "2026-11-13T19:35:07Z",
+      "outcome": "excluded: examined before (development or earlier held-out set)"
+    },
+    {
+      "repository": "prisma/orm",
+      "stars": 47814,
+      "pushedAt": "2026-12-01T19:24:54Z",
+      "revision": "af32d5340aa480fed1e2dbe2b0ae1949baa30f85",
+      "schemas": 4,
+      "migrations": 0,
+      "providers": [],
+      "outcome": "not eligible: no PostgreSQL datasource (none found)"
+    },
+    {
+      "repository": "trpc/trpc",
+      "stars": 40949,
+      "pushedAt": "2026-12-01T17:55:34Z",
+      "revision": "1ef09d2730e44df3df8281cb2a2ba5273e457a4d",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "dubinc/dub.link",
+      "stars": 25251,
+      "pushedAt": "2026-10-27T02:24:37Z",
+      "revision": "6b463b4bdd9ed2fd9aa416f67b5b77d317b1471e",
+      "schemas": 18,
+      "migrations": 0,
+      "providers": [],
+      "outcome": "not eligible: no PostgreSQL datasource (none found)"
+    },
+    {
+      "repository": "wasp-lang/wasp",
+      "stars": 18817,
+      "pushedAt": "2026-12-01T16:29:54Z",
+      "revision": "b67b37f79d6513e9dd7a4c7e2d386d17acbaedac",
+      "schemas": 12,
+      "migrations": 26,
+      "providers": [
+        "sqlite",
+        "postgresql"
+      ],
+      "lockfile": "pnpm-lock.yaml",
+      "prismaClient": null,
+      "outcome": "not eligible: @prisma/client version not found in a root lockfile"
+    },
+    {
+      "repository": "redwoodjs/graphql",
+      "stars": 17577,
+      "pushedAt": "2026-11-07T23:19:57Z",
+      "revision": "a7852fb92d0e4ac2bcce1d9a755717ba6cf53ffd",
+      "schemas": 12,
+      "migrations": 8,
+      "providers": [
+        "sqlite"
+      ],
+      "outcome": "not eligible: no PostgreSQL datasource (sqlite)"
+    },
+    {
+      "repository": "documenso/documenso",
+      "stars": 15968,
+      "pushedAt": "2026-11-30T03:23:04Z",
+      "outcome": "excluded: examined before (development or earlier held-out set)"
+    },
+    {
+      "repository": "elie222/inbox-zero",
+      "stars": 13198,
+      "pushedAt": "2026-12-01T17:47:15Z",
+      "revision": "13c52bb991d180feb06b8e0976c21051bf133fc9",
+      "schemas": 1,
+      "migrations": 334,
+      "providers": [
+        "postgresql"
+      ],
+      "lockfile": "pnpm-lock.yaml",
+      "prismaClient": "7.10.1",
+      "outcome": "selected"
+    },
+    {
+      "repository": "ghostfolio/ghostfolio",
+      "stars": 9810,
+      "pushedAt": "2026-12-01T15:09:04Z",
+      "revision": "df7b81384cd1affd1330e665aabc7901680f4fae",
+      "schemas": 1,
+      "migrations": 133,
+      "providers": [
+        "postgresql"
+      ],
+      "lockfile": "package-lock.json",
+      "prismaClient": "7.10.1",
+      "outcome": "selected"
+    },
+    {
+      "repository": "Snouzy/workout-cool",
+      "stars": 8724,
+      "pushedAt": "2026-11-24T15:12:18Z",
+      "revision": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e",
+      "schemas": 1,
+      "migrations": 1,
+      "providers": [
+        "postgresql"
+      ],
+      "lockfile": "pnpm-lock.yaml",
+      "prismaClient": "6.10.1",
+      "outcome": "selected"
+    },
+    {
+      "repository": "prisma/prisma-examples",
+      "stars": 6648,
+      "pushedAt": "2026-11-30T09:13:56Z",
+      "revision": "45d6bf6193c66bc869240df90c75b2e4b45d008f",
+      "schemas": 83,
+      "migrations": 9,
+      "providers": [
+        "postgresql"
+      ],
+      "lockfile": null,
+      "prismaClient": null,
+      "outcome": "not eligible: @prisma/client version not found in a root lockfile"
+    },
+    {
+      "repository": "typehero/typehero",
+      "stars": 6640,
+      "pushedAt": "2026-11-21T20:20:14Z",
+      "revision": "7b6fbc8c56642d4c988d604a9a0bc5be38a9652a",
+      "schemas": 1,
+      "migrations": 0,
+      "providers": [
+        "mysql"
+      ],
+      "outcome": "not eligible: no PostgreSQL datasource (mysql)"
+    },
+    {
+      "repository": "AmanVarshney01/create-better-t-stack",
+      "stars": 5874,
+      "pushedAt": "2026-12-01T20:09:07Z",
+      "revision": "7e6336a2b7871e267579c2d759b60a3155f351e6",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "lukevella/rallly",
+      "stars": 5384,
+      "pushedAt": "2026-12-01T16:04:40Z",
+      "outcome": "excluded: examined before (development or earlier held-out set)"
+    },
+    {
+      "repository": "liam-hq/liam",
+      "stars": 5185,
+      "pushedAt": "2026-12-01T04:38:47Z",
+      "revision": "c138d8d934ff412ff19a4d078a1872212c78467b",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "zenstackhq/zenstack",
+      "stars": 2969,
+      "pushedAt": "2026-12-01T17:18:53Z",
+      "revision": "e633b97bc9b7b05bd6d39c01263603af3912e2c8",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "ljlm0402/typescript-express-starter",
+      "stars": 2869,
+      "pushedAt": "2026-11-01T04:32:20Z",
+      "revision": "cae83013a749ac083c6b4613cc9e16c248e1b531",
+      "schemas": 1,
+      "migrations": 1,
+      "providers": [
+        "postgresql"
+      ],
+      "lockfile": "pnpm-lock.yaml",
+      "prismaClient": null,
+      "outcome": "not eligible: @prisma/client version not found in a root lockfile"
+    },
+    {
+      "repository": "kentcdodds/kentcdodds.com",
+      "stars": 2499,
+      "pushedAt": "2026-11-30T23:06:53Z",
+      "revision": "f5a3463134fe450617b6bdb8734e05e73ad1b738",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "brianlovin/briOS",
+      "stars": 2274,
+      "pushedAt": "2026-12-01T19:27:08Z",
+      "revision": "7ca50046511e38c9671bffec5b2a4a0896a66491",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "prisma/studio",
+      "stars": 2239,
+      "pushedAt": "2026-12-01T17:32:23Z",
+      "revision": "6b3201944de46c342f9aa9235c5266045cc2d008",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "trycompai/comp",
+      "stars": 2191,
+      "pushedAt": "2026-12-01T16:47:44Z",
+      "revision": "5f610275bdaf3fb7640789691ce7268416d80feb",
+      "schemas": 60,
+      "migrations": 292,
+      "providers": [
+        "postgresql"
+      ],
+      "lockfile": "bun.lock",
+      "prismaClient": "7.6.0",
+      "outcome": "selected"
+    },
+    {
+      "repository": "BearStudio/start-ui-web",
+      "stars": 1751,
+      "pushedAt": "2026-11-27T15:00:39Z",
+      "revision": "bdc0d9d3433ba781782ef4e88b1b2fc537750b83",
+      "schemas": 1,
+      "migrations": 0,
+      "providers": [
+        "postgresql"
+      ],
+      "outcome": "not eligible: no committed migrations/<name>/migration.sql"
+    },
+    {
+      "repository": "dev-xo/remix-saas",
+      "stars": 1451,
+      "pushedAt": "2026-12-01T16:45:36Z",
+      "revision": "25f591a4147daad4f6b47e71fba1682791f60c20",
+      "schemas": 1,
+      "migrations": 1,
+      "providers": [
+        "sqlite"
+      ],
+      "outcome": "not eligible: no PostgreSQL datasource (sqlite)"
+    },
+    {
+      "repository": "belastrittmatter/Framely",
+      "stars": 1193,
+      "pushedAt": "2026-11-02T09:16:20Z",
+      "revision": "5c13b5f4d29dc145e7ef4363aef84e685b4ab04b",
+      "schemas": 1,
+      "migrations": 0,
+      "providers": [
+        "mysql"
+      ],
+      "outcome": "not eligible: no PostgreSQL datasource (mysql)"
+    },
+    {
+      "repository": "valtyr/prisma-kysely",
+      "stars": 1186,
+      "pushedAt": "2026-11-25T00:19:03Z",
+      "revision": "00ed8cc0738e6a0476239ac52a95327c17da5fad",
+      "schemas": 0,
+      "migrations": 0,
+      "outcome": "not eligible: no Prisma schema"
+    },
+    {
+      "repository": "keonik/prisma-erd-generator",
+      "stars": 1033,
+      "pushedAt": "2026-12-01T02:20:56Z",
+      "revision": "725fc9d9d229099ed5fcb5e09e852c2d24bf12f4",
+      "schemas": 27,
+      "migrations": 0,
+      "providers": [
+        "postgresql",
+        "mongodb"
+      ],
+      "outcome": "not eligible: no committed migrations/<name>/migration.sql"
+    }
+  ]
+}

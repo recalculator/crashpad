@@ -1,0 +1,37 @@
+{
+  "name": "Prisma model calls: held-out evaluation 2 (repositories selected mechanically 2026-12-02, after the freeze at 1aa2653)",
+  "out": "docs/eval/prisma-heldout-2/results",
+  "repositories": [
+    {
+      "repository": "elie222/inbox-zero",
+      "revision": "13c52bb991d180feb06b8e0976c21051bf133fc9"
+    },
+    {
+      "repository": "ghostfolio/ghostfolio",
+      "revision": "df7b81384cd1affd1330e665aabc7901680f4fae"
+    },
+    {
+      "repository": "Snouzy/workout-cool",
+      "revision": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e"
+    },
+    {
+      "repository": "trycompai/comp",
+      "revision": "5f610275bdaf3fb7640789691ce7268416d80feb"
+    }
+  ],
+  "controls": 3,
+  "fidelity": {
+    "sample": 40,
+    "seed": 20261202
+  },
+  "cases": [
+    "unchanged",
+    "breaking-rename",
+    "breaking-required",
+    "control"
+  ],
+  "budget": {
+    "caseMinutes": 20,
+    "repositoryMinutes": 120
+  }
+}
