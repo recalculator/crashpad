@@ -7,7 +7,7 @@ import { InterpretedFn, Interpreter, isMarkedLib, markLib, Placeholder, Runtime,
 import { parseModule, projectLibraryVersions, readAliases, readWorkspaces, resolveImport, sameCompileLine, scanFiles, type AstNode, type ParsedModule, type PathAliases } from "./modules.ts";
 import { extractSqlFile } from "./sql-files.ts";
 import { prismaSetup } from "../prisma/project.ts";
-import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type PrismaCall, type DiscoveryVia, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
+import { DEFAULT_DISCOVERY_LIMITS, type DiscoveredQuery, type DiscoveryLimits, type PrismaCall, type DiscoveryVia, type SourceLoc, type ParamSlot, type QueryDiscovery, type QueryVia, type UnsupportedQuery } from "./types.ts";
 
 /**
  * Static discovery of application queries in Node.js/TypeScript source.
@@ -84,6 +84,7 @@ export async function discoverQueries(source: Source, root = ".", opts: Discover
     }
   }
   for (const path of scan.files.filter((f) => f.kind === "code").map((f) => f.path)) d.extract(path);
+  d.specializePrisma();
   d.finishPrisma();
   // Read whenever the project depends on Prisma, so a report can say why no model call was tested.
   const setup = await prismaSetup(source, root);
@@ -793,7 +794,7 @@ class Discoverer {
 
   // ------------------------------------------------------------ extraction
 
-  extract(path: string): void {
+  extract(path: string, collect?: (n: AstNode, info: ModuleInfo, s: LocalScope, is: Scope) => void): void {
     const info = this.mods.get(path);
     if (!info) return;
     const visit = (n: AstNode, scope: LocalScope, interp: Scope, ancestors: AstNode[]) => {
@@ -827,7 +828,8 @@ class Discoverer {
         is = { vars: new Map(), parent: is };
         hoist(n.body, s, is, info.m);
       }
-      if (n.type === "CallExpression" || n.type === "TaggedTemplateExpression" || n.type === "OptionalCallExpression") {
+      if (collect) collect(n, info, s, is);
+      else if (n.type === "CallExpression" || n.type === "TaggedTemplateExpression" || n.type === "OptionalCallExpression") {
         if (this.site(n, info, s, is, ancestors)) return;
       }
       for (const key of Object.keys(n)) {
@@ -954,7 +956,7 @@ class Discoverer {
           return true;
         }
         if (n.type === "CallExpression" && prop && PRISMA_MODEL_OPS[prop] && callee.object.type === "MemberExpression" && callee.object.object === chain.root) {
-          this.prismaModelCall(n, m, interp, callee.object, prop, c);
+          this.prismaModelCall(n, m, interp, callee.object, prop, c, ancestors);
           return true;
         }
         return false;
@@ -1074,7 +1076,7 @@ class Discoverer {
   }
 
   /** A Prisma model call: reconstruct its arguments; Prisma's engine builds the SQL when it runs. */
-  private prismaModelCall(n: AstNode, m: ParsedModule, interp: Scope, modelExpr: AstNode, action: string, c: Extract<ClientKind, { kind: "prisma" }>): void {
+  private prismaModelCall(n: AstNode, m: ParsedModule, interp: Scope, modelExpr: AstNode, action: string, c: Extract<ClientKind, { kind: "prisma" }>, ancestors: AstNode[] = []): void {
     const origin = loc(m, n);
     const category = PRISMA_MODEL_OPS[action]!;
     const construct = text(m, n);
@@ -1101,15 +1103,36 @@ class Discoverer {
       return;
     }
     const id = `prisma-model:${origin.path}:${origin.line}:${origin.column}`;
-    const push = (args: Record<string, unknown>, runtime: string[], variant?: { index: number; of: number; choices: string }) =>
-      this.prismaCalls.push({ id: variant ? `${id}#v${variant.index}` : id, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), ...(variant ? { variant } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
+    const base = { origin, model, action, category, construct, c };
+    const outcome = this.buildPrismaCall(base, id, a0, m, interp, null);
+    // Arguments built from the enclosing function's parameters: specialized per caller later (specializePrisma).
+    const fnIdx = ancestors.map((x) => isFunction(x)).lastIndexOf(true);
+    const fn = fnIdx >= 0 ? ancestors[fnIdx]! : null;
+    const decl = fnIdx > 0 ? ancestors[fnIdx - 1] : undefined;
+    const fnName: string | null = fn ? (fn.type === "FunctionDeclaration" ? (fn.id?.name ?? null) : decl?.type === "VariableDeclarator" && decl.id?.type === "Identifier" ? (decl.id.name as string) : null) : null;
+    const params = fn ? paramNames(fn) : [];
+    const dependsOnParams = !!fnName && params.length > 0 && (outcome.kind === "unsupported" ? params.some((p) => new RegExp(`\\b${p.replace(/\$/g, "\\$")}\\b`).test(outcome.entry.reason)) : outcome.entries.some((e) => objectFromParam(e.args as Record<string, unknown>, params)));
+    if (dependsOnParams) this.pendingSpecial.push({ fn: fn!, fnName: fnName!, params, info: this.mods.get(m.path)!, interp, a0, m, id, base, outcome });
+  }
+
+  /** Reconstruct one call's arguments in `scope`, as a call, its variants, or an unsupported entry (recorded). */
+  private buildPrismaCall(
+    b: { origin: SourceLoc; model: string; action: string; category: "read" | "write"; construct: string; c: Extract<ClientKind, { kind: "prisma" }> },
+    id: string,
+    a0: AstNode | undefined,
+    m: ParsedModule,
+    scope: Scope,
+    from: string | null,
+  ): { kind: "calls"; entries: PrismaCall[] } | { kind: "unsupported"; entry: UnsupportedQuery } {
+    const { origin, model, action, category, construct, c } = b;
+    const make = (args: Record<string, unknown>, runtime: string[], suffix: string, variant?: { index: number; of: number; choices: string }): PrismaCall => ({ id: `${id}${suffix}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), ...(variant ? { variant } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
     const evalArgs = (choices: boolean[] | null): { args: Record<string, unknown>; runtime: string[] } => {
       const runtime: string[] = [];
       let evaluated: unknown = {};
       this.it.opaqueCalls = true;
       this.it.choices = choices;
       try {
-        if (a0) evaluated = this.it.eval(a0, m, interp);
+        if (a0) evaluated = this.it.eval(a0, m, scope);
       } finally {
         this.it.opaqueCalls = false;
         this.it.choices = null;
@@ -1120,19 +1143,122 @@ class Discoverer {
     };
     try {
       const r = evalArgs(null);
-      push(r.args, r.runtime);
+      const entry = make(r.args, r.runtime, "", from ? { index: 1, of: 1, choices: from } : undefined);
+      this.prismaCalls.push(entry);
+      return { kind: "calls", entries: [entry] };
     } catch (err) {
       if (!(err instanceof Unsupported)) throw err;
       // Runtime choices between query parts: each combination is a query the application can
       // send, so each is run as a variant (at most MAX_VARIANTS per call site).
       const variants = this.variantsOf(evalArgs);
       if (Array.isArray(variants) && variants.length > 1) {
-        variants.forEach((v, i) => push(v.args, v.runtime, { index: i + 1, of: variants.length, choices: v.choices }));
-        return;
+        const entries = variants.map((v, i) => make(v.args, v.runtime, `#v${i + 1}`, { index: i + 1, of: variants.length, choices: from ? `${from}; ${v.choices}` : v.choices }));
+        this.prismaCalls.push(...entries);
+        return { kind: "calls", entries };
       }
       const why = variants === "too-many" ? `it chooses between query parts at runtime in more than ${MAX_VARIANTS} combinations` : err.message;
-      this.unsupported.push({ via: "prisma-model", origin, construct, category, reason: `the call's arguments can't be reconstructed before runtime: ${why}` });
+      const entry: UnsupportedQuery = { via: "prisma-model", origin, construct, category, reason: `the call's arguments can't be reconstructed before runtime: ${why}` };
+      this.unsupported.push(entry);
+      return { kind: "unsupported", entry };
     }
+  }
+
+  pendingSpecial: {
+    fn: AstNode;
+    fnName: string;
+    params: string[];
+    info: ModuleInfo;
+    interp: Scope;
+    a0: AstNode | undefined;
+    m: ParsedModule;
+    id: string;
+    base: Parameters<Discoverer["buildPrismaCall"]>[0];
+    outcome: { kind: "calls"; entries: PrismaCall[] } | { kind: "unsupported"; entry: UnsupportedQuery };
+  }[] = [];
+
+  /**
+   * Helper-built arguments, bounded: a Prisma call whose arguments come from its function's
+   * parameters is reconstructed once per direct call of that function (at most
+   * MAX_CALLERS), with the parameters bound to that call's arguments. Each caller gives a
+   * labeled variant. Locals the function derives from its parameters aren't re-derived.
+   * When no caller passes arguments Crashpad can reconstruct, the call stays as it was.
+   */
+  specializePrisma(): void {
+    if (!this.pendingSpecial.length) return;
+    const targets = new Map<AstNode, { at: string; values: unknown[] }[]>();
+    for (const p of this.pendingSpecial) targets.set(p.fn, []);
+    const names = [...new Set(this.pendingSpecial.map((p) => p.fnName))];
+    const re = new RegExp(`\\b(${names.map((x) => x.replace(/\$/g, "\\$")).join("|")})\\s*\\(`);
+    for (const info of this.mods.values()) {
+      if (!re.test(info.m.text)) continue;
+      this.extract(info.m.path, (n, inf, s, is) => {
+        if (n.type !== "CallExpression" || n.callee.type !== "Identifier" || !names.includes(n.callee.name)) return;
+        const fn = this.functionNode(n.callee.name as string, inf, s);
+        const list = fn ? targets.get(fn.node) : undefined;
+        if (!list) return;
+        const values = (n.arguments as AstNode[]).map((a) => {
+          if (a.type === "SpreadElement") return new Runtime(text(inf.m, a));
+          this.it.opaqueCalls = true;
+          try {
+            return this.it.eval(a, inf.m, is);
+          } catch {
+            return new Runtime(text(inf.m, a));
+          } finally {
+            this.it.opaqueCalls = false;
+          }
+        });
+        list.push({ at: `${inf.m.path}:${n.loc?.start.line ?? 1}`, values });
+      });
+    }
+    for (const p of this.pendingSpecial) {
+      const callers = targets.get(p.fn) ?? [];
+      const note = (why: string) => {
+        if (p.outcome.kind === "unsupported") p.outcome.entry.reason += `; ${why}`;
+      };
+      if (!callers.length) {
+        note(`its arguments come from ${p.fnName}()'s parameters, and Crashpad found no direct call of ${p.fnName}()`);
+        continue;
+      }
+      if (callers.length > MAX_CALLERS) {
+        note(`its arguments come from ${p.fnName}()'s parameters, which has ${callers.length} direct calls (more than ${MAX_CALLERS} aren't followed)`);
+        continue;
+      }
+      const made: PrismaCall[] = [];
+      const savedCalls = this.prismaCalls.length;
+      const savedUns = this.unsupported.length;
+      callers.forEach((call, k) => {
+        const scope: Scope = { vars: new Map(), parent: p.interp };
+        bindArgs(p.fn, call.values, scope, (d) => {
+          this.it.opaqueCalls = true;
+          try {
+            return this.it.eval(d, p.m, p.interp);
+          } catch {
+            return new Runtime(text(p.m, d));
+          } finally {
+            this.it.opaqueCalls = false;
+          }
+        });
+        const out = this.buildPrismaCall(p.base, `${p.id}#c${k + 1}`, p.a0, p.m, scope, `arguments from the call of ${p.fnName}() at ${call.at}`);
+        // A caller that passes a runtime object for a whole filter or data argument doesn't help: skip it.
+        if (out.kind === "calls" && !out.entries.some((e) => objectFromParam(e.args as Record<string, unknown>, null))) made.push(...out.entries);
+      });
+      // Only the specialized calls are kept from this attempt; failed callers aren't separate entries.
+      this.prismaCalls.length = savedCalls;
+      this.unsupported.length = savedUns;
+      if (!made.length) {
+        note(`its arguments come from ${p.fnName}()'s parameters, and none of its ${callers.length} direct call(s) passes arguments Crashpad can reconstruct`);
+        continue;
+      }
+      if (made.length > MAX_VARIANTS) {
+        note(`its arguments come from ${p.fnName}()'s parameters; its callers give more than ${MAX_VARIANTS} variants`);
+        continue;
+      }
+      // Replace the unspecialized entry with one call per caller (and per runtime choice).
+      if (p.outcome.kind === "unsupported") this.unsupported.splice(this.unsupported.indexOf(p.outcome.entry), 1);
+      else for (const e of p.outcome.entries) this.prismaCalls.splice(this.prismaCalls.indexOf(e), 1);
+      made.forEach((e, i) => this.prismaCalls.push({ ...e, variant: { index: i + 1, of: made.length, choices: e.variant?.choices ?? "" } }));
+    }
+    this.pendingSpecial = [];
   }
 
   /** Every combination of the runtime choices in a call's arguments, or null when forking doesn't help. */
@@ -1799,6 +1925,56 @@ function findConstInit(m: ParsedModule, name: string): AstNode | undefined {
 
 /** At most this many argument variants are run for one call site. */
 export const MAX_VARIANTS = 8;
+/** At most this many direct callers are followed to specialize helper-built arguments. */
+export const MAX_CALLERS = 5;
+
+function paramNames(fn: AstNode): string[] {
+  const out: string[] = [];
+  const collect = (x: AstNode | null | undefined): void => {
+    if (!x) return;
+    if (x.type === "Identifier") out.push(x.name);
+    else if (x.type === "AssignmentPattern") collect(x.left);
+    else if (x.type === "ObjectPattern") for (const q of x.properties) collect(q.type === "RestElement" ? q.argument : q.value);
+    else if (x.type === "ArrayPattern") for (const q of x.elements) collect(q);
+    else if (x.type === "RestElement") collect(x.argument);
+  };
+  for (const p of fn.params as AstNode[]) collect(p);
+  return out;
+}
+
+/** A whole object argument position (where, data, …) is a runtime value taken from one of these parameters. */
+/** A whole object argument position (where, data, …) is a runtime value: from one of `params`, or any (null). */
+function objectFromParam(args: Record<string, unknown>, params: string[] | null): boolean {
+  for (const k of ["where", "data", "select", "include", "orderBy", "create", "update", "cursor"]) {
+    const v = args[k];
+    if (isRuntimeMarker(v)) {
+      if (!params) return true;
+      const root = /^[A-Za-z_$][\w$]*/.exec((v as { expr: string }).expr)?.[0];
+      if (root && params.includes(root)) return true;
+    }
+  }
+  return false;
+}
+
+/** Bind a function's parameters to a call's argument values (defaults evaluated with `evalDefault`). */
+function bindArgs(fn: AstNode, values: unknown[], scope: Scope, evalDefault: (n: AstNode) => unknown): void {
+  const set = (name: string, v: unknown) => scope.vars.set(name, { kind: "value", value: v });
+  const bind = (p: AstNode, v: unknown): void => {
+    if (p.type === "Identifier") set(p.name, v);
+    else if (p.type === "AssignmentPattern") bind(p.left, v === undefined ? evalDefault(p.right) : v);
+    else if (p.type === "ObjectPattern" && v && typeof v === "object" && !(v instanceof Runtime)) {
+      for (const q of p.properties as AstNode[]) {
+        if (q.type === "RestElement") {
+          for (const n of paramNames({ params: [q] } as unknown as AstNode)) scope.vars.set(n, { kind: "runtime", name: n });
+          continue;
+        }
+        const key = q.computed ? null : ((q.key.name ?? q.key.value) as string);
+        bind(q.value, key === null ? new Runtime("computed") : (v as Record<string, unknown>)[key]);
+      }
+    } else for (const n of paramNames({ params: [p] } as unknown as AstNode)) scope.vars.set(n, { kind: "runtime", name: n });
+  };
+  (fn.params as AstNode[]).forEach((p, i) => bind(p, values[i]));
+}
 
 const MUTATING_METHODS = new Set(["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"]);
 

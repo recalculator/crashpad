@@ -445,4 +445,48 @@ describe("Prisma model calls: reconstruction", () => {
     expect(at(6).length).toBe(1);
     expect(at(6)[0]!.variant).toBeUndefined();
   });
+
+  it("reconstructs helper-built arguments once per direct caller, within limits", async () => {
+    const d = await discover({
+      "db.ts": 'import { PrismaClient } from "@prisma/client";\nexport const prisma = new PrismaClient();\n',
+      "users.ts": [
+        'import { prisma } from "./db";',
+        "async function findUser(criteria: any, options: any = {}) {",
+        "  const { showDeleted = false } = options;",
+        "  return prisma.user.findUnique({ ...criteria, where: { ...criteria.where, ...(showDeleted ? {} : { deletedAt: null }) }, select: { id: true } });",
+        "}",
+        "export async function getUser(userId: string) {",
+        "  return findUser({ where: { id: userId } });",
+        "}",
+        "export async function getUserByName(username: string) {",
+        "  return findUser({ where: { username } }, { showDeleted: true });",
+        "}",
+        "export const findDocs = async ({ where }: { where: any }) => prisma.document.findMany({ where });",
+        "export const docsOfTeam = (teamId: number) => findDocs({ where: { teamId } });",
+        "export const docsOf = (w: any) => findDocs({ where: w });",
+        "const many = (where: any) => prisma.team.findMany({ where });",
+        "export const t1 = () => many({ a: 1 });",
+        "export const t2 = () => many({ b: 1 });",
+        "export const t3 = () => many({ c: 1 });",
+        "export const t4 = () => many({ d: 1 });",
+        "export const t5 = () => many({ e: 1 });",
+        "export const t6 = () => many({ f: 1 });",
+        "",
+      ].join("\n"),
+    });
+    const at = (line: number) => d.prismaCalls!.filter((c) => c.origin.path === "users.ts" && c.origin.line === line);
+    // findUser: 2 callers, and the derived local showDeleted is still a runtime choice: 2 × 2 variants.
+    const fu = at(4);
+    expect(fu.length).toBe(4);
+    expect(fu.map((c) => (c.args as any).where.id ?? (c.args as any).where.username).every((v) => v?.$crashpad === "runtime")).toBe(true);
+    expect(fu.map((c) => c.variant?.choices).join(" | ")).toMatch(/arguments from the call of findUser\(\) at users.ts:7.*arguments from the call of findUser\(\) at users.ts:10/);
+    // findDocs: the caller passing a literal filter gives a call; the one passing a runtime object doesn't.
+    const fd = at(12);
+    expect(fd.map((c) => Object.keys((c.args as any).where))).toEqual([["teamId"]]);
+    expect(fd[0]!.variant?.choices).toMatch(/findDocs\(\) at users.ts:13/);
+    // many: six callers, over the limit, so not specialized: one call whose whole where is a runtime value (the runner reports it can't choose inputs).
+    expect(at(15).length).toBe(1);
+    expect((at(15)[0]!.args as any).where.$crashpad).toBe("runtime");
+    expect(at(15)[0]!.variant).toBeUndefined();
+  });
 });
