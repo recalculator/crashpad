@@ -298,8 +298,9 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
 
   it("validates its client against the project's own prisma-client output: SQL, parameters, results, stored data", async () => {
     const r7 = repoWith({
-      "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter });\nexport const audited = prisma.$extends({ query: { user: { async findMany({ args, query }) { return query(args); } } } });\nexport const lean = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }), omit: { user: { email: true } } });\n',
-      "src/more.ts": 'import { audited, lean } from "./db";\nexport const posts = () => audited.post.findMany({ include: { author: true } });\nexport const people = () => lean.user.findMany({ include: { posts: true } });\nexport const rename = (id: number) => lean.user.update({ where: { id }, data: { role: "ADMIN" } });\n',
+      "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter });\nexport const audited = prisma.$extends({ query: { user: { async findMany({ args, query }) { return query(args); } } } });\nexport const lean = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }), omit: { user: { email: true } } });\nimport { readReplicas } from "@prisma/extension-read-replicas";\nconst replica = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.REPLICA_URL }) });\nexport const routed = prisma.$extends(readReplicas({ replicas: [replica] }));\n',
+      "src/more.ts": 'import { audited, lean, routed } from "./db";\nexport const posts = () => audited.post.findMany({ include: { author: true } });\nexport const people = () => lean.user.findMany({ include: { posts: true } });\nexport const rename = (id: number) => lean.user.update({ where: { id }, data: { role: "ADMIN" } });\nexport const routedPosts = (authorId: number) => routed.post.findMany({ where: { authorId } });\nexport const routedWrite = (id: number) => routed.post.update({ where: { id }, data: { title: "x" } });\n',
+      "package-lock.json": JSON.stringify({ name: "blog", lockfileVersion: 3, packages: { "": { name: "blog" }, "node_modules/@prisma/client": { version: v }, "node_modules/prisma": { version: v }, "node_modules/@prisma/extension-read-replicas": { version: "0.5.0" } } }),
     });
     const before = process.env.CRASHPAD_PRISMA_FIDELITY;
     process.env.CRASHPAD_PRISMA_FIDELITY = "40:7";
@@ -317,7 +318,7 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
     expect(fid?.mismatches, dump).toEqual([]);
     expect(fid!.compared, dump).toBeGreaterThanOrEqual(8);
     expect(fid!.matches, dump).toBe(fid!.compared);
-    for (const k of ["relations", "omit", "transaction", "extended client", "write"]) expect(fid!.byCategory?.[k]?.compared ?? 0, `${k}\n${dump}`).toBeGreaterThan(0);
+    for (const k of ["relations", "omit", "transaction", "extended client", "read replicas", "write"]) expect(fid!.byCategory?.[k]?.compared ?? 0, `${k}\n${dump}`).toBeGreaterThan(0);
     expect(fid!.byDimension!.state.compared, dump).toBeGreaterThan(0);
   }, 600_000);
 

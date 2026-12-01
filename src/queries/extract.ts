@@ -630,8 +630,15 @@ class Discoverer {
       if (c?.kind !== "prisma") return null;
       kinds.push(c);
     }
+    // Paths that return differently configured clients: blocked if any is, extension scopes united, read
+    // replicas if any path uses them, and a global omit only if every path has the same one.
     const blocked = kinds.find((k) => k.blocked)?.blocked;
-    return blocked ? { ...kinds[0]!, blocked } : kinds[0]!;
+    const omits = new Set(kinds.map((k) => JSON.stringify(k.omit ?? null)));
+    const merged = { ...kinds[0]!, exts: kinds.flatMap((k) => k.exts ?? []), readReplicas: kinds.some((k) => k.readReplicas) };
+    if (!merged.exts.length) delete (merged as { exts?: unknown }).exts;
+    if (!merged.readReplicas) delete (merged as { readReplicas?: unknown }).readReplicas;
+    if (omits.size > 1) return { ...merged, blocked: blocked ?? `the function returns clients with different global omit settings (${fn.loc ? `${info.m.path}:${fn.loc.start.line}` : info.m.path}), so their results can't be shaped like the application's` };
+    return blocked ? { ...merged, blocked } : merged;
   }
 
   /** this.<name> inside a class: a constructor parameter property or a field, typed or initialized as a Prisma client. */

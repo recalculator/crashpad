@@ -334,6 +334,8 @@ describe("Prisma model calls: reconstruction", () => {
     expect(d.prismaCalls!.map((c) => [c.origin.path, c.model, c.action])).toEqual([["src/queries/user.ts", "user", "findUnique"]]);
     expect(d.clients.join("\n")).toMatch(/returned by getClient\(\)/);
     expect(d.clients.join("\n")).toMatch(/extension-read-replicas.*replication lag isn't modeled/);
+    // getClient() returns the base client or the replica-extended one: the call is marked as possibly routed.
+    expect(d.prismaCalls![0]!.readReplicas).toBe(true);
   });
 
   it("follows a client injected as a class that extends PrismaClient (NestJS), and blocks one injected as PrismaClient itself", async () => {
