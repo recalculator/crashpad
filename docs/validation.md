@@ -12,6 +12,17 @@ This is what has been validated, how, and what has not. Dates are 2026-11-26 and
 
 Not tested: PostgreSQL 13–15 and 17+, and Windows. Crashpad needs PostgreSQL 13+ for `DROP DATABASE … WITH (FORCE)`. npm 11 prints harmless `allow-scripts` warnings (for `fsevents`, and for Crashpad's own build script when it is installed from Git or an archive).
 
+## Next Prisma milestone (branch `feat/prisma-next`, draft PR #19, 2026-12-01)
+
+Not released; public claims unchanged. Development results: [docs/eval/prisma-dev2](eval/prisma-dev2/README.md). The four repositories evaluated in held-out attempt 1 are now **development** repositories; no new held-out set has been pinned.
+
+| What | How | Result |
+|---|---|---|
+| Prisma 7 | `test/integration/prisma-model.test.ts`, Prisma 7.10.1 through `@prisma/adapter-pg` (real PostgreSQL). Covers: additive change; a column rename caught as P2022 on the three calls that use the column; an adapter that sets a literal schema blocks its calls; the project's global `omit` applied to Crashpad's client; related runtime values taken from one row | ✅ 12/12 in the file. **Negative checks**: with the `omit` pass-through disabled, the omit test fails with P2022 as it should; with correlation disabled, the one-row test fails as it should. Both logs are kept as expected failures. |
+| Discovery | `test/unit/query-discovery.test.ts` (32), `test/unit/prisma-config.test.ts` (3), `test/unit/prisma.test.ts` (9). Covers: `prisma.client.<model>`; clients returned by functions; injected `extends PrismaClient` classes; helper-built options and adapters; static global omit; extension scopes; argument variants; per-caller specialization; `prisma.config.ts`; recursive schema folders; not-run TypeScript migration folders | ✅ |
+| Node 22 | CI on draft PR #19 at `79caf63`: run 46598075583, attempts 1–3 | ✅ every job (Node 22.x, Node 24.x, PostgreSQL 13–18) on all 3 attempts. **The earlier Node 22 failure (run 46403469549) and the PostgreSQL 15 one-sided write (run 46562738363) remain unexplained.** |
+| Failed local runs | Every run since 2026-12-01 logs to `~/Documents/Crashpad test runs/` (local, not committed) | 4 failed runs, all kept: 2 deliberate negative checks; 2 runs where tests still encoded behavior that had changed on purpose (a runtime adapter schema is now a deployment setting; a conditional is now run as variants). Those tests were updated. |
+
 ## Prisma model calls (branch `feat/prisma-model-coverage`, PR #17, 2026-11-30 to 12-01)
 
 Not released. Evaluation results are in [docs/eval/prisma-heldout](eval/prisma-heldout/README.md) (held-out) and [docs/eval/prisma-dev](eval/prisma-dev/README.md) (development, not evidence for claims).
