@@ -3,6 +3,7 @@ import { discoverNode } from "../../src/discovery/node.ts";
 import { planMigrations } from "../../src/migrations.ts";
 import { readPrismaConfig } from "../../src/prisma/config.ts";
 import { prismaSetup } from "../../src/prisma/project.ts";
+import { prismaTargets } from "../../src/prisma/targets.ts";
 import type { Source } from "../../src/source.ts";
 
 class MemSource implements Source {
@@ -76,5 +77,33 @@ describe("prisma.config.ts, read statically", () => {
     expect(notRun.map((h) => h.blocking)).toEqual([false, false]);
     expect(notRun[0]!.message).toMatch(/20250104_fill added by this change has no migration.sql \(migration.ts\)/);
     expect(notRun[1]!.message).toMatch(/1 migration folder\(s\) without migration.sql \(20250102_backfill\)/);
+  });
+
+  it("chooses a monorepo's schema/package target only when one package has migrations, else lists the candidates", async () => {
+    const pkg = (n: string) => JSON.stringify({ name: n, dependencies: { "@prisma/client": "7.6.0" } });
+    const schema = 'datasource db {\n  provider = "postgresql"\n}\nmodel User {\n  id Int @id\n}\n';
+    const base = {
+      "package.json": JSON.stringify({ name: "root", private: true, workspaces: ["apps/*", "packages/*"] }),
+      "apps/api/package.json": pkg("api"),
+      "apps/api/prisma/schema/schema.prisma": schema,
+      "apps/app/package.json": pkg("app"),
+      "apps/app/prisma/schema/schema.prisma": schema,
+      "packages/db/package.json": pkg("db"),
+      "packages/db/prisma/schema.prisma": schema,
+      "packages/db/prisma/migrations/20250101000000_init/migration.sql": 'CREATE TABLE "User" ("id" INTEGER PRIMARY KEY);\n',
+    };
+    // comp-like: several schemas, one package with committed migrations.
+    const one = await prismaTargets(new MemSource(base));
+    expect(one.target?.packageDir).toBe("packages/db");
+    expect(one.target && one.why).toMatch(/only one of 3 Prisma schemas whose package has committed migrations/);
+    // Two packages with migrations: no target, the candidates and what's missing.
+    // (Discovery looks for prisma/migrations next to prisma/schema.prisma; migrations inside a schema folder aren't found without a config.)
+    const { ["apps/app/prisma/schema/schema.prisma"]: _folder, ...rest } = base;
+    const two = await prismaTargets(new MemSource({ ...rest, "apps/app/prisma/schema.prisma": schema, "apps/app/prisma/migrations/20250101000000_init/migration.sql": "SELECT 1;\n" }));
+    expect(two.target).toBeNull();
+    expect(!two.target && two.problem).toMatch(/several Prisma schemas' packages have committed migrations: .*packages\/db.*Missing: which package's migrations the database follows/);
+    // None.
+    const none = await prismaTargets(new MemSource(Object.fromEntries(Object.entries(base).filter(([k]) => !k.includes("migrations")))));
+    expect(!none.target && none.problem).toMatch(/no Prisma schema's package has committed migrations/);
   });
 });

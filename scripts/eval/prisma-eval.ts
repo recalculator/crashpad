@@ -27,6 +27,7 @@ import os from "node:os";
 import path from "node:path";
 import { discoverNode } from "../../src/discovery/node.ts";
 import { prismaFiles, prismaSetup } from "../../src/prisma/project.ts";
+import { prismaTargets } from "../../src/prisma/targets.ts";
 import { discoverQueries } from "../../src/queries/extract.ts";
 import { GitSource } from "../../src/source.ts";
 import { reasonClass } from "./reasons.ts";
@@ -156,26 +157,29 @@ for (const repo of proto.repositories) {
   if (gitIn(repoDir, ["rev-parse", "--is-shallow-repository"]) === "true") spawnSync("git", ["fetch", "-q", "--unshallow", "origin"], { cwd: repoDir, stdio: "inherit" });
   const src = new GitSource(repoDir, revision, `revision ${revision.slice(0, 12)}`);
 
-  // 1. Configuration.
+  // 1. Configuration: the schema/package target, enumerated (never the first schema by name).
   const setup = await prismaSetup(src, ".");
-  const schemaPath = setup.schemaPath ?? setup.schemas?.[0] ?? null;
-  const projectDir = repo.projectDir ?? (schemaPath ? setup.owners?.[schemaPath] ?? "." : ".");
-  const node = await discoverNode(src, projectDir);
-  const discovered = (node.layer as Record<string, unknown>).database as Record<string, unknown> | undefined;
+  const d = await discoverQueries(src, ".");
+  const choice = await prismaTargets(src, d.prismaCalls ?? []);
+  // An explicit database configuration with a single schema uses that schema's package.
+  const single = repo.database && choice.candidates.length === 1 ? choice.candidates[0]! : null;
+  const schemaPath = repo.projectDir ? (choice.candidates.find((c) => c.packageDir === repo.projectDir)?.schema ?? null) : (choice.target ?? single)?.schema ?? null;
+  const projectDir = repo.projectDir ?? (choice.target ?? single)?.packageDir ?? null;
+  const node = projectDir !== null ? await discoverNode(src, projectDir) : null;
+  const discovered = node ? ((node.layer as Record<string, unknown>).database as Record<string, unknown> | undefined) : undefined;
   const database = repo.database ?? discovered ?? null;
-  const config = { repository, revision, projectDir, schema: schemaPath, prismaVersions: setup.versions, discovered: discovered ?? null, discoveryGaps: node.missing.filter((m) => m.area === "database").map((m) => m.message), explicit: repo.database ? { database: repo.database, why: repo.databaseWhy ?? null } : null, used: database };
+  const config = { repository, revision, projectDir, schema: schemaPath, target: choice.target ? { schema: choice.target.schema, packageDir: choice.target.packageDir, why: choice.why } : null, targetProblem: choice.target ? null : choice.problem, candidates: choice.candidates, prismaVersions: setup.versions, discovered: discovered ?? null, discoveryGaps: node ? node.missing.filter((m) => m.area === "database").map((m) => m.message) : [], explicit: repo.database ? { database: repo.database, why: repo.databaseWhy ?? null } : null, used: database };
   fs.writeFileSync(path.join(outDir, "config.json"), `${JSON.stringify(config, null, 2)}\n`);
 
   // 2. Static coverage.
-  const d = await discoverQueries(src, ".");
   const calls = d.prismaCalls ?? [];
   const byModel = new Map<string, number>();
   for (const c of calls) byModel.set(c.model, (byModel.get(c.model) ?? 0) + 1);
   const reasons: Record<string, number> = {};
   for (const u of d.unsupported) reasons[`${u.via}: ${reasonClass(u.reason)}`] = (reasons[`${u.via}: ${reasonClass(u.reason)}`] ?? 0) + 1;
   fs.writeFileSync(path.join(outDir, "static-coverage.json"), `${JSON.stringify({ revision, prismaSitesFound: calls.length + d.unsupported.filter((u) => u.via === "prisma-model").length, prismaReconstructed: calls.length, prismaNotReconstructed: d.unsupported.filter((u) => u.via === "prisma-model").length, sqlResolved: d.queries.length, otherNotTested: d.unsupported.filter((u) => u.via !== "prisma-model").length, notTestedByReason: reasons, callsByModel: Object.fromEntries([...byModel].sort((a, b) => b[1] - a[1])), prismaSetup: d.prisma ?? setup, clients: d.clients }, null, 2)}\n`);
-  if (!database || typeof database.migrations !== "string") {
-    process.stderr.write("  no migrations configuration: static coverage only\n");
+  if (projectDir === null || !database || typeof database.migrations !== "string") {
+    process.stderr.write(`  no target: ${choice.target ? "no migrations configuration" : choice.problem}; static coverage only\n`);
     continue;
   }
   const migrations = joinP(projectDir, database.migrations as string);
