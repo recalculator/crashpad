@@ -215,28 +215,58 @@ function stripJsonComments(t: string): string {
   return t.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s ?? "").replace(/,\s*([}\]])/g, "$1");
 }
 
+/**
+ * Path aliases from tsconfig/jsconfig files: the root's (tsconfig.json, jsconfig.json, and Nx's
+ * tsconfig.base.json) and one level under common monorepo folders. `extends` chains with
+ * relative paths are followed as TypeScript does: the child's settings override the
+ * parent's, `baseUrl` is relative to the config that sets it, and `paths` are relative to
+ * `baseUrl` or, without one, to the config that sets them. Package `extends`
+ * (@tsconfig/node20 …) aren't followed; they don't normally carry paths.
+ */
 export async function readAliases(source: Source, root: string): Promise<PathAliases[]> {
   const out: PathAliases[] = [];
   const configs: string[] = [];
   const join = (d: string, n: string) => (d === "." ? n : `${d}/${n}`);
-  for (const n of ["tsconfig.json", "jsconfig.json"]) configs.push(join(root, n));
+  for (const n of ["tsconfig.json", "jsconfig.json", "tsconfig.base.json"]) configs.push(join(root, n));
   // Workspace packages: one level under common monorepo folders.
   for (const ws of ["apps", "packages", "services", "libs"]) {
     for (const d of (await source.listDirs(join(root, ws))) ?? []) for (const n of ["tsconfig.json", "jsconfig.json"]) configs.push(join(join(root, ws), `${d}/${n}`));
   }
-  for (const c of configs) {
-    const t = await source.readFile(c);
-    if (t === null) continue;
+  type Resolved = { baseUrl?: string; baseUrlDir?: string; paths?: Record<string, string[]>; pathsDir?: string };
+  const load = async (file: string, seen: Set<string>): Promise<Resolved | null> => {
+    if (seen.has(file) || seen.size > 10) return {};
+    seen.add(file);
+    const t = await source.readFile(file);
+    if (t === null) return null;
+    let j: { extends?: string | string[]; compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> } };
     try {
-      const j = JSON.parse(stripJsonComments(t));
-      const co = j.compilerOptions ?? {};
-      const dir = c.includes("/") ? c.slice(0, c.lastIndexOf("/")) : ".";
-      const baseDir = normalize(join(dir, co.baseUrl ?? "."));
-      const paths = Object.entries((co.paths ?? {}) as Record<string, string[]>).map(([k, v]) => ({ prefix: k.replace(/\*$/, ""), wildcard: k.endsWith("*"), targets: v.map((x) => x.replace(/\*$/, "")) }));
-      if (paths.length || co.baseUrl) out.push({ baseDir, paths });
+      j = JSON.parse(stripJsonComments(t));
     } catch {
-      /* an unreadable tsconfig only loses alias resolution */
+      return null; // an unreadable tsconfig only loses alias resolution
     }
+    const dir = file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : ".";
+    let merged: Resolved = {};
+    for (const ext of typeof j.extends === "string" ? [j.extends] : Array.isArray(j.extends) ? j.extends : []) {
+      if (!ext.startsWith(".")) continue;
+      const target = normalize(join(dir, ext.endsWith(".json") ? ext : `${ext}.json`));
+      const parent = await load(target, seen);
+      if (parent) merged = { ...merged, ...Object.fromEntries(Object.entries(parent).filter(([, v]) => v !== undefined)) };
+    }
+    const co = j.compilerOptions ?? {};
+    if (typeof co.baseUrl === "string") merged = { ...merged, baseUrl: co.baseUrl, baseUrlDir: dir };
+    if (co.paths && typeof co.paths === "object") merged = { ...merged, paths: co.paths, pathsDir: dir };
+    return merged;
+  };
+  const seenEntries = new Set<string>();
+  for (const c of configs) {
+    const r = await load(c, new Set());
+    if (!r || (!r.paths && r.baseUrl === undefined)) continue;
+    const baseDir = r.baseUrl !== undefined ? normalize(join(r.baseUrlDir!, r.baseUrl)) : normalize(r.pathsDir ?? (c.includes("/") ? c.slice(0, c.lastIndexOf("/")) : "."));
+    const paths = Object.entries(r.paths ?? {}).map(([k, v]) => ({ prefix: k.replace(/\*$/, ""), wildcard: k.endsWith("*"), targets: v.map((x) => x.replace(/\*$/, "")) }));
+    const key = `${baseDir}|${JSON.stringify(paths)}`;
+    if (seenEntries.has(key)) continue; // the same settings inherited by several packages
+    seenEntries.add(key);
+    out.push({ baseDir, paths });
   }
   return out;
 }

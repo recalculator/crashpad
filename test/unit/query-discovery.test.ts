@@ -491,4 +491,26 @@ describe("Prisma model calls: reconstruction", () => {
     expect((at(15)[0]!.args as any).where.$crashpad).toBe("runtime");
     expect(at(15)[0]!.variant).toBeUndefined();
   });
+
+  it("follows tsconfig inheritance: aliases from tsconfig.base.json and extends chains (Nx layout)", async () => {
+    const d = await discover({
+      "tsconfig.base.json": JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@acme/api/*": ["./apps/api/src/*"] } } }),
+      "apps/api/tsconfig.json": '{ "extends": "../../tsconfig.base.json", /* comment */ "compilerOptions": { "strict": true } }',
+      "apps/api/src/services/prisma/prisma.service.ts": 'import { PrismaClient } from "@prisma/client";\nexport class PrismaService extends PrismaClient {}\n',
+      "apps/api/src/app/user/user.service.ts": 'import { PrismaService } from "@acme/api/services/prisma/prisma.service";\nexport class UserService {\n  constructor(private readonly prismaService: PrismaService) {}\n  all() { return this.prismaService.user.findMany(); }\n}\n',
+    });
+    expect(d.prismaCalls!.map((c) => [c.origin.path, c.model])).toEqual([["apps/api/src/app/user/user.service.ts", "user"]]);
+  });
+
+  // Known limitation (not tested as working): aliases form one list, not one per config, so when two configs map
+  // the same alias to two existing files, the root's wins.
+  it("resolves paths without baseUrl against the config that sets them", async () => {
+    const d = await discover({
+      "tsconfig.json": JSON.stringify({ compilerOptions: { paths: { "~db": ["./wrong/db.ts"] } } }),
+      "packages/web/tsconfig.json": JSON.stringify({ extends: "../../tsconfig.json", compilerOptions: { paths: { "~db": ["./src/db.ts"] } } }),
+      "packages/web/src/db.ts": 'import { PrismaClient } from "@prisma/client";\nexport const prisma = new PrismaClient();\n',
+      "packages/web/src/q.ts": 'import { prisma } from "~db";\nexport const f = () => prisma.post.count();\n',
+    });
+    expect(d.prismaCalls!.map((c) => c.origin.path)).toEqual(["packages/web/src/q.ts"]);
+  });
 });
