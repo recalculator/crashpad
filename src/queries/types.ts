@@ -94,6 +94,10 @@ export interface PrismaCall {
   inTransactionCallback: boolean;
   /** The client's static global omit (PrismaClient option), applied to Crashpad's client too. */
   omit?: unknown;
+  /** The client's query extensions (scopes that don't cover this call). Validation reproduces them with identity extensions. */
+  exts?: { at: string; query: { model: string; ops: string[] | "*" }[] }[];
+  /** The client is extended with @prisma/extension-read-replicas. */
+  readReplicas?: boolean;
   /** One of several argument shapes the call can take at runtime (cond ? {…} : {…}); which choices produced it. */
   variant?: { index: number; of: number; choices: string };
   /** model.action + canonical arguments: matches the same call across commits. */

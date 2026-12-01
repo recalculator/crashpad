@@ -98,6 +98,8 @@ export interface PreparedSchema {
   notes: string[];
   /** The project uses Prisma's query compiler (engineType = "client"), which runs through a driver adapter. */
   adapter: "pg" | null;
+  /** The generated client's entry file (prisma-client emits client.ts; prisma-client-js index.js). */
+  entry?: string;
 }
 
 /**
@@ -143,11 +145,18 @@ export async function prepareSchema(source: Source, schemaPath: string, opts: { 
     .replace(/^\s*(url|directUrl|shadowDatabaseUrl)\s*=.*$/gm, "")
     .replace(/\}\s*$/, v7 ? "}" : `  url = env("CRASHPAD_PRISMA_URL")\n}`);
   if (opts.projectGenerator) {
-    // Validation only (fidelity check): the project's own Prisma Client generator block, with only its output moved.
-    if (!client[0] || /provider\s*=\s*"prisma-client"/.test(client[0][0])) return { ok: false, reason: "the project's generator isn't prisma-client-js, whose output Crashpad can load for comparison" };
-    const gen = client[0][0].replace(/^\s*output\s*=.*$/m, "").replace(v7 ? /^\s*engineType\s*=.*$/m : /$^/, "").replace(/\}\s*$/, '  output = "CRASHPAD_OUTPUT"\n}').trim();
+    // Validation only (fidelity): the project's own Prisma Client generator block, with only its output moved. For
+    // prisma-client, the module wiring is set so Node can load its TypeScript output (ES modules, .ts imports);
+    // that changes how its files import each other, not how queries are built.
+    if (!client[0]) return { ok: false, reason: "the schema has no Prisma Client generator" };
+    const isNew = /provider\s*=\s*"prisma-client"/.test(client[0][0]);
+    let gen = client[0][0].replace(/^\s*output\s*=.*$/m, "");
+    if (v7) gen = gen.replace(/^\s*engineType\s*=.*$/m, "");
+    if (isNew) gen = gen.replace(/^\s*(importFileExtension|moduleFormat)\s*=.*$/gm, "");
+    gen = gen.replace(/\}\s*$/, `  output = "CRASHPAD_OUTPUT"\n${isNew ? '  importFileExtension = "ts"\n  moduleFormat = "esm"\n' : ""}}`).trim();
     const out = `${gen}\n\n${dsBody}\n\n${body}`;
-    return { ok: true, schema: { text: out, hash: createHash("sha256").update(out).digest("hex").slice(0, 16), notes: ["the project's own Prisma Client generator block"], adapter: compiler ? "pg" : null } };
+    const note = isNew ? "the project's own prisma-client generator block (ES modules with .ts imports, so Node can load it; query building is unchanged)" : "the project's own Prisma Client generator block";
+    return { ok: true, schema: { text: out, hash: createHash("sha256").update(out).digest("hex").slice(0, 16), notes: [note], adapter: compiler ? "pg" : null, entry: isNew ? "client.ts" : "index.js" } };
   }
   const head = `generator client {\n  provider = "prisma-client-js"\n  output   = "CRASHPAD_OUTPUT"\n${preview ? `  previewFeatures = ${preview}\n` : ""}${compiler && !v7 ? '  engineType = "client"\n' : ""}}\n\n${dsBody}\n`;
   const out = `${head}\n${body}`;

@@ -7,6 +7,7 @@ import type { PgServer } from "../db/postgres.ts";
 import type { DiffOptions, ParamUsed, QueryFinding, QueryStatus, SideRun } from "../queries/differential.ts";
 import type { PrismaCall, PrismaSetup, QueryDiscovery, UnsupportedQuery } from "../queries/types.ts";
 import type { Source } from "../source.ts";
+import { projectLibraryVersions } from "../queries/modules.ts";
 import { prepareSchema, prismaVersionProblem, schemaForCall } from "./project.ts";
 import { ensureToolchain, generateClient, toolchainEnv } from "./toolchain.ts";
 
@@ -47,7 +48,24 @@ export interface PrismaSummary {
   /** Further schemas in a repository with several. */
   otherSchemas?: PrismaSideInfo[];
   /** Validation only (CRASHPAD_PRISMA_FIDELITY): SQL from Crashpad's client vs a client generated with the project's own generator block. */
-  fidelity?: { sampled: number; compared: number; matches: number; mismatches: { id: string; crashpad: string[]; project: string[] }[]; notComparable?: string };
+  fidelity?: FidelityReport;
+}
+
+/** Validation only: Crashpad's client against the project's own generated client, same inputs, same database. */
+export interface FidelityReport {
+  /** The project's generator and how its client was loaded. */
+  reference?: string;
+  sampled: number;
+  /** Calls both clients ran successfully (so SQL, parameters, results and stored data could be compared). */
+  compared: number;
+  /** Calls where everything compared matched. */
+  matches: number;
+  byDimension?: { sql: number; params: number; result: number; state: { compared: number; matches: number } };
+  byCategory?: Record<string, { sampled: number; compared: number; matches: number }>;
+  mismatches: { id: string; categories?: string[]; what: string[]; crashpad: string[]; project: string[] }[];
+  /** Sampled calls that couldn't be compared, with why (an error on either side, a status difference). */
+  gaps?: { id: string; why: string }[];
+  notComparable?: string;
 }
 
 export interface PrismaRunResult {
@@ -73,6 +91,7 @@ export interface Run {
   result?: unknown;
   error?: { code: string | null; name: string; message: string };
   sql: string[];
+  params?: string[];
   state?: Record<string, string[]>;
   stateSkipped?: string;
   captureIncomplete?: string;
@@ -117,13 +136,13 @@ function runnerPath(): string {
   return path.join(path.dirname(self), self.endsWith(".ts") ? "runner.ts" : "runner.js");
 }
 
-async function runJob(clientDir: string, adapter: "pg" | null, mode: "compare" | "candidate-only", baseUrl: string | null, candUrl: string, calls: PrismaCall[], o: DiffOptions): Promise<{ results: Outcome[] } | { error: string }> {
+async function runJob(clientDir: string, adapter: "pg" | null, mode: "compare" | "candidate-only" | "fidelity", baseUrl: string | null, candUrl: string, calls: PrismaCall[], o: DiffOptions, reference?: { client: string; entry: string }): Promise<{ results: Outcome[] } | { error: string }> {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "crashpad-prisma-"));
   try {
     const jobPath = path.join(tmp, "job.json");
     const outPath = path.join(tmp, "out.json");
     // The job holds test-database URLs: readable by this user only.
-    fs.writeFileSync(jobPath, JSON.stringify({ client: clientDir, adapter, mode, baseUrl, candUrl, calls: calls.map((c) => ({ id: c.id, model: c.model, action: c.action, args: c.args, category: c.category, ...(c.omit ? { omit: c.omit } : {}) })), maxRows: o.maxRows, statementTimeoutMs: o.statementTimeoutMs, deadline: o.deadline }), { mode: 0o600 });
+    fs.writeFileSync(jobPath, JSON.stringify({ client: clientDir, adapter, mode, baseUrl, candUrl, ...(reference ? { reference } : {}), calls: calls.map((c) => ({ id: c.id, model: c.model, action: c.action, args: c.args, category: c.category, ...(c.omit ? { omit: c.omit } : {}), ...(c.exts ? { exts: c.exts } : {}), ...(c.readReplicas ? { readReplicas: true } : {}) })), maxRows: o.maxRows, statementTimeoutMs: o.statementTimeoutMs, deadline: o.deadline }), { mode: 0o600 });
     const home = path.join(path.dirname(path.dirname(path.dirname(clientDir))), "home");
     const timeout = Math.max(30_000, o.deadline - Date.now() + 30_000);
     const r = await new Promise<{ code: number; out: string }>((resolve) => {
@@ -204,13 +223,33 @@ export async function runPrismaCalls(input: PrismaRunInput): Promise<PrismaRunRe
   return { findings, unsupported, summary };
 }
 
+/** Categories the fidelity sample is stratified over. */
+function fidelityCategories(c: PrismaCall): string[] {
+  const out: string[] = [];
+  const a = (c.args ?? {}) as Record<string, unknown>;
+  const relational = (o: unknown): boolean => !!o && typeof o === "object" && Object.values(o as Record<string, unknown>).some((v) => v === true ? false : !!v && typeof v === "object" && !("$crashpad" in (v as object)));
+  if (a.include || relational(a.select)) out.push("relations");
+  if (c.omit) out.push("omit");
+  if (c.inTransactionCallback) out.push("transaction");
+  if (c.exts?.length) out.push("extended client");
+  if (c.readReplicas) out.push("read replicas");
+  if (c.variant) out.push("variant");
+  out.push(c.category === "write" ? "write" : "read");
+  return out;
+}
+
 /**
- * Validation hook, never used by checks: run a seeded sample of executed calls through a client
- * generated with the project's own Prisma Client generator block and compare the SQL text.
+ * Validation hook, never used by checks (CRASHPAD_PRISMA_FIDELITY=<sample>:<seed>): a stratified, seeded
+ * sample of the calls that ran is run again through Crashpad's client and through a client generated with
+ * the project's own generator block (prisma-client or prisma-client-js), with the same inputs on the same
+ * database, and their SQL, parameters, results and stored data are compared. No application module is
+ * loaded. Calls on extended clients get an identity query extension with the recorded scope, and read
+ * replicas the real @prisma/extension-read-replicas at the project's version.
  */
-async function fidelity(input: PrismaRunInput, schemaPath: string, side: Extract<Prepared, { ok: true }>, calls: PrismaCall[], findings: QueryFinding[], baseUrl: string): Promise<NonNullable<PrismaSummary["fidelity"]>> {
+async function fidelity(input: PrismaRunInput, schemaPath: string, side: Extract<Prepared, { ok: true }>, calls: PrismaCall[], findings: QueryFinding[], baseUrl: string): Promise<FidelityReport> {
   const [n, seed] = (process.env.CRASHPAD_PRISMA_FIDELITY ?? "30:1").split(":").map(Number) as [number, number];
-  const ran = findings.filter((f) => f.via === "prisma-model" && f.question === "baseline-query-on-migrated-schema" && f.baseline.status === "ok").sort((a, b) => (a.id < b.id ? -1 : 1));
+  const okIds = new Set(findings.filter((f) => f.via === "prisma-model" && f.question === "baseline-query-on-migrated-schema" && f.baseline.status === "ok").map((f) => f.id));
+  const ran = calls.filter((c) => okIds.has(c.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
   // mulberry32
   let t = seed >>> 0;
   const rand = () => {
@@ -223,24 +262,78 @@ async function fidelity(input: PrismaRunInput, schemaPath: string, side: Extract
     const j = Math.floor(rand() * (i + 1));
     [ran[i], ran[j]] = [ran[j]!, ran[i]!];
   }
-  const sample = ran.slice(0, n);
-  const result = { sampled: sample.length, compared: 0, matches: 0, mismatches: [] as { id: string; crashpad: string[]; project: string[] }[] };
-  const schema = await prepareSchema(input.base.source, schemaPath, { projectGenerator: true, major: Number(side.info.version!.split(".")[0]) });
+  // Stratified: up to an equal share per category, then filled from the rest in shuffled order.
+  const cats = new Map<string, PrismaCall[]>();
+  for (const c of ran) for (const k of fidelityCategories(c)) cats.set(k, [...(cats.get(k) ?? []), c]);
+  const share = Math.max(1, Math.ceil(n / Math.max(1, cats.size)));
+  const chosen = new Set<PrismaCall>();
+  for (const list of cats.values()) for (const c of list.slice(0, share)) if (chosen.size < n) chosen.add(c);
+  for (const c of ran) if (chosen.size < n) chosen.add(c);
+  const sample = [...chosen];
+  const result: FidelityReport = { sampled: sample.length, compared: 0, matches: 0, byDimension: { sql: 0, params: 0, result: 0, state: { compared: 0, matches: 0 } }, byCategory: {}, mismatches: [], gaps: [] };
+  const major = Number(side.info.version!.split(".")[0]);
+  const schema = await prepareSchema(input.base.source, schemaPath, { projectGenerator: true, major });
   if (!schema.ok) return { ...result, notComparable: schema.reason };
-  const tc = await ensureToolchain(side.info.version!, { adapter: schema.schema.adapter });
+  result.reference = schema.schema.notes.join("; ");
+  const packages: Record<string, string> = {};
+  if (sample.some((c) => c.readReplicas)) {
+    const v = (await projectLibraryVersions(input.base.source, ".", ["@prisma/extension-read-replicas"]))["@prisma/extension-read-replicas"]?.find((x) => x.resolved)?.version;
+    if (!v) return { ...result, notComparable: "the project's @prisma/extension-read-replicas version wasn't found" };
+    packages["@prisma/extension-read-replicas"] = v;
+  }
+  const tc = await ensureToolchain(side.info.version!, { adapter: schema.schema.adapter, packages });
   if (!tc.ok) return { ...result, notComparable: tc.reason };
   const gen = await generateClient(tc, schema.schema);
   if (!gen.ok) return { ...result, notComparable: gen.reason };
-  const byId = new Map(calls.map((c) => [c.id, c]));
-  const r = await runJob(gen.dir, schema.schema.adapter, "candidate-only", null, baseUrl, sample.map((f) => byId.get(f.id)!).filter(Boolean), { ...input.options, deadline: Date.now() + 600_000 });
+  const r = await runJob(side.client, side.adapter, "fidelity", baseUrl, baseUrl, sample, { ...input.options, deadline: Date.now() + 900_000 }, { client: gen.dir, entry: schema.schema.entry ?? "index.js" });
   if ("error" in r) return { ...result, notComparable: r.error };
+  const byId = new Map(sample.map((c) => [c.id, c]));
+  for (const k of new Set(sample.flatMap(fidelityCategories))) result.byCategory![k] = { sampled: sample.filter((c) => fidelityCategories(c).includes(k)).length, compared: 0, matches: 0 };
   for (const o of r.results) {
-    if (o.status !== "ran" || o.c1.status !== "ok") continue;
-    const f = sample.find((x) => x.id === o.id)!;
-    const mine = f.sql.split(";\n");
+    const call = byId.get(o.id);
+    if (!call) continue;
+    if (o.status !== "ran") {
+      result.gaps!.push({ id: o.id, why: o.reason });
+      continue;
+    }
+    const a1 = o.b1!;
+    const r1 = o.c1;
+    const a2 = o.b2;
+    if (a1.status !== r1.status) {
+      result.gaps!.push({ id: o.id, why: `different outcomes: Crashpad's client ${a1.status}${a1.error ? ` (${a1.error.name})` : ""}, the project's ${r1.status}${r1.error ? ` (${r1.error.name}: ${r1.error.message.slice(0, 160)})` : ""}` });
+      result.mismatches.push({ id: o.id, categories: fidelityCategories(call), what: ["outcome"], crashpad: a1.sql, project: r1.sql });
+      continue;
+    }
+    if (a1.status !== "ok" || !a2 || a2.status !== "ok") {
+      result.gaps!.push({ id: o.id, why: `not comparable: ${a1.status}${a1.error ? ` (${a1.error.name})` : ""}` });
+      continue;
+    }
+    const what: string[] = [];
+    const norm = (q: string) => q.replace(/\s+/g, " ").trim();
+    if (JSON.stringify(a1.sql.map(norm)) !== JSON.stringify(r1.sql.map(norm))) what.push("sql");
+    // Parameters that differ between Crashpad's two identical runs (generated ids, now()) aren't compared.
+    const pv = (x: Run) => x.params ?? [];
+    const volatileP = new Set(pv(a1).flatMap((p, i) => (p !== pv(a2)[i] ? [i] : [])));
+    if (pv(a1).length !== pv(r1).length || pv(a1).some((p, i) => !volatileP.has(i) && p !== pv(r1)[i])) what.push("params");
+    const vol = volatilePaths(a1.result, a2.result);
+    if (JSON.stringify(canonical(a1.result, vol, "")) !== JSON.stringify(canonical(r1.result, vol, ""))) what.push("result");
+    if (call.category === "write") {
+      if (a1.state && r1.state) {
+        result.byDimension!.state.compared++;
+        const st = compareState(a1.state, r1.state, a2.state ?? null);
+        if (st.difference || st.incomplete) what.push("state");
+        else result.byDimension!.state.matches++;
+      } else result.gaps!.push({ id: o.id, why: `stored data not compared: ${a1.stateSkipped ?? r1.stateSkipped ?? a1.captureIncomplete ?? r1.captureIncomplete ?? "no written table identified"}` });
+    }
     result.compared++;
-    if (JSON.stringify(mine) === JSON.stringify(o.c1.sql)) result.matches++;
-    else result.mismatches.push({ id: o.id, crashpad: mine, project: o.c1.sql });
+    if (!what.includes("sql")) result.byDimension!.sql++;
+    if (!what.includes("params")) result.byDimension!.params++;
+    if (!what.includes("result")) result.byDimension!.result++;
+    for (const k of fidelityCategories(call)) result.byCategory![k]!.compared++;
+    if (!what.length) {
+      result.matches++;
+      for (const k of fidelityCategories(call)) result.byCategory![k]!.matches++;
+    } else result.mismatches.push({ id: o.id, categories: fidelityCategories(call), what, crashpad: a1.sql, project: r1.sql });
   }
   return result;
 }

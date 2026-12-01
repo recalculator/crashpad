@@ -78,7 +78,7 @@ async function withLock<T>(lock: string, fn: () => Promise<T>, waitMs = 300_000)
 export type Toolchain = { ok: true; dir: string; version: string } | { ok: false; reason: string };
 
 /** Install prisma@version and @prisma/client@version (once per version). */
-export async function ensureToolchain(version: string, opts: { adapter?: "pg" | null } = {}, timeoutMs = 300_000): Promise<Toolchain> {
+export async function ensureToolchain(version: string, opts: { adapter?: "pg" | null; packages?: Record<string, string> } = {}, timeoutMs = 300_000): Promise<Toolchain> {
   if (!/^\d+\.\d+\.\d+$/.test(version)) return { ok: false, reason: `Prisma version ${version} isn't an exact release version` };
   const root = prismaCacheRoot();
   fs.mkdirSync(root, { recursive: true });
@@ -94,15 +94,24 @@ export async function ensureToolchain(version: string, opts: { adapter?: "pg" | 
     fs.writeFileSync(ready, new Date().toISOString());
     return { ok: true, dir, version };
   });
-  if (!base.ok || !opts.adapter) return base;
-  // Prisma's PostgreSQL driver adapter, for schemas that use the query compiler.
+  if (!base.ok) return base;
+  // The driver adapter and further Prisma packages (validation only, e.g. @prisma/extension-read-replicas), at exact
+  // versions, lifecycle scripts disabled. `npm install --no-save` removes packages it isn't given, so every install
+  // lists everything installed so far (recorded by markers).
+  const extras = Object.entries(opts.packages ?? {});
+  for (const [name, v] of extras) if (!/^@prisma\/[a-z-]+$/.test(name) || !/^\d+\.\d+\.\d+$/.test(v)) return { ok: false, reason: `won't install ${name}@${v}: only exact versions of @prisma packages` };
   const adapterReady = path.join(dir, ".crashpad-ready-adapter-pg");
-  if (fs.existsSync(adapterReady)) return base;
+  const markerOf = (name: string, v: string) => path.join(dir, `.crashpad-ready-pkg-${name.replace(/[@/]/g, "_")}@${v}`);
+  const missing = () => (opts.adapter && !fs.existsSync(adapterReady)) || extras.some(([n, v]) => !fs.existsSync(markerOf(n, v)));
+  if (!missing()) return base;
   return withLock(`${dir}.lock`, async (): Promise<Toolchain> => {
-    if (fs.existsSync(adapterReady)) return base;
-    const r = await run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", "--loglevel=error", `prisma@${version}`, `@prisma/client@${version}`, `@prisma/adapter-pg@${version}`], dir, toolchainEnv(path.join(dir, "home")), timeoutMs);
-    if (r.code !== 0) return { ok: false, reason: `installing @prisma/adapter-pg ${version} failed: ${r.out.split("\n").slice(-3).join(" ")}` };
-    fs.writeFileSync(adapterReady, new Date().toISOString());
+    if (!missing()) return base;
+    const installed = fs.readdirSync(dir).filter((f) => f.startsWith(".crashpad-ready-pkg-")).map((f) => f.slice(".crashpad-ready-pkg-".length).replace(/^_([^_]+)_/, "@$1/"));
+    const wanted = new Set([`prisma@${version}`, `@prisma/client@${version}`, ...(opts.adapter || fs.existsSync(adapterReady) ? [`@prisma/adapter-pg@${version}`] : []), ...installed, ...extras.map(([n, v]) => `${n}@${v}`)]);
+    const r = await run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", "--loglevel=error", ...wanted], dir, toolchainEnv(path.join(dir, "home")), timeoutMs);
+    if (r.code !== 0) return { ok: false, reason: `installing ${[...wanted].slice(2).join(", ")} failed: ${r.out.split("\n").slice(-3).join(" ")}` };
+    if ([...wanted].some((w) => w.startsWith("@prisma/adapter-pg@"))) fs.writeFileSync(adapterReady, new Date().toISOString());
+    for (const [n, v] of extras) fs.writeFileSync(markerOf(n, v), new Date().toISOString());
     return base;
   });
 }
@@ -130,7 +139,7 @@ export async function generateClient(tc: { dir: string; version: string }, schem
     fs.writeFileSync(path.join(dir, "schema.prisma"), `${schema.text.replace("CRASHPAD_OUTPUT", out.replace(/\\/g, "/"))}${dmmfGen}`);
     const cli = path.join(tc.dir, "node_modules", "prisma", "build", "index.js");
     const r = await run(process.execPath, [cli, "generate", "--schema", path.join(dir, "schema.prisma")], dir, toolchainEnv(path.join(tc.dir, "home")), timeoutMs);
-    if (r.code !== 0 || !fs.existsSync(path.join(out, "index.js")) || !fs.existsSync(path.join(dir, "dmmf", "dmmf.json"))) return { ok: false, reason: `prisma generate (Prisma ${tc.version}) failed: ${r.out.split("\n").filter((l) => /error|Error/.test(l)).slice(0, 4).join(" ") || r.out.slice(-300)}` };
+    if (r.code !== 0 || !fs.existsSync(path.join(out, schema.entry ?? "index.js")) || !fs.existsSync(path.join(dir, "dmmf", "dmmf.json"))) return { ok: false, reason: `prisma generate (Prisma ${tc.version}) failed: ${r.out.split("\n").filter((l) => /error|Error/.test(l)).slice(0, 4).join(" ") || r.out.slice(-300)}` };
     fs.writeFileSync(ready, new Date().toISOString());
     return { ok: true, dir: out };
   });

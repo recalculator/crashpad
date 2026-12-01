@@ -296,6 +296,31 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
     expect(JSON.stringify(f(3)?.baseline), dump).not.toMatch(/"rowCount":0/);
   }, 600_000);
 
+  it("validates its client against the project's own prisma-client output: SQL, parameters, results, stored data", async () => {
+    const r7 = repoWith({
+      "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter });\nexport const audited = prisma.$extends({ query: { user: { async findMany({ args, query }) { return query(args); } } } });\nexport const lean = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }), omit: { user: { email: true } } });\n',
+      "src/more.ts": 'import { audited, lean } from "./db";\nexport const posts = () => audited.post.findMany({ include: { author: true } });\nexport const people = () => lean.user.findMany({ include: { posts: true } });\nexport const rename = (id: number) => lean.user.update({ where: { id }, data: { role: "ADMIN" } });\n',
+    });
+    const before = process.env.CRASHPAD_PRISMA_FIDELITY;
+    process.env.CRASHPAD_PRISMA_FIDELITY = "40:7";
+    let r: SuiteResult;
+    try {
+      r = await change(r7, "unchanged", { "README.md": "unchanged\n" });
+    } finally {
+      if (before === undefined) delete process.env.CRASHPAD_PRISMA_FIDELITY;
+      else process.env.CRASHPAD_PRISMA_FIDELITY = before;
+    }
+    const fid = r.report.database!.queries!.prisma?.fidelity;
+    const dump = JSON.stringify({ fid, d: dumpOf(r).slice(0, 3000) }, null, 1);
+    expect(fid?.notComparable, dump).toBeUndefined();
+    expect(fid?.reference, dump).toMatch(/project's own prisma-client generator block/);
+    expect(fid?.mismatches, dump).toEqual([]);
+    expect(fid!.compared, dump).toBeGreaterThanOrEqual(8);
+    expect(fid!.matches, dump).toBe(fid!.compared);
+    for (const k of ["relations", "omit", "transaction", "extended client", "write"]) expect(fid!.byCategory?.[k]?.compared ?? 0, `${k}\n${dump}`).toBeGreaterThan(0);
+    expect(fid!.byDimension!.state.compared, dump).toBeGreaterThan(0);
+  }, 600_000);
+
   it("doesn't run calls on a client whose adapter sets a different schema, and says why", async () => {
     const r7 = repoWith({ "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: "analytics" }) });\nexport const audited = prisma;\n' });
     const r = await change(r7, "additive", { "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' });

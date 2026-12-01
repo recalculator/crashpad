@@ -12,15 +12,18 @@
  */
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import { createRequire } from "node:module";
 import { CaptureIncomplete, isMarker as isSyncMarker, lateWrites, logSync, writtenTables } from "./capture.ts";
 
-interface Call { id: string; model: string; action: string; args: unknown; category: "read" | "write"; omit?: unknown }
+interface Call { id: string; model: string; action: string; args: unknown; category: "read" | "write"; omit?: unknown; exts?: { query: { model: string; ops: string[] | "*" }[] }[]; readReplicas?: boolean }
 interface Job {
   client: string;
   /** "pg": the schema uses Prisma's query compiler, which runs through @prisma/adapter-pg. */
   adapter: "pg" | null;
-  mode: "compare" | "candidate-only";
+  mode: "compare" | "candidate-only" | "fidelity";
+  /** Fidelity (validation only): the reference client generated with the project's own generator block. */
+  reference?: { client: string; entry: string };
   baseUrl: string | null;
   candUrl: string;
   calls: Call[];
@@ -34,6 +37,8 @@ interface Run {
   result?: unknown;
   error?: { code: string | null; name: string; message: string };
   sql: string[];
+  /** Fidelity only: each statement's parameters, as Prisma's query log gives them. */
+  params?: string[];
   state?: Record<string, string[]>;
   stateSkipped?: string;
   /** The statement log for this call is incomplete: the SQL shown and the written tables aren't known. */
@@ -72,13 +77,46 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const byProp = new Map(dm.models.map((m) => [lowerFirst(m.name), m]));
 const byName = new Map(dm.models.map((m) => [m.name, m]));
 
-function client(url: string, omit?: unknown): { c: any; log: { current: string[] | null } } {
-  const log = { current: null as string[] | null };
-  const connection = job.adapter === "pg" ? { adapter: new (createRequire(`${job.client}/index.js`)("@prisma/adapter-pg").PrismaPg)({ connectionString: url }) } : { datasources: { db: { url } } };
+type Log = { current: string[] | null; params?: string[] | null };
+function client(url: string, omit?: unknown, from: { PrismaClient: new (o: unknown) => any } = lib, at = job.client): { c: any; log: Log } {
+  const log: Log = { current: null, params: null };
+  const connection = job.adapter === "pg" ? { adapter: new (createRequire(`${at}/index.js`)("@prisma/adapter-pg").PrismaPg)({ connectionString: url }) } : { datasources: { db: { url } } };
   // The project's static global omit, so results have the same shape as the application's.
-  const c = new lib.PrismaClient({ ...connection, log: [{ emit: "event", level: "query" }], ...(omit ? { omit } : {}) });
-  c.$on("query", (e: { query: string }) => log.current?.push(e.query));
+  const c = new from.PrismaClient({ ...connection, log: [{ emit: "event", level: "query" }], ...(omit ? { omit } : {}) });
+  c.$on("query", (e: { query: string; params?: string }) => {
+    log.current?.push(e.query);
+    log.params?.push(e.params ?? "");
+  });
   return { c, log };
+}
+
+// Fidelity (validation only): the project's own generated client (prisma-client emits TypeScript, loaded as ES modules).
+const refLib = job.reference ? ((await import(path.join(job.reference.client, job.reference.entry))) as { PrismaClient: new (o: unknown) => any }) : null;
+
+/** The reference client wrapped like the application's: an identity query extension with the recorded scope, and/or read replicas. */
+function referenceSide(url: string, call: Call): { c: any; log: Log } {
+  const side = client(url, call.omit, refLib!, job.reference!.client);
+  let c = side.c;
+  for (const ext of call.exts ?? []) {
+    const query: Record<string, Record<string, (a: { args: unknown; query: (x: unknown) => unknown }) => unknown>> = {};
+    for (const q of ext.query) {
+      const ops = q.ops === "*" ? ["$allOperations"] : q.ops;
+      const key = q.model === "*" ? "$allModels" : q.model;
+      query[key] = { ...(query[key] ?? {}), ...Object.fromEntries(ops.map((o) => [o, ({ args, query: run }: { args: unknown; query: (x: unknown) => unknown }) => run(args)])) };
+    }
+    c = c.$extends({ query });
+  }
+  if (call.readReplicas) {
+    const { readReplicas } = createRequire(`${job.reference!.client}/client.ts`)("@prisma/extension-read-replicas");
+    const replica = client(url, call.omit, refLib!, job.reference!.client);
+    // The replica's statements go to the same log.
+    replica.c.$on("query", (e: { query: string; params?: string }) => {
+      side.log.current?.push(e.query);
+      side.log.params?.push(e.params ?? "");
+    });
+    c = c.$extends(readReplicas({ replicas: [replica.c] }));
+  }
+  return { c, log: side.log };
 }
 
 // ------------------------------------------------------------ inputs
@@ -566,13 +604,15 @@ function dbCode(e: any): string | null {
   return m ?? null;
 }
 
-async function exec(side: { c: any; log: { current: string[] | null } }, call: Call, args: unknown): Promise<Run> {
+async function exec(side: { c: any; log: Log }, call: Call, args: unknown): Promise<Run> {
   const started = Date.now();
   if (Date.now() > job.deadline) return { status: "not-run", sql: [], durationMs: 0 };
   const statements: string[] = [];
+  const paramList: string[] = [];
   let mark = 0;
   let end = -1;
   side.log.current = statements;
+  if (job.mode === "fidelity") side.log.params = paramList;
   try {
     await side.c.$transaction(
       async (tx: any) => {
@@ -618,12 +658,15 @@ async function exec(side: { c: any; log: { current: string[] | null } }, call: C
     );
     return { status: "error", error: { code: null, name: "internal", message: "the transaction committed instead of rolling back" }, sql: statements.slice(mark), durationMs: Date.now() - started };
   } catch (e) {
-    const sql = statements.slice(mark, end < 0 ? undefined : end).filter((s) => !/^(BEGIN|COMMIT|ROLLBACK)\b/i.test(s.trim()) && !/^SET CONSTRAINTS ALL IMMEDIATE$/.test(s.trim()) && !isSyncMarker(s));
+    const keep = (s: string) => !/^(BEGIN|COMMIT|ROLLBACK)\b/i.test(s.trim()) && !/^SET CONSTRAINTS ALL IMMEDIATE$/.test(s.trim()) && !isSyncMarker(s);
+    const idx = statements.map((_s, i) => i).slice(mark, end < 0 ? undefined : end).filter((i) => keep(statements[i]!));
+    const sql = idx.map((i) => statements[i]!);
+    const params = job.mode === "fidelity" ? { params: idx.map((i) => paramList[i] ?? "") } : {};
     if (e instanceof Rollback) {
       const value = normalize(e.value);
       if (Array.isArray(value) && value.length > job.maxRows) return { status: "truncated", sql, durationMs: Date.now() - started };
       if (JSON.stringify(value).length > 4_000_000) return { status: "truncated", sql, durationMs: Date.now() - started };
-      return { status: "ok", result: value, sql, ...(e.state ? { state: e.state } : {}), ...(e.stateSkipped ? { stateSkipped: e.stateSkipped } : {}), ...(e.captureIncomplete ? { captureIncomplete: e.captureIncomplete } : {}), durationMs: Date.now() - started };
+      return { status: "ok", result: value, sql, ...params, ...(e.state ? { state: e.state } : {}), ...(e.stateSkipped ? { stateSkipped: e.stateSkipped } : {}), ...(e.captureIncomplete ? { captureIncomplete: e.captureIncomplete } : {}), durationMs: Date.now() - started };
     }
     const err = e as { name?: string; code?: string; message?: string };
     const message = String(err.message ?? e).replace(/\s+/g, " ").trim().slice(0, 1200);
@@ -633,6 +676,7 @@ async function exec(side: { c: any; log: { current: string[] | null } }, call: C
     return { status: timeout ? "timeout" : "error", error: { code, name: err.code ?? err.name ?? "error", message }, sql, durationMs: Date.now() - started };
   } finally {
     side.log.current = null;
+    side.log.params = null;
   }
 }
 
@@ -643,7 +687,13 @@ async function main(): Promise<void> {
     if (!clients.has(k)) clients.set(k, client(url, omit));
     return clients.get(k)!;
   };
-  const inputs = sideFor(job.mode === "compare" ? job.baseUrl! : job.candUrl, undefined);
+  const inputs = sideFor(job.mode === "compare" || job.mode === "fidelity" ? job.baseUrl! : job.candUrl, undefined);
+  const refs = new Map<string, ReturnType<typeof referenceSide>>();
+  const refFor = (call: Call) => {
+    const k = JSON.stringify([call.omit ?? null, call.exts ?? null, !!call.readReplicas]);
+    if (!refs.has(k)) refs.set(k, referenceSide(job.baseUrl!, call));
+    return refs.get(k)!;
+  };
   const results: Outcome[] = [];
   try {
     for (const call of job.calls) {
@@ -666,6 +716,14 @@ async function main(): Promise<void> {
         results.push({ id: call.id, status: "unsupported", reason: `choosing inputs failed: ${String((e as Error).message ?? e).replace(/\s+/g, " ").slice(0, 300)}` });
         continue;
       }
+      if (job.mode === "fidelity") {
+        // Same inputs, same database: Crashpad's client, the project's own client, Crashpad's again (to find volatile values).
+        const a1 = await exec(base!, call, args);
+        const r1 = await exec(refFor(call), call, args);
+        const a2 = await exec(base!, call, args);
+        results.push({ id: call.id, status: "ran", inputs: typer.used, notes: typer.notes, b1: a1, c1: r1, b2: a2 });
+        continue;
+      }
       if (job.mode === "candidate-only") {
         results.push({ id: call.id, status: "ran", inputs: typer.used, notes: typer.notes, c1: await exec(cand, call, args) });
         continue;
@@ -681,6 +739,7 @@ async function main(): Promise<void> {
     }
   } finally {
     for (const s of clients.values()) await s.c.$disconnect().catch(() => {});
+    for (const s of refs.values()) await s.c.$disconnect().catch(() => {});
   }
   fs.writeFileSync(process.argv[3]!, JSON.stringify({ results }, (_k, v) => (typeof v === "bigint" ? `${v}n` : v)));
 }

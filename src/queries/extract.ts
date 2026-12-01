@@ -42,7 +42,7 @@ type ClientKind =
   | { kind: "pg-wrapper"; textArg: number; valuesArg: number | null; via: string }
   | { kind: "postgres-js" }
   /** `blocked`: why model calls on this client can't be run as written (query/result extensions…). `tx`: an interactive-transaction callback's client. */
-  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string; omit?: unknown; exts?: ExtScope[] }
+  | { kind: "prisma"; kysely?: boolean; via?: string; blocked?: string; tx?: boolean; at?: string; omit?: unknown; exts?: ExtScope[]; readReplicas?: boolean }
   | { kind: "drizzle"; init: AstNode | null; module: ParsedModule | null }
   | { kind: "kysely"; init: AstNode | null; module: ParsedModule | null };
 
@@ -512,7 +512,7 @@ class Discoverer {
           // @prisma/extension-read-replicas only routes reads to replica connections; the SQL is the same.
           if (recv?.kind === "prisma" && ext?.source === "@prisma/extension-read-replicas") {
             this.clientsSeen.add(`Prisma Client extended with @prisma/extension-read-replicas (${info.m.path}:${e.loc?.start.line ?? 1}): reads may go to a replica in production; Crashpad runs every call on one database, so replication lag isn't modeled`);
-            return recv;
+            return { ...recv, readReplicas: true };
           }
           if (recv?.kind === "prisma") {
             const sc = prismaExtensionScope(arg, info.m, this.resolver);
@@ -1129,7 +1129,7 @@ class Discoverer {
     from: string | null,
   ): { kind: "calls"; entries: PrismaCall[] } | { kind: "unsupported"; entry: UnsupportedQuery } {
     const { origin, model, action, category, construct, c } = b;
-    const make = (args: Record<string, unknown>, runtime: string[], suffix: string, variant?: { index: number; of: number; choices: string }): PrismaCall => ({ id: `${id}${suffix}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), ...(variant ? { variant } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
+    const make = (args: Record<string, unknown>, runtime: string[], suffix: string, variant?: { index: number; of: number; choices: string }): PrismaCall => ({ id: `${id}${suffix}`, origin, model, action, args, category, runtime, inTransactionCallback: !!c.tx, ...(c.at ? { clientAt: c.at } : {}), ...(c.omit ? { omit: c.omit } : {}), ...(c.exts?.length ? { exts: c.exts.map((x) => ({ at: x.at, query: x.query })) } : {}), ...(c.readReplicas ? { readReplicas: true } : {}), ...(variant ? { variant } : {}), key: `${model}.${action}:${canonicalJson(args)}`, construct });
     const evalArgs = (choices: boolean[] | null): { args: Record<string, unknown>; runtime: string[] } => {
       const runtime: string[] = [];
       let evaluated: unknown = {};

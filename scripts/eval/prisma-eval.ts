@@ -42,6 +42,8 @@ interface Protocol {
 const args = process.argv.slice(2);
 const proto = JSON.parse(fs.readFileSync(path.resolve(args[0]!), "utf8")) as Protocol;
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
+// --cases unchanged,additive: run only these case kinds (controls are "control").
+const onlyCases = args.includes("--cases") ? new Set(args[args.indexOf("--cases") + 1]!.split(",")) : null;
 const dbArgs = args.includes("--database-url") ? ["--database-url", args[args.indexOf("--database-url") + 1]!] : [];
 const self = path.resolve(import.meta.dirname, "../..");
 const attempt = args.includes("--attempt") ? Number(args[args.indexOf("--attempt") + 1]) : 1;
@@ -107,6 +109,7 @@ const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
 const joinP = (d: string, n: string) => (d === "." || d === "" ? n : `${d}/${n}`);
 
 function runCase(dir: string, def: Record<string, unknown>, env: Record<string, string> = {}): void {
+  if (onlyCases && !onlyCases.has(String(def.kind))) return;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "case.json"), `${JSON.stringify(def, null, 2)}\n`);
   if (fs.existsSync(path.join(dir, "report.json"))) {
