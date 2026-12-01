@@ -1234,9 +1234,64 @@ function prismaOptionsEffect(arg: AstNode | undefined, m: ParsedModule): string 
   for (const p of arg.properties as AstNode[]) {
     if (p.type === "SpreadElement") return null;
     const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
+    if (k === "adapter") {
+      const why = prismaAdapterEffect(p.value, m);
+      if (why) return `the PrismaClient's driver adapter (${m.path}:${p.loc?.start.line ?? 1}) ${why}, so its model calls aren't run`;
+      continue;
+    }
     if (typeof k === "string" && !harmless.has(k)) return `the PrismaClient is created with the option ${k} (${m.path}:${arg.loc?.start.line ?? 1}), which can change queries or results, so its model calls aren't run`;
   }
   return null;
+}
+
+/**
+ * A driver adapter only executes the SQL Prisma's query compiler writes, so it doesn't change
+ * queries, with exceptions: an adapter option that sets the schema (search path) changes which
+ * tables the SQL names, and adapters for other databases or unknown wrappers can do anything.
+ * Returns why the adapter can't be relied on, or null for a plain PostgreSQL adapter.
+ */
+const PG_ADAPTERS = new Set(["PrismaPg", "PrismaNeon"]);
+const ADAPTER_OPTIONS_OK = new Set(["connectionString", "max", "min", "idleTimeoutMillis", "connectionTimeoutMillis", "ssl", "statement_timeout", "query_timeout", "application_name", "keepAlive", "allowExitOnIdle", "maxUses", "maxLifetimeSeconds", "host", "port", "user", "password", "database"]);
+function prismaAdapterEffect(v: AstNode | undefined, m: ParsedModule): string | null {
+  let node = v;
+  // `adapter: x` where x is a const in the same module.
+  if (node?.type === "Identifier") node = findConstInit(m, node.name as string) ?? node;
+  if (node?.type === "TSAsExpression" || node?.type === "TSNonNullExpression") node = node.expression;
+  if (node?.type !== "NewExpression" || node.callee?.type !== "Identifier") return "can't be identified as a PostgreSQL adapter (Crashpad recognizes new PrismaPg(…) and new PrismaNeon(…))";
+  const name = node.callee.name as string;
+  if (!PG_ADAPTERS.has(name)) return `is ${name}, which Crashpad doesn't recognize as a PostgreSQL adapter`;
+  for (const a of (node.arguments ?? []) as AstNode[]) {
+    if (a.type !== "ObjectExpression") {
+      if (a.type === "StringLiteral" || a.type === "TemplateLiteral" || a.type === "MemberExpression") continue; // a connection string
+      return `has options Crashpad can't read (${text(m, a).slice(0, 40)})`;
+    }
+    for (const p of a.properties as AstNode[]) {
+      if (p.type === "SpreadElement") return "has options Crashpad can't read (a spread)";
+      const k = p.key?.type === "Identifier" ? p.key.name : p.key?.value;
+      if (k === "schema") return `sets the database schema (${name} option schema), which changes the tables the SQL names`;
+      if (typeof k !== "string" || !ADAPTER_OPTIONS_OK.has(k)) return `has the option ${String(k)}, which Crashpad can't rule out changing queries`;
+    }
+  }
+  return null;
+}
+
+function findConstInit(m: ParsedModule, name: string): AstNode | undefined {
+  let found: AstNode | undefined;
+  const visit = (n: AstNode | null | undefined): void => {
+    if (!n || typeof n !== "object" || found) return;
+    if (n.type === "VariableDeclarator" && n.id?.type === "Identifier" && n.id.name === name && n.init) {
+      found = n.init;
+      return;
+    }
+    for (const k of Object.keys(n)) {
+      if (k === "loc" || k === "start" || k === "end") continue;
+      const c = (n as Record<string, unknown>)[k];
+      if (Array.isArray(c)) for (const x of c) visit(x as AstNode);
+      else if (c && typeof c === "object" && typeof (c as AstNode).type === "string") visit(c as AstNode);
+    }
+  };
+  visit(m.ast);
+  return found;
 }
 
 const MUTATING_METHODS = new Set(["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"]);

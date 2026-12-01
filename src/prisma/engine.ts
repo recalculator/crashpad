@@ -98,7 +98,7 @@ async function prepareSide(source: Source, setup: PrismaSetup | undefined, schem
   info.versionFrom = v.from;
   const vp = prismaVersionProblem(v.version);
   if (vp) return { ok: false, info: { ...info, problem: vp } };
-  const schema = await prepareSchema(source, schemaPath);
+  const schema = await prepareSchema(source, schemaPath, { major: Number(v.version.split(".")[0]) });
   if (!schema.ok) return { ok: false, info: { ...info, problem: schema.reason } };
   info.schemaNotes = schema.schema.notes;
   log(`installing Prisma ${v.version} (prisma and @prisma/client only, lifecycle scripts disabled)`);
@@ -221,7 +221,7 @@ async function fidelity(input: PrismaRunInput, schemaPath: string, side: Extract
   }
   const sample = ran.slice(0, n);
   const result = { sampled: sample.length, compared: 0, matches: 0, mismatches: [] as { id: string; crashpad: string[]; project: string[] }[] };
-  const schema = await prepareSchema(input.base.source, schemaPath, { projectGenerator: true });
+  const schema = await prepareSchema(input.base.source, schemaPath, { projectGenerator: true, major: Number(side.info.version!.split(".")[0]) });
   if (!schema.ok) return { ...result, notComparable: schema.reason };
   const tc = await ensureToolchain(side.info.version!, { adapter: schema.schema.adapter });
   if (!tc.ok) return { ...result, notComparable: tc.reason };

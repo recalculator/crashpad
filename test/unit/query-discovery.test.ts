@@ -278,9 +278,25 @@ describe("Prisma model calls: reconstruction", () => {
     expect(d6.prismaCalls ?? []).toEqual([]);
     expect(prismaNotice(d6)).toMatch(/depends on @prisma\/client 6\.8\.2, but no Prisma model call was recognized/);
     expect(prismaNotice(d6)).not.toMatch(/aren't tested: Prisma/);
-    const d7 = await discover({ ...nest, "package.json": pkg("7.10.1"), "package-lock.json": lock("7.10.1") });
-    expect(prismaNotice(d7)).toMatch(/aren't tested: Prisma 7\.10\.1: Prisma 7 and later/);
+    const d8 = await discover({ ...nest, "package.json": pkg("8.0.0"), "package-lock.json": lock("8.0.0") });
+    expect(prismaNotice(d8)).toMatch(/aren't tested: Prisma 8\.0\.0: Prisma 8 and later/);
     // Not a Prisma project: nothing to say.
     expect(prismaNotice(await discover({ "db.ts": 'import { Pool } from "pg";\nexport const p = new Pool();\n' }))).toBeUndefined();
+  });
+
+  it("treats a plain PostgreSQL driver adapter as a connection option, and blocks one that changes queries", async () => {
+    const mk = (db: string) => discover({ "db.ts": db, "a.ts": 'import { prisma } from "./db";\nexport const a = () => prisma.user.findMany();\n' });
+    const head = 'import { PrismaClient } from "@prisma/client";\nimport { PrismaPg } from "@prisma/adapter-pg";\n';
+    const inline = await mk(`${head}export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, idleTimeoutMillis: 60_000 }) });\n`);
+    expect(inline.prismaCalls!.length).toBe(1);
+    const viaConst = await mk(`${head}const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter });\n`);
+    expect(viaConst.prismaCalls!.length).toBe(1);
+    const withSchema = await mk(`${head}const a = new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: getSchema() });\nexport const prisma = new PrismaClient({ adapter: a });\n`);
+    expect(withSchema.prismaCalls).toEqual([]);
+    expect(withSchema.unsupported[0]?.reason).toMatch(/sets the database schema/);
+    const other = await mk(`${head}import { PrismaD1 } from "@prisma/adapter-d1";\nexport const prisma = new PrismaClient({ adapter: new PrismaD1(env.DB) });\n`);
+    expect(other.unsupported[0]?.reason).toMatch(/PrismaD1, which Crashpad doesn't recognize as a PostgreSQL adapter/);
+    const unknown = await mk(`${head}export const prisma = new PrismaClient({ adapter: makeAdapter() });\n`);
+    expect(unknown.unsupported[0]?.reason).toMatch(/can't be identified as a PostgreSQL adapter/);
   });
 });

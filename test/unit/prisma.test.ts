@@ -68,6 +68,21 @@ describe("Prisma schema preparation", () => {
     expect(my).toEqual({ ok: false, reason: expect.stringMatching(/only PostgreSQL/) });
   });
 
+  it("prepares a Prisma 7 schema: no datasource URL, a driver adapter, no engineType", async () => {
+    const v7 = SCHEMA.replace('provider        = "prisma-client-js"', 'provider = "prisma-client"\n  engineType = "client"');
+    const r = await prepareSchema(new MemSource({ "s.prisma": v7 }), "s.prisma", { major: 7 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.schema.adapter).toBe("pg");
+    expect(r.schema.text).not.toMatch(/\burl\s*=/);
+    expect(r.schema.text).not.toMatch(/engineType/);
+    expect(r.schema.text).toMatch(/provider = "prisma-client-js"/);
+    expect(r.schema.notes.join(" ")).toMatch(/Prisma 7 runs through a driver adapter/);
+    // Prisma 6 keeps the URL from an environment variable Crashpad sets.
+    const r6 = await prepareSchema(new MemSource({ "s.prisma": SCHEMA }), "s.prisma", { major: 6 });
+    expect(r6.ok && r6.schema.text).toMatch(/url = env\("CRASHPAD_PRISMA_URL"\)/);
+  });
+
   it("joins a multi-file schema folder", async () => {
     const r = await prepareSchema(new MemSource({ "prisma/schema/base.prisma": SCHEMA.replace(/model User[\s\S]*$/, ""), "prisma/schema/user.prisma": "model User {\n  id Int @id\n}\n" }), "prisma/schema");
     expect(r.ok && r.schema.text).toMatch(/model User/);
@@ -79,7 +94,9 @@ describe("Prisma versions and schemas", () => {
     expect(prismaVersionProblem("6.8.2")).toBeNull();
     expect(prismaVersionProblem("4.7.0")).toBeNull();
     expect(prismaVersionProblem("4.6.1")).toMatch(/interactive transactions/);
-    expect(prismaVersionProblem("7.0.0")).toMatch(/driver adapter/);
+    expect(prismaVersionProblem("7.0.0")).toBeNull();
+    expect(prismaVersionProblem("7.10.1")).toBeNull();
+    expect(prismaVersionProblem("8.0.0")).toMatch(/Prisma 8 and later aren't supported yet/);
   });
 
   it("picks each call's schema from the package that creates its client", async () => {

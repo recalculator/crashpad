@@ -11,14 +11,14 @@ import type { PrismaSetup } from "../queries/types.ts";
 
 const join = (d: string, n: string) => (d === "." || d === "" ? n : `${d}/${n}`);
 
-/** Prisma versions whose engine Crashpad can drive: interactive transactions (GA in 4.7) and a schema-level URL (removed in 7). */
-export const PRISMA_SUPPORTED = { min: "4.7.0", belowMajor: 7 };
+/** Prisma versions whose engine Crashpad can drive: interactive transactions (GA in 4.7) through Prisma 7 (driver adapters only). */
+export const PRISMA_SUPPORTED = { min: "4.7.0", belowMajor: 8 };
 
 export function prismaVersionProblem(v: string): string | null {
   const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
   if (!m) return `Prisma version ${v} isn't a release version`;
   const [maj, min] = [Number(m[1]), Number(m[2])];
-  if (maj >= PRISMA_SUPPORTED.belowMajor) return `Prisma ${v}: Prisma 7 and later need a driver adapter and prisma.config.ts, which Crashpad doesn't set up yet`;
+  if (maj >= PRISMA_SUPPORTED.belowMajor) return `Prisma ${v}: Prisma ${PRISMA_SUPPORTED.belowMajor} and later aren't supported yet`;
   if (maj < 4 || (maj === 4 && min < 7)) return `Prisma ${v}: versions before ${PRISMA_SUPPORTED.min} have no generally available interactive transactions, which Crashpad needs to roll every call back`;
   return null;
 }
@@ -92,7 +92,7 @@ export interface PreparedSchema {
  * prisma-client-js generator with its preview features. Other generators are project code
  * (or third-party packages) and are never run.
  */
-export async function prepareSchema(source: Source, schemaPath: string, opts: { projectGenerator?: boolean } = {}): Promise<{ ok: true; schema: PreparedSchema } | { ok: false; reason: string }> {
+export async function prepareSchema(source: Source, schemaPath: string, opts: { projectGenerator?: boolean; major?: number } = {}): Promise<{ ok: true; schema: PreparedSchema } | { ok: false; reason: string }> {
   let text = await source.readFile(schemaPath);
   if (text === null) {
     const files = await prismaFiles(source, schemaPath);
@@ -113,8 +113,11 @@ export async function prepareSchema(source: Source, schemaPath: string, opts: { 
   const preview = client[0] ? /previewFeatures\s*=\s*(\[[^\]]*\])/.exec(client[0][0])?.[1] : undefined;
   // engineType = "client" (and the earlier queryCompiler preview) builds SQL with Prisma's query compiler instead of
   // the Rust engine; the SQL can differ, so Crashpad uses the same, through @prisma/adapter-pg.
-  const compiler = !!client[0] && (/engineType\s*=\s*"client"/.test(client[0][0]) || /"queryCompiler"/.test(preview ?? ""));
-  if (compiler) notes.push('the schema uses Prisma\'s query compiler (engineType = "client"); Crashpad uses it too, through @prisma/adapter-pg at the same version');
+  // Prisma 7 has only the query compiler, run through a driver adapter; the schema holds no URL.
+  const v7 = (opts.major ?? 0) >= 7;
+  const compiler = v7 || (!!client[0] && (/engineType\s*=\s*"client"/.test(client[0][0]) || /"queryCompiler"/.test(preview ?? "")));
+  if (v7) notes.push("Prisma 7 runs through a driver adapter: Crashpad uses @prisma/adapter-pg at the same version. The SQL comes from Prisma's query compiler for PostgreSQL either way; the project's own adapter and its connection settings aren't used");
+  else if (compiler) notes.push('the schema uses Prisma\'s query compiler (engineType = "client"); Crashpad uses it too, through @prisma/adapter-pg at the same version');
   if (client[0] && /provider\s*=\s*"prisma-client"/.test(client[0][0])) notes.push("the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine");
   const dropped = gens.filter((g) => !client.includes(g)).map((g) => g[2]);
   if (dropped.length) notes.push(`generators not run: ${dropped.join(", ")} (only Prisma Client is generated)`);
@@ -124,15 +127,15 @@ export async function prepareSchema(source: Source, schemaPath: string, opts: { 
   const dsBody = ds[0]![0]
     .replace(/^\s*datasource\s+(\w+)\s*\{/, "datasource $1 {")
     .replace(/^\s*(url|directUrl|shadowDatabaseUrl)\s*=.*$/gm, "")
-    .replace(/\}\s*$/, `  url = env("CRASHPAD_PRISMA_URL")\n}`);
+    .replace(/\}\s*$/, v7 ? "}" : `  url = env("CRASHPAD_PRISMA_URL")\n}`);
   if (opts.projectGenerator) {
     // Validation only (fidelity check): the project's own Prisma Client generator block, with only its output moved.
     if (!client[0] || /provider\s*=\s*"prisma-client"/.test(client[0][0])) return { ok: false, reason: "the project's generator isn't prisma-client-js, whose output Crashpad can load for comparison" };
-    const gen = client[0][0].replace(/^\s*output\s*=.*$/m, "").replace(/\}\s*$/, '  output = "CRASHPAD_OUTPUT"\n}').trim();
+    const gen = client[0][0].replace(/^\s*output\s*=.*$/m, "").replace(v7 ? /^\s*engineType\s*=.*$/m : /$^/, "").replace(/\}\s*$/, '  output = "CRASHPAD_OUTPUT"\n}').trim();
     const out = `${gen}\n\n${dsBody}\n\n${body}`;
     return { ok: true, schema: { text: out, hash: createHash("sha256").update(out).digest("hex").slice(0, 16), notes: ["the project's own Prisma Client generator block"], adapter: compiler ? "pg" : null } };
   }
-  const head = `generator client {\n  provider = "prisma-client-js"\n  output   = "CRASHPAD_OUTPUT"\n${preview ? `  previewFeatures = ${preview}\n` : ""}${compiler ? '  engineType = "client"\n' : ""}}\n\n${dsBody}\n`;
+  const head = `generator client {\n  provider = "prisma-client-js"\n  output   = "CRASHPAD_OUTPUT"\n${preview ? `  previewFeatures = ${preview}\n` : ""}${compiler && !v7 ? '  engineType = "client"\n' : ""}}\n\n${dsBody}\n`;
   const out = `${head}\n${body}`;
   return { ok: true, schema: { text: out, hash: createHash("sha256").update(out).digest("hex").slice(0, 16), notes, adapter: compiler ? "pg" : null } };
 }
