@@ -165,6 +165,9 @@ describe("comparison details (direct, real PostgreSQL)", () => {
       const f = await compareQuery(base, cand, q, { maxRows: 10, statementTimeoutMs: 5000, deadline: Date.now() + 60_000, sampleLimit: 3 }, "baseline-query-on-migrated-schema");
       expect(f.status).toBe("same");
       expect(f.notes.join(" ")).toMatch(/left in its table wasn't compared: the table holds more than 10 rows/);
+      // Marked, so coverage counts it and the headline says it matched on the result only.
+      expect(f.stateNotCompared).toMatch(/more than 10 rows/);
+      expect(f.message).toMatch(/stored data not compared/);
       await base.close();
       await cand.close();
     } finally {

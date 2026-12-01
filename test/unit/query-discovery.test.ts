@@ -1,6 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { discoverQueries } from "../../src/queries/extract.ts";
+import { prismaNotice } from "../../src/queries/differential.ts";
 import { FsSource, type Source } from "../../src/source.ts";
 import type { QueryDiscovery } from "../../src/queries/types.ts";
 
@@ -199,5 +200,34 @@ describe("query discovery: edge cases", () => {
     const d = await discoverQueries(new MemSource(files), ".", { limits: { maxFiles: 5 } });
     expect(d.filesScanned).toBe(5);
     expect(d.stoppedEarly).toBe("the limit of 5 files was reached");
+  });
+
+  it("says so when a Prisma project's model calls aren't recognized", async () => {
+    const pkg = JSON.stringify({ name: "api", dependencies: { "@prisma/client": "6.8.2" } });
+    const lock = JSON.stringify({ name: "api", lockfileVersion: 3, packages: { "": { name: "api" }, "node_modules/@prisma/client": { version: "6.8.2" } } });
+    // A NestJS-style service that extends PrismaClient, injected into another class.
+    const nest = await discoverQueries(new MemSource({
+      "package.json": pkg,
+      "package-lock.json": lock,
+      "src/prisma.service.ts": 'import { PrismaClient } from "@prisma/client";\nexport class PrismaService extends PrismaClient {}\n',
+      "src/users.ts": 'import { PrismaService } from "./prisma.service";\nexport class Users {\n  constructor(private prisma: PrismaService) {}\n  all() { return this.prisma.user.findMany(); }\n}\n',
+    }));
+    expect(nest.unsupported.filter((u) => u.via === "prisma-model")).toEqual([]);
+    expect(prismaNotice(nest)).toMatch(/depends on @prisma\/client 6\.8\.2, but no Prisma model call was recognized/);
+    // A client reached through another object's property.
+    const prop = await discoverQueries(new MemSource({
+      "package.json": pkg,
+      "package-lock.json": lock,
+      "src/db.ts": 'import { PrismaClient } from "@prisma/client";\nconst client = new PrismaClient();\nexport default { client };\n',
+      "src/q.ts": 'import prisma from "./db";\nexport const f = () => prisma.client.user.findMany();\n',
+    }));
+    expect(prop.unsupported.filter((u) => u.via === "prisma-model")).toEqual([]);
+    expect(prismaNotice(prop)).toMatch(/no Prisma model call was recognized/);
+    // A recognized model call is already listed as not tested: no notice.
+    const plain = await discoverQueries(new MemSource({ "package.json": pkg, "package-lock.json": lock, "src/db.ts": 'import { PrismaClient } from "@prisma/client";\nexport const prisma = new PrismaClient();\nexport const f = () => prisma.user.findMany();\n' }));
+    expect(plain.unsupported.some((u) => u.via === "prisma-model")).toBe(true);
+    expect(prismaNotice(plain)).toBeUndefined();
+    // Not a Prisma project.
+    expect(prismaNotice(await discoverQueries(new MemSource({ "db.ts": 'import { Pool } from "pg";\nexport const p = new Pool();\n' })))).toBeUndefined();
   });
 });

@@ -79,4 +79,6 @@ export interface QueryDiscovery {
   /** Database clients recognized, e.g. "pg Pool in src/db.ts". */
   clients: string[];
   limits: DiscoveryLimits;
+  /** @prisma/client versions the project depends on (empty or absent: not a Prisma project). */
+  prismaClient?: string[];
 }

@@ -443,6 +443,8 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
           if (q.couldNotRunAtBaseline) missing.database.push(`${q.couldNotRunAtBaseline} quer${q.couldNotRunAtBaseline === 1 ? "y" : "ies"} didn't run on the baseline database with synthetic inputs, so they weren't compared`);
           if (q.inconclusive) missing.database.push(`${q.inconclusive} quer${q.inconclusive === 1 ? "y was" : "ies were"} inconclusive (time or row limits)`);
           if (q.stoppedEarly) missing.database.push(`query discovery stopped early: ${q.stoppedEarly}`);
+          if (q.resultOnly) missing.database.push(`${q.resultOnly} write${q.resultOnly === 1 ? "" : "s"} matched on the result only: what ${q.resultOnly === 1 ? "it" : "they"} stored wasn't compared (see each query's notes)`);
+          if (r.queries?.prismaNotice) missing.database.push(r.queries.prismaNotice);
           if (!q.found && !r.checks.length) missing.database.push("no application queries were found in source (supported: node-postgres, postgres.js, Prisma raw queries, Drizzle, Kysely and .sql files)");
         }
         if (!r.checks.length && !q?.tested && !r.migrations.new.some((m) => m.status === "failed")) missing.database.push("no application queries were tested; only migration execution and history were checked");

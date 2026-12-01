@@ -109,7 +109,9 @@ export async function discoverQueries(source: Source, root = ".", opts: Discover
     stoppedEarly = `more than ${limits.maxQueries} queries were found; the first ${limits.maxQueries} are tested`;
     queries.length = limits.maxQueries;
   }
-  return { queries, unsupported, excluded: scan.excluded, filesScanned: scan.files.length, stoppedEarly, clients: [...d.clientsSeen].sort(), limits };
+  // Whether the project depends on Prisma, so a report can say when none of its model calls was recognized.
+  const prismaClient = [...new Set(((await projectLibraryVersions(source, root, ["@prisma/client"]))["@prisma/client"] ?? []).map((v) => v.version))];
+  return { queries, unsupported, excluded: scan.excluded, filesScanned: scan.files.length, stoppedEarly, clients: [...d.clientsSeen].sort(), limits, ...(prismaClient.length ? { prismaClient } : {}) };
 }
 
 class Discoverer {
