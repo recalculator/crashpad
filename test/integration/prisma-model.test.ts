@@ -280,6 +280,18 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
     expect(at(r, 3)?.status, dump).toBe("same");
   }, 600_000);
 
+  it("takes a filter's related runtime values from one row", async () => {
+    const r7 = repoWith({ "src/posts.ts": 'import { prisma } from "./db";\nexport const drop = (id: number, title: string) => prisma.post.delete({ where: { id, title } });\nexport const find = (id: number, authorId: number) => prisma.post.findFirst({ where: { id, authorId } });\n' });
+    const r = await change(r7, "additive", { "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' });
+    const dump = dumpOf(r);
+    const f = (line: number) => r.report.database!.queries!.findings.find((x) => x.via === "prisma-model" && x.origin.path === "src/posts.ts" && x.origin.line === line);
+    expect(f(2)?.status, dump).toBe("same");
+    expect(f(2)?.params.map((x) => x.basis).join(" "), dump).toMatch(/from one row with id, title/);
+    expect(f(3)?.params.map((x) => x.basis).join(" "), dump).toMatch(/from one row with id, authorId/);
+    // findFirst found the row: the result isn't null.
+    expect(JSON.stringify(f(3)?.baseline), dump).not.toMatch(/"rowCount":0/);
+  }, 600_000);
+
   it("doesn't run calls on a client whose adapter sets a different schema, and says why", async () => {
     const r7 = repoWith({ "src/db.ts": 'import { PrismaPg } from "@prisma/adapter-pg";\nimport { PrismaClient } from "./generated/prisma/client";\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }, { schema: "analytics" }) });\nexport const audited = prisma;\n' });
     const r = await change(r7, "additive", { "prisma/migrations/0002_nick/migration.sql": 'ALTER TABLE "users" ADD COLUMN "nickname" TEXT;\n' });

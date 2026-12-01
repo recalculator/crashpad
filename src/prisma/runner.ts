@@ -105,6 +105,7 @@ class Typer {
   notes: string[] = [];
   private seq = 0;
   private sampled = new Map<string, unknown>();
+  private tuples = new Map<string, Record<string, unknown> | null>();
   private c: any;
   constructor(c: any) {
     this.c = c;
@@ -157,6 +158,43 @@ class Typer {
     }
     if (v === undefined || v === null) return this.record(m, at, this.generated(model, f, false), "generated", `${key} (no row has a value)`);
     return this.record(m, at, v, "sampled-from-data", key);
+  }
+
+  /**
+   * Values for several runtime fields of one filter, taken from ONE row, so they belong together
+   * (id and organisationId of the same record). The row also satisfies the filter's static
+   * equalities at that level. Null when no row has all of them.
+   */
+  private async correlated(model: Model, fields: Field[], literals: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+    const key = `${model.name}.(${fields.map((f) => f.name).join(",")})|${JSON.stringify(literals)}`;
+    if (this.tuples.has(key)) return this.tuples.get(key)!;
+    const where: Record<string, unknown> = { ...literals };
+    for (const f of fields) if (!f.isRequired) where[f.name] = { not: null };
+    const orderable = fields.find((f) => !f.isList && !["Json", "Bytes"].includes(f.type));
+    const row = await this.c[lowerFirst(model.name)].findFirst({ select: Object.fromEntries(fields.map((f) => [f.name, true])), where, ...(orderable ? { orderBy: { [orderable.name]: "asc" } } : {}) });
+    const out = row ? Object.fromEntries(fields.map((f) => [f.name, plainValue(row[f.name])])) : null;
+    this.tuples.set(key, out);
+    return out;
+  }
+
+  /** Runtime equality fields at one filter level that can come from one row, and the level's static equalities. */
+  private correlatable(model: Model, w: Record<string, unknown>): { fields: Field[]; literals: Record<string, unknown> } {
+    const fields: Field[] = [];
+    const literals: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(w)) {
+      const f = this.field(model, k);
+      if (!f || (f.kind !== "scalar" && f.kind !== "enum") || f.isList || ["Json", "Bytes"].includes(f.type)) continue;
+      const m = isRuntime(v) ? v : v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && isRuntime((v as Record<string, unknown>).equals) ? ((v as Record<string, unknown>).equals as { n: number; expr: string }) : null;
+      if (m) {
+        const lit = this.enumLiteral(f, m.expr);
+        if (lit !== null) literals[k] = lit;
+        else fields.push(f);
+        continue;
+      }
+      const plain = v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && "equals" in v ? (v as Record<string, unknown>).equals : v;
+      if (typeof plain === "string" || typeof plain === "number" || typeof plain === "boolean") literals[k] = plain;
+    }
+    return { fields, literals };
   }
 
   private enumLiteral(f: Field, expr: string): string | null {
@@ -254,8 +292,20 @@ class Typer {
     if (isRuntime(w)) throw new Untypable(`${at} is a whole filter only known at runtime (${w.expr})`);
     if (typeof w !== "object" || Array.isArray(w)) return this.literalOnly(w, at);
     const out: Record<string, unknown> = {};
+    // Two or more runtime equality fields at this level: one row's values, not unrelated ones.
+    const corr = this.correlatable(model, w as Record<string, unknown>);
+    const tuple = corr.fields.length >= 2 ? await this.correlated(model, corr.fields, corr.literals) : null;
+    if (corr.fields.length >= 2 && !tuple) this.notes.push(`no row of ${model.name} has ${corr.fields.map((f) => f.name).join(", ")}${Object.keys(corr.literals).length ? ` with ${JSON.stringify(corr.literals)}` : ""}; their values at ${at} were sampled separately and may not belong together`);
+    const names = corr.fields.map((f) => f.name).join(", ");
     for (const [k, v] of Object.entries(w)) {
       const p = `${at}.${k}`;
+      if (tuple && k in tuple && corr.fields.some((f) => f.name === k)) {
+        const val = tuple[k];
+        const m = isRuntime(v) ? v : ((v as Record<string, unknown>).equals as { n: number; expr: string });
+        const recorded = val === null || val === undefined ? this.record(m, p, val, "generated", `${model.name}.${k} (null in the sampled row)`) : this.record(m, p, val, "sampled-from-data", `${model.name}.${k}, from one row with ${names}${Object.keys(corr.literals).length ? ` where ${JSON.stringify(corr.literals)}` : ""}`);
+        out[k] = isRuntime(v) ? recorded : { equals: recorded };
+        continue;
+      }
       if (k === "AND" || k === "OR" || k === "NOT") {
         out[k] = Array.isArray(v) ? await Promise.all(v.map((x, i) => this.where(model, x, `${p}[${i}]`))) : await this.where(model, v, p);
         continue;
@@ -277,8 +327,14 @@ class Typer {
       const compound = this.compound(model, k);
       if (compound && v && typeof v === "object" && !isRuntime(v)) {
         const o: Record<string, unknown> = {};
+        const cc = this.correlatable(model, v as Record<string, unknown>);
+        const ct = cc.fields.length >= 2 ? await this.correlated(model, cc.fields, cc.literals) : null;
         for (const [fk, x] of Object.entries(v)) {
           const cf = this.field(model, fk);
+          if (ct && cf && isRuntime(x) && fk in ct && ct[fk] !== null && ct[fk] !== undefined) {
+            o[fk] = this.record(x, `${p}.${fk}`, ct[fk], "sampled-from-data", `${model.name}.${fk}, from one row with ${cc.fields.map((f) => f.name).join(", ")} (compound key ${k})`);
+            continue;
+          }
           o[fk] = cf && isRuntime(x) ? await this.sample(model, cf, x, `${p}.${fk}`) : this.literalOnly(x, `${p}.${fk}`);
         }
         out[k] = o;
