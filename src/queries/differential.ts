@@ -64,6 +64,8 @@ export interface QueryFinding {
   notes: string[];
   diff?: { columns?: string[]; missingRows?: number; extraRows?: number; samples?: { missing: Row[]; extra: Row[] }; state?: string };
   compiledWith?: string;
+  /** A write judged the same on its result only: what it stored wasn't compared, and why. */
+  stateNotCompared?: string;
 }
 
 export interface QueryCoverage {
@@ -74,6 +76,8 @@ export interface QueryCoverage {
   compared: number;
   /** Of `compared`, those that behaved the same. */
   same: number;
+  /** Of `same`, writes compared on their result only: what they stored wasn't compared. */
+  resultOnly: number;
   /** Candidate-only queries that ran on the migrated database (nothing to compare). */
   runsOnMigrated: number;
   regressions: number;
@@ -90,6 +94,8 @@ export interface QueryCoverage {
 }
 
 export interface QueryReport {
+  /** The project depends on Prisma but no model call was recognized: said so, so the report isn't read as full coverage. */
+  prismaNotice?: string;
   coverage: QueryCoverage;
   findings: QueryFinding[];
   unsupported: UnsupportedQuery[];
@@ -100,7 +106,7 @@ export interface QueryReport {
 
 export const METHOD_LIMITS = [
   "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
-  "Only queries Crashpad could resolve statically were run. Queries built at runtime, Prisma model calls and unrecognized clients are listed as not tested.",
+  "Only queries Crashpad could resolve statically were run. Queries it found but couldn't resolve, such as SQL built at runtime and Prisma model calls, are listed as not tested; queries made through a client Crashpad doesn't recognize aren't found at all, so they appear in no count.",
   "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
   "Performance, query plans and production data volumes are not evaluated.",
 ];
@@ -484,8 +490,10 @@ export async function compareQuery(base: PgSession, cand: PgSession, q: Discover
     }
     if (bOnly.length) notes.push(`the table no longer has ${bOnly.join(", ")} after the migration; stored state was compared on the remaining columns`);
   } else if (q.category === "write") {
+    // Not a full pass: what the write stored is unknown. Marked so it's counted and named.
     const why = b1.stateSkipped ?? c1.stateSkipped ?? "the written table couldn't be identified";
     notes.push(`what the statement left in its table wasn't compared: ${why}; only the result and affected rows were`);
+    return { ...head, params, status: "same", message: "Same result before and after the migration (stored data not compared)", baseline: b1.run, candidate: c1.run, notes, stateNotCompared: why };
   }
   return { ...head, params, status: "same", message: "Same result before and after the migration", baseline: b1.run, candidate: c1.run, notes };
 }
@@ -526,6 +534,7 @@ export async function runQueries(base: PgSession, cand: PgSession, d: { base: Qu
       tested: findings.length,
       compared: findings.filter((f) => f.question === "baseline-query-on-migrated-schema" && (f.status === "same" || f.status === "regression" || f.status === "changed-result")).length,
       same: count("same"),
+      resultOnly: findings.filter((f) => f.status === "same" && f.stateNotCompared).length,
       runsOnMigrated: count("runs-on-migrated"),
       regressions: count("regression"),
       changed: count("changed-result"),
@@ -540,6 +549,20 @@ export async function runQueries(base: PgSession, cand: PgSession, d: { base: Qu
     findings,
     unsupported,
     excluded: d.candidate.excluded,
+    ...(prismaNotice(d.candidate) ? { prismaNotice: prismaNotice(d.candidate) } : {}),
     limits: migrationFailed ? ["A candidate migration failed, so no query was run against the migrated database.", ...METHOD_LIMITS] : METHOD_LIMITS,
   };
+}
+
+/**
+ * A project that depends on Prisma but in which no Prisma model call was recognized. Without
+ * this, a report on such a project would describe its few raw queries as if they were all of
+ * the application's queries.
+ */
+export function prismaNotice(d: QueryDiscovery): string | undefined {
+  if (!d.prismaClient?.length) return undefined;
+  // Listed as not tested already. Limitation: a project where some model calls are recognized and others go
+  // through an unrecognized client gets no notice about the unrecognized ones.
+  if (d.unsupported.some((u) => u.via === "prisma-model")) return undefined;
+  return `The project depends on @prisma/client ${d.prismaClient.join(", ")}, but no Prisma model call was recognized in source. Crashpad recognizes clients created with new PrismaClient() and passed on through imports; it doesn't follow a client provided by dependency injection (for example a NestJS service that extends PrismaClient) or reached through another object's property (db.client.user.findMany()). Model calls may exist that weren't found, and none would have been tested.`;
 }

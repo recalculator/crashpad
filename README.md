@@ -104,7 +104,9 @@ Measured once, on an Apple Silicon Mac with an empty npm cache: installing the a
   - builder chains whose library version differs from Crashpad's;
   - SQL built at runtime;
   - multi-step builders;
-  - unrecognized clients.
+  - SQL text passed to an unrecognized `query()`.
+
+  Other calls on a client Crashpad doesn't recognize aren't found at all, so they appear in no count. That includes Prisma model calls on a client from dependency injection or reached through another object's property; the report says so when a project depends on `@prisma/client` and no model call was recognized (but not when only some of its model calls are recognized).
 
   Each is listed with its file, line and reason, and never counted as passing.
 

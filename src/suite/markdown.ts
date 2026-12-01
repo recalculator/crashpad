@@ -104,6 +104,8 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
     out.push(`| Found in source | Compared on both databases | Same | Different | New, ran on migrated only | Didn't run at baseline | Inconclusive | Not tested (unsupported) |`, "|---|---|---|---|---|---|---|---|");
     out.push(`| ${q.found} | ${q.compared ?? q.tested} | ${q.same} | ${q.regressions + q.changed} | ${q.runsOnMigrated ?? 0} | ${q.couldNotRunAtBaseline} | ${q.inconclusive} | ${q.unsupported} |`, "");
     if (q.clients.length) out.push(`Database clients recognized: ${q.clients.map((c) => `\`${cell(c)}\``).join(", ")}.`, "");
+    if (db.queries.prismaNotice) out.push(`**Prisma model calls:** ${db.queries.prismaNotice}`, "");
+    if (q.resultOnly) out.push(`${q.resultOnly} of the queries counted as the same ${q.resultOnly === 1 ? "is a write" : "are writes"} compared on the result only; what ${q.resultOnly === 1 ? "it" : "they"} stored wasn't compared (see the notes).`, "");
     if (db.queries.unsupported.length) {
       out.push(`<details><summary>${db.queries.unsupported.length} quer(ies) found but not tested</summary>`, "", "| Where | Recognized as | Why not tested |", "|---|---|---|");
       for (const u of db.queries.unsupported.slice(0, 40)) out.push(`| \`${u.origin.path}:${u.origin.line}\` | ${u.via} | ${cell(u.reason)} |`);

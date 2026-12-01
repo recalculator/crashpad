@@ -73,7 +73,7 @@ export const SUPPORT_HTML = `<!doctype html>
     "Builder chains compiled with a library version incompatible with yours, or whose configuration is only known at runtime.",
     "SQL built at runtime: string concatenation with variables, table or column names from variables, Prisma.sql/Prisma.join fragments, postgres.js fragments and helpers.",
     "Builder queries built over several statements (a let variable extended conditionally), and chains that call your own helper functions.",
-    "Clients Crashpad doesn't recognize: class fields, dependency injection, other libraries (TypeORM, MikroORM, Sequelize, Knex, pg-promise). SQL passed to an unrecognized query() is listed as such.",
+    "Clients Crashpad doesn't recognize: class fields, dependency injection, other libraries (TypeORM, MikroORM, Sequelize, Knex, pg-promise). SQL passed to an unrecognized query() is listed as such; other calls on these clients aren't found at all, so they appear in no count. When a project depends on @prisma/client and no Prisma model call was recognized, the report says so.",
     "Queries that don't run on the baseline database with Crashpad's generated inputs.",
   ])}
 

@@ -95,7 +95,7 @@ Every report lists these with the file, line and reason. They're never counted a
   - dependency injection;
   - other libraries: TypeORM, MikroORM, Sequelize, Knex, pg-promise.
 
-  SQL passed to an unrecognized `query()` is listed as such.
+  SQL passed to an unrecognized `query()` is listed as such. Other calls on these clients aren't found at all, so they appear in no count. When a project depends on `@prisma/client` and no Prisma model call was recognized, the report says so. That notice isn't shown once any model call is recognized, so a project where some calls go through a recognized client and others through an unrecognized one gets no notice about the unrecognized ones.
 - **Queries that don't run on the baseline database** with Crashpad's generated inputs.
 
 ## Generated data
