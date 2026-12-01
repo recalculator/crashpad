@@ -1,0 +1,492 @@
+{
+  "formbricks/formbricks": {
+    "dropped": true,
+    "eligibility": {
+      "repository": "formbricks/formbricks",
+      "revision": "aa4a0a55b26fc7a9fcb745f4d453bca141c270b9",
+      "schemasFound": [],
+      "eligible": false,
+      "chosen": null,
+      "rule": "a Prisma schema with a PostgreSQL datasource and at least one migrations/<name>/migration.sql; with several, the one with the most migrations"
+    }
+  },
+  "hoppscotch/hoppscotch": {
+    "static": {
+      "revision": "f690151d3f262c97305f87ddf141c6c39699b21e",
+      "prismaSitesFound": 0,
+      "prismaReconstructed": 0,
+      "prismaNotReconstructed": 0,
+      "sqlResolved": 0,
+      "otherNotTested": 0,
+      "notTestedByReason": {},
+      "callsByModel": {},
+      "prismaSetup": {
+        "schemaPath": null,
+        "schemas": [
+          "./packages/hoppscotch-backend/prisma/schema.prisma",
+          "packages/hoppscotch-backend/prisma/schema.prisma"
+        ],
+        "owners": {
+          "./packages/hoppscotch-backend/prisma/schema.prisma": "./packages/hoppscotch-backend",
+          "packages/hoppscotch-backend/prisma/schema.prisma": "packages/hoppscotch-backend"
+        },
+        "schemaProblem": "several Prisma schemas were found (./packages/hoppscotch-backend/prisma/schema.prisma, packages/hoppscotch-backend/prisma/schema.prisma)",
+        "versions": [
+          {
+            "version": "7.10.1",
+            "from": "pnpm-lock.yaml",
+            "resolved": true
+          }
+        ]
+      },
+      "clients": []
+    },
+    "probe": null,
+    "cases": {
+      "control-1824990": {
+        "kind": "control",
+        "baseline": "a998d6c49393c5ff9ed4cc0bd79cbe997a221b18",
+        "candidate": "1824990980ddc84a0fcb293a787221e906aae005",
+        "exitCode": 0,
+        "headline": "No application query could be compared",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-4789a0f": {
+        "kind": "control",
+        "baseline": "5c46dd9e032d98fadfabb3eeb215c7be9016ed43",
+        "candidate": "4789a0f2fae484aa7bc1233603d66b97b8ebfd8b",
+        "exitCode": 0,
+        "headline": "No application query could be compared",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-654e18f": {
+        "kind": "control",
+        "baseline": "d80ea5d214ad5089e47bb3ba468c879a7f6b8e8a",
+        "candidate": "654e18fce9394f6c3d303717194d60ea770171ec",
+        "exitCode": 0,
+        "headline": "No application query could be compared",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-803e463": {
+        "kind": "control",
+        "baseline": "faf2bfc8ebeed5a0315b8636c39246dc361c6611",
+        "candidate": "803e4633a27be10d80e752d62bd0dab09ed2924a",
+        "exitCode": 0,
+        "headline": "No application query could be compared",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-e63bfe3": {
+        "kind": "control",
+        "baseline": "ce026d5cef1031082b2079df00905385b5a70851",
+        "candidate": "e63bfe372334ad451171e7cb358b5c04e927c7c7",
+        "exitCode": 0,
+        "headline": "No application query could be compared",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      }
+    }
+  },
+  "lukevella/rallly": {
+    "static": {
+      "revision": "3e8acf989b3ded4673bcb61032cf1b87735f6202",
+      "prismaSitesFound": 363,
+      "prismaReconstructed": 0,
+      "prismaNotReconstructed": 363,
+      "sqlResolved": 9,
+      "otherNotTested": 1,
+      "notTestedByReason": {
+        "prisma-model: PrismaClient options that change queries": 363,
+        "prisma-raw: other": 1
+      },
+      "callsByModel": {},
+      "prismaSetup": {
+        "schemaPath": "packages/database/prisma/schema.prisma",
+        "schemas": [
+          "packages/database/prisma/schema.prisma"
+        ],
+        "owners": {
+          "packages/database/prisma/schema.prisma": "packages/database"
+        },
+        "versions": [
+          {
+            "version": "7.8.0",
+            "from": "pnpm-lock.yaml",
+            "resolved": true
+          }
+        ]
+      },
+      "clients": [
+        "Prisma Client (packages/database/prisma/seed.ts:18)",
+        "Prisma Client (packages/database/src/client.ts:13)"
+      ]
+    },
+    "probe": null,
+    "cases": {
+      "control-b43c6f2": {
+        "kind": "control",
+        "baseline": "d0fc19ee98847895900503f96aa72f2fc3fd5203",
+        "candidate": "b43c6f20865c25b6c7f09c83342ed39adb6a9c84",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 369 of 372 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "PrismaClient options that change queries": 362
+          }
+        }
+      },
+      "control-ddfc944": {
+        "kind": "control",
+        "baseline": "3632afd55157b8f4bf58b4b40548cf86bc753ef7",
+        "candidate": "ddfc944376df9304d6aa934985cba6c682b7c540",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 366 of 369 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "PrismaClient options that change queries": 359
+          }
+        }
+      },
+      "control-e444def": {
+        "kind": "control",
+        "baseline": "e8c7cc0aa20ec0b0208e354d1e1a1e9b89708a86",
+        "candidate": "e444def91eb7ce956c1982bdfca6e901ee47a306",
+        "exitCode": 2,
+        "headline": "Migration history was rewritten",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "PrismaClient options that change queries": 359
+          }
+        }
+      },
+      "control-e8c7cc0": {
+        "kind": "control",
+        "baseline": "6b12de334cacd43c9025a75840b88fe0985e47c3",
+        "candidate": "e8c7cc0aa20ec0b0208e354d1e1a1e9b89708a86",
+        "exitCode": 0,
+        "headline": "2 of 2 compared application queries behave the same after the migration; 364 of 366 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "PrismaClient options that change queries": 358
+          }
+        }
+      },
+      "control-fc7c0d7": {
+        "kind": "control",
+        "baseline": "deb0d5d79615970036d5911b0978dc492c2066c4",
+        "candidate": "fc7c0d74d0e1716fb4b310c2dd6c39919f9a72fa",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 1 new query runs on the migrated database; 374 of 378 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "PrismaClient options that change queries": 366
+          }
+        }
+      }
+    }
+  },
+  "umami-software/umami": {
+    "static": {
+      "revision": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a",
+      "prismaSitesFound": 0,
+      "prismaReconstructed": 0,
+      "prismaNotReconstructed": 0,
+      "sqlResolved": 1,
+      "otherNotTested": 0,
+      "notTestedByReason": {},
+      "callsByModel": {},
+      "prismaSetup": {
+        "schemaPath": "prisma/schema.prisma",
+        "schemas": [
+          "prisma/schema.prisma"
+        ],
+        "owners": {
+          "prisma/schema.prisma": "."
+        },
+        "versions": [
+          {
+            "version": "7.10.0",
+            "from": "pnpm-lock.yaml",
+            "resolved": true
+          }
+        ]
+      },
+      "clients": [
+        "Prisma Client (scripts/check-db.js:23)",
+        "Prisma Client (src/lib/prisma.ts:893)",
+        "Prisma Client (src/lib/prisma.ts:911)"
+      ]
+    },
+    "probe": null,
+    "cases": {
+      "control-1e7eafa": {
+        "kind": "control",
+        "baseline": "559e3c607c23d2c72d9bd4f6481bda428255323c",
+        "candidate": "1e7eafa59e22b8d1c45af01c8a771dd5d6dc5c2e",
+        "exitCode": 0,
+        "headline": "1 of 1 compared application query behaves the same after the migration",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-4a01463": {
+        "kind": "control",
+        "baseline": "4f906072ce36ef52467d20feb647119fc2698716",
+        "candidate": "4a01463b640ac218e17f078d8e01aa73cd0124f9",
+        "exitCode": 0,
+        "headline": "1 of 1 compared application query behaves the same after the migration",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-af1b6c6": {
+        "kind": "control",
+        "baseline": "c0ea3aefbee7a3429ee2f824b06dc4a9dbe0b7e1",
+        "candidate": "af1b6c6efcadd65136a9ec3db6b8ec20962a8a69",
+        "exitCode": 0,
+        "headline": "1 of 1 compared application query behaves the same after the migration; 1 new query runs on the migrated database",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-ba2aa48": {
+        "kind": "control",
+        "baseline": "d7042c141b80a10e0f451b2bfb67a18a2bab5719",
+        "candidate": "ba2aa48546534c55e9b8174667b4f266fe9d9ea2",
+        "exitCode": 0,
+        "headline": "1 of 1 compared application query behaves the same after the migration",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      },
+      "control-ec0ff50": {
+        "kind": "control",
+        "baseline": "ca661c7057984aa98ed4f7083d84dae2f65bfcb0",
+        "candidate": "ec0ff50388c264ed8ce46f00967e92f7e71476ae",
+        "exitCode": 0,
+        "headline": "1 of 1 compared application query behaves the same after the migration",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+          "dirty": false
+        },
+        "prisma": null,
+        "statuses": {
+          "same": 0,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 0,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {}
+        }
+      }
+    }
+  }
+}

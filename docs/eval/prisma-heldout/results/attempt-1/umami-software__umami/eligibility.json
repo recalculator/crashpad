@@ -1,0 +1,20 @@
+{
+  "repository": "umami-software/umami",
+  "revision": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a",
+  "schemasFound": [
+    {
+      "schema": "prisma/schema.prisma",
+      "migrations": "prisma/migrations",
+      "count": 27,
+      "provider": "postgresql"
+    }
+  ],
+  "eligible": true,
+  "chosen": {
+    "schema": "prisma/schema.prisma",
+    "migrations": "prisma/migrations",
+    "count": 27,
+    "provider": "postgresql"
+  },
+  "rule": "a Prisma schema with a PostgreSQL datasource and at least one migrations/<name>/migration.sql; with several, the one with the most migrations"
+}

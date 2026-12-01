@@ -1,0 +1,37 @@
+{
+  "exitCode": 0,
+  "headline": "1 of 1 compared application query behaves the same after the migration; 1 new query runs on the migrated database",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/20_add_heatmap/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 2,
+    "tested": 2,
+    "compared": 1,
+    "same": 1,
+    "runsOnMigrated": 1,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 0,
+    "candidateQueries": 1,
+    "excludedFiles": 25,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (scripts/check-db.js:23)",
+      "Prisma Client (src/lib/prisma.ts:378)",
+      "Prisma Client (src/lib/prisma.ts:396)",
+      "Prisma Client (src/lib/prisma.ts:556)",
+      "Prisma Client (src/lib/prisma.ts:574)"
+    ]
+  },
+  "data": {
+    "rows": 68,
+    "failedTables": []
+  }
+}

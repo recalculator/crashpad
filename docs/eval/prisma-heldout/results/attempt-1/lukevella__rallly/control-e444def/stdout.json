@@ -1,0 +1,36 @@
+{
+  "exitCode": 2,
+  "headline": "Migration history was rewritten",
+  "newMigrations": [
+    {
+      "file": "packages/database/prisma/migrations/20261112111748_add_api_usage/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 367,
+    "tested": 7,
+    "compared": 2,
+    "same": 2,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 5,
+    "inconclusive": 0,
+    "unsupported": 360,
+    "candidateQueries": 0,
+    "excludedFiles": 134,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (packages/database/prisma/seed.ts:18)",
+      "Prisma Client (packages/database/src/client.ts:13)"
+    ]
+  },
+  "data": {
+    "rows": 143,
+    "failedTables": [
+      "public.instance_settings"
+    ]
+  }
+}

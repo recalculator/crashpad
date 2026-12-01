@@ -1,0 +1,31 @@
+{
+  "exitCode": 0,
+  "headline": "No application query could be compared",
+  "newMigrations": [
+    {
+      "file": "packages/hoppscotch-backend/prisma/migrations/20260713090000_mock_server_gql_examples/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 0,
+    "tested": 0,
+    "compared": 0,
+    "same": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 0,
+    "candidateQueries": 0,
+    "excludedFiles": 59,
+    "stoppedEarly": null,
+    "clients": []
+  },
+  "data": {
+    "rows": 92,
+    "failedTables": []
+  }
+}

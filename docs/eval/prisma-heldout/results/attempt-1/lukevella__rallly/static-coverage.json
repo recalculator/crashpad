@@ -1,0 +1,33 @@
+{
+  "revision": "3e8acf989b3ded4673bcb61032cf1b87735f6202",
+  "prismaSitesFound": 363,
+  "prismaReconstructed": 0,
+  "prismaNotReconstructed": 363,
+  "sqlResolved": 9,
+  "otherNotTested": 1,
+  "notTestedByReason": {
+    "prisma-model: PrismaClient options that change queries": 363,
+    "prisma-raw: other": 1
+  },
+  "callsByModel": {},
+  "prismaSetup": {
+    "schemaPath": "packages/database/prisma/schema.prisma",
+    "schemas": [
+      "packages/database/prisma/schema.prisma"
+    ],
+    "owners": {
+      "packages/database/prisma/schema.prisma": "packages/database"
+    },
+    "versions": [
+      {
+        "version": "7.8.0",
+        "from": "pnpm-lock.yaml",
+        "resolved": true
+      }
+    ]
+  },
+  "clients": [
+    "Prisma Client (packages/database/prisma/seed.ts:18)",
+    "Prisma Client (packages/database/src/client.ts:13)"
+  ]
+}

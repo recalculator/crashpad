@@ -1,0 +1,30 @@
+{
+  "revision": "f690151d3f262c97305f87ddf141c6c39699b21e",
+  "prismaSitesFound": 0,
+  "prismaReconstructed": 0,
+  "prismaNotReconstructed": 0,
+  "sqlResolved": 0,
+  "otherNotTested": 0,
+  "notTestedByReason": {},
+  "callsByModel": {},
+  "prismaSetup": {
+    "schemaPath": null,
+    "schemas": [
+      "./packages/hoppscotch-backend/prisma/schema.prisma",
+      "packages/hoppscotch-backend/prisma/schema.prisma"
+    ],
+    "owners": {
+      "./packages/hoppscotch-backend/prisma/schema.prisma": "./packages/hoppscotch-backend",
+      "packages/hoppscotch-backend/prisma/schema.prisma": "packages/hoppscotch-backend"
+    },
+    "schemaProblem": "several Prisma schemas were found (./packages/hoppscotch-backend/prisma/schema.prisma, packages/hoppscotch-backend/prisma/schema.prisma)",
+    "versions": [
+      {
+        "version": "7.10.1",
+        "from": "pnpm-lock.yaml",
+        "resolved": true
+      }
+    ]
+  },
+  "clients": []
+}
