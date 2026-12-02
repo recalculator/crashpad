@@ -1,0 +1,52 @@
+{
+  "name": "Prisma model calls: release evaluation (repositories selected mechanically 2026-12-02; implementation frozen as of ea2f70d)",
+  "out": "docs/eval/prisma-release/results",
+  "repositories": [
+    {
+      "repository": "pdovhomilja/nextcrm-app",
+      "revision": "0d8c0dfac66a842e3de0ab479ca1482ef556fee7"
+    },
+    {
+      "repository": "crawlseo/crawlseo",
+      "revision": "4d8d7ea2b9e7789078e1d415d50aea38eab7bf9b"
+    },
+    {
+      "repository": "velobase/velobase-harness",
+      "revision": "edeebbe543ccaa254d8796ef72ba93943d6cebfd"
+    },
+    {
+      "repository": "aulianza/aulianza.id",
+      "revision": "e80405a8f5aeb87b0446ed60955310701044f88f"
+    },
+    {
+      "repository": "premieroctet/next-admin",
+      "revision": "831bd29d6e3197465536dc4e43cc8d317b3693a9"
+    },
+    {
+      "repository": "prod-forge/backend",
+      "revision": "4017f5a1f399bb73ee3e652962f6fbdc8df45f34"
+    }
+  ],
+  "controls": 0,
+  "fidelity": {
+    "sample": 40,
+    "seed": 20261203
+  },
+  "cases": [
+    "unchanged",
+    "additive",
+    "breaking-rename",
+    "breaking-required"
+  ],
+  "probe": "executed",
+  "budget": {
+    "caseMinutes": 20,
+    "repositoryMinutes": 90
+  },
+  "acceptance": {
+    "coverageMinCompared": 25,
+    "coverageMinShare": 0.5,
+    "fidelityMinSample": 40,
+    "detectionMinTested": 2
+  }
+}
