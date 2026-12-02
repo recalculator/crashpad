@@ -40,6 +40,13 @@ interface Protocol {
   fidelity: { sample: number; seed: number };
   /** Case kinds to run (default: all); "control" for controls. */
   cases?: string[];
+  /**
+   * "executed": synthetic cases target what the unchanged case actually ran. additive and breaking-rename use the
+   * column referenced by the most compared calls (not a primary key) and its table; breaking-required uses the table
+   * with the most inserts that ran at baseline. A case with no such target isn't run and is marked untested.
+   * Default ("static"): the probe model is the one with the most reconstructed calls.
+   */
+  probe?: "static" | "executed";
   /** Runtime budgets, minutes. A case over its budget is stopped and reported as timed out; a repository over its budget runs no further cases. */
   budget?: { caseMinutes: number; repositoryMinutes: number };
 }
@@ -205,17 +212,105 @@ for (const repo of proto.repositories) {
   fs.writeFileSync(path.join(outDir, "probe.json"), `${JSON.stringify({ rule: "model with the most reconstructed calls at the revision (ties: alphabetical); first plain scalar column in declaration order", topProp: topProp ?? null, probe }, null, 2)}\n`);
   const unchanged = commitFiles(repoDir, revision, {}, "Crashpad evaluation: unchanged");
   runCase(path.join(outDir, "unchanged"), { id: `${slug}-unchanged`, kind: "unchanged", baseline: revision, candidate: unchanged, ...caseBase, synthetic: { sql: null, expect: "every compared call the same: nothing changed" } }, { CRASHPAD_PRISMA_FIDELITY: `${proto.fidelity.sample}:${proto.fidelity.seed}` });
+  const mig = (kind: string, sql: string) => ({ [`${migrations}/99990101000000_crashpad_${kind.replace(/-/g, "_")}/migration.sql`]: `-- Crashpad evaluation (${kind}); not part of the project.\n${sql}\n` });
+  if (proto.probe === "executed") {
+    executedProbes(outDir, slug, revision, text, caseBase, mig);
+    continue;
+  }
   if (!probe) continue;
   const t = `${q(probe.schema)}.${q(probe.table)}`;
-  const mig = (kind: string, sql: string) => ({ [`${migrations}/99990101000000_crashpad_${kind.replace(/-/g, "_")}/migration.sql`]: `-- Crashpad evaluation (${kind}); not part of the project.\n${sql}\n` });
+  const mig0 = (kind: string, sql: string) => ({ [`${migrations}/99990101000000_crashpad_${kind.replace(/-/g, "_")}/migration.sql`]: `-- Crashpad evaluation (${kind}); not part of the project.\n${sql}\n` });
   const synthetic: { kind: string; sql: string; expect: string }[] = [
     { kind: "additive", sql: `ALTER TABLE ${t} ADD COLUMN "crashpad_probe" TEXT;`, expect: "no regression or changed result from the migration" },
     ...(probe.column ? [{ kind: "breaking-rename", sql: `ALTER TABLE ${t} RENAME COLUMN ${q(probe.column)} TO ${q(`${probe.column}_crashpad_renamed`)};`, expect: `calls that read or write ${probe.table}.${probe.column} with the baseline client fail after the migration` }] : []),
     { kind: "breaking-required", sql: `ALTER TABLE ${t} ADD COLUMN "crashpad_required" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE ${t} ALTER COLUMN "crashpad_required" DROP DEFAULT;`, expect: `creates on ${probe.table} with the baseline client fail after the migration` },
   ];
   for (const s of synthetic) {
-    const sha = commitFiles(repoDir, revision, mig(s.kind, s.sql), `Crashpad evaluation: ${s.kind}`);
+    const sha = commitFiles(repoDir, revision, mig0(s.kind, s.sql), `Crashpad evaluation: ${s.kind}`);
     runCase(path.join(outDir, s.kind), { id: `${slug}-${s.kind}`, kind: s.kind, baseline: revision, candidate: sha, ...caseBase, synthetic: { model: probe.name, table: probe.table, column: probe.column, sql: s.sql, expect: s.expect } });
+  }
+}
+
+/** Primary-key columns per table, read from the schema text (@id, @@id, @map/@@map). */
+function primaryKeys(text: string): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const m of text.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
+    const block = m[2]!;
+    const table = /@@map\(\s*"([^"]+)"\s*\)/.exec(block)?.[1] ?? m[1]!;
+    const col = new Map<string, string>();
+    const pk = new Set<string>();
+    for (const raw of block.split("\n")) {
+      const line = raw.replace(/\/\/.*$/, "").trim();
+      const f = /^(\w+)\s+\w+/.exec(line);
+      if (!f || line.startsWith("@@")) continue;
+      col.set(f[1]!, /@map\(\s*"([^"]+)"\s*\)/.exec(line)?.[1] ?? f[1]!);
+      if (/@id\b/.test(line)) pk.add(col.get(f[1]!)!);
+    }
+    const compound = /@@id\(\s*(?:fields:\s*)?\[([^\]]*)\]/.exec(block)?.[1];
+    if (compound) for (const n of compound.split(",").map((x) => x.trim())) pk.add(col.get(n) ?? n);
+    out.set(table, pk);
+  }
+  return out;
+}
+
+/**
+ * Synthetic cases aimed at what the unchanged case ran (probe "executed"). Each target and its rule is recorded in
+ * probe.json; a case without a target is written as untested and not run.
+ */
+function executedProbes(outDir: string, slug: string, revision: string, schemaText: string, caseBase: Record<string, unknown>, mig: (kind: string, sql: string) => Record<string, string>): void {
+  const rep = fs.existsSync(path.join(outDir, "unchanged", "report.json")) ? JSON.parse(fs.readFileSync(path.join(outDir, "unchanged", "report.json"), "utf8")) : null;
+  const findings = ((rep?.report?.queries?.findings ?? []) as { via: string; question: string; status: string; sql: string; baseline?: { status?: string } }[]).filter((f) => f.via === "prisma-model" && f.question === "baseline-query-on-migrated-schema");
+  const compared = findings.filter((f) => ["same", "regression", "changed-result"].includes(f.status));
+  const pks = primaryKeys(schemaText);
+  const refs = new Map<string, { schema: string; table: string; column: string; calls: number }>();
+  for (const f of compared) {
+    const seen = new Set<string>();
+    for (const m of f.sql.matchAll(/"([^"]+)"\."([^"]+)"\."([^"]+)"/g)) {
+      const [, schema, table, column] = m as unknown as [string, string, string, string];
+      if (pks.get(table)?.has(column)) continue;
+      const k = `${schema}\u0000${table}\u0000${column}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const r = refs.get(k) ?? { schema, table, column, calls: 0 };
+      r.calls++;
+      refs.set(k, r);
+    }
+  }
+  const rename = [...refs.values()].sort((a, b) => b.calls - a.calls || `${a.table}.${a.column}`.localeCompare(`${b.table}.${b.column}`))[0] ?? null;
+  const inserts = new Map<string, { schema: string; table: string; calls: number }>();
+  for (const f of findings) {
+    if (f.status === "could-not-run-at-baseline" || !["same", "regression", "changed-result"].includes(f.status)) continue;
+    const m = /INSERT INTO "([^"]+)"\."([^"]+)"/.exec(f.sql);
+    if (!m) continue;
+    const k = `${m[1]}\u0000${m[2]}`;
+    const r = inserts.get(k) ?? { schema: m[1]!, table: m[2]!, calls: 0 };
+    r.calls++;
+    inserts.set(k, r);
+  }
+  const required = [...inserts.values()].sort((a, b) => b.calls - a.calls || a.table.localeCompare(b.table))[0] ?? null;
+  fs.writeFileSync(path.join(outDir, "probe.json"), `${JSON.stringify({ rule: "executed: the non-primary-key column referenced by the most compared calls in the unchanged case (additive and breaking-rename, on its table); the table with the most inserts compared in the unchanged case (breaking-required); ties alphabetical", rename, required, comparedInUnchanged: compared.length }, null, 2)}\n`);
+  const untested = (kind: string, why: string) => {
+    const dir = path.join(outDir, kind);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "case.json"), `${JSON.stringify({ id: `${slug}-${kind}`, kind, ...caseBase, untested: why }, null, 2)}\n`);
+    fs.writeFileSync(path.join(dir, "UNTESTED.txt"), `${why}\n`);
+    process.stderr.write(`  ${slug}-${kind}: untested (${why})\n`);
+  };
+  const qt = (schema: string, table: string) => `${q(schema)}.${q(table)}`;
+  const cases: { kind: string; sql: string; expect: string; target: Record<string, unknown> }[] = [];
+  if (rename) {
+    cases.push({ kind: "additive", sql: `ALTER TABLE ${qt(rename.schema, rename.table)} ADD COLUMN "crashpad_probe" TEXT;`, expect: "no regression or changed result from the migration", target: { table: rename.table } });
+    cases.push({ kind: "breaking-rename", sql: `ALTER TABLE ${qt(rename.schema, rename.table)} RENAME COLUMN ${q(rename.column)} TO ${q(`${rename.column}_crashpad_renamed`)};`, expect: `the ${rename.calls} compared calls that use "${rename.table}"."${rename.column}" fail with the baseline client after the migration; no other call is flagged`, target: { table: rename.table, column: rename.column, affectedCalls: rename.calls } });
+  } else {
+    untested("additive", "no compared call in the unchanged case, so there is no table a query was seen to use");
+    untested("breaking-rename", "no compared call in the unchanged case references a non-primary-key column");
+  }
+  if (required) cases.push({ kind: "breaking-required", sql: `ALTER TABLE ${qt(required.schema, required.table)} ADD COLUMN "crashpad_required" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE ${qt(required.schema, required.table)} ALTER COLUMN "crashpad_required" DROP DEFAULT;`, expect: `the ${required.calls} compared inserts into ${required.table} fail with the baseline client after the migration`, target: { table: required.table, affectedCalls: required.calls } });
+  else untested("breaking-required", "no insert was compared in the unchanged case");
+  for (const c of cases) {
+    if (onlyCases && !onlyCases.has(c.kind)) continue;
+    const sha = commitFiles(path.join(cache, slug), revision, mig(c.kind, c.sql), `Crashpad evaluation: ${c.kind}`);
+    runCase(path.join(outDir, c.kind), { id: `${slug}-${c.kind}`, kind: c.kind, baseline: revision, candidate: sha, ...caseBase, synthetic: { ...c.target, sql: c.sql, expect: c.expect } });
   }
 }
 process.stderr.write("done\n");
