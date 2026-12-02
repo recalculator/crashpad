@@ -12,6 +12,19 @@ This is what has been validated, how, and what has not. Dates are 2026-11-26 and
 
 Not tested: PostgreSQL 13–15 and 17+, and Windows. Crashpad needs PostgreSQL 13+ for `DROP DATABASE … WITH (FORCE)`. npm 11 prints harmless `allow-scripts` warnings (for `fsevents`, and for Crashpad's own build script when it is installed from Git or an archive).
 
+## Compatibility pass after held-out evaluation 2 (draft PR #19, 2026-12-02)
+
+| What | How | Result |
+|---|---|---|
+| List-column filters | Prisma 7.10.1 integration test: `has`, `hasSome` with elements, `hasSome` with a whole runtime list, `hasEvery` | ✅. **Negative check:** on the frozen runner (`1aa2653`) the test fails with Prisma rejecting `hasSome: [ [] ]`, as in the evaluation. |
+| tsconfig inheritance | Unit test with an Nx layout (an alias only in `tsconfig.base.json`; an `extends` chain) | ✅; fails without the fix. Known limitation: aliases form one list, not one per config. |
+| Several client generators | Unit tests for selection by import, plus the "can't tell" reason; Prisma 7.10.1 integration test with two generators | ✅ |
+| Monorepo targets | Unit tests: a comp-like layout chooses `packages/db`; two packages with migrations, or none, give no target, with the candidates | ✅ |
+| Baseline schema/migration disagreement | Prisma 7.10.1 integration test (a schema field without a migration): a missing-column incompatibility with the schema line, the calls and the failed SQL; never a regression | ✅ |
+| Full suite | macOS, Node 26.3.1, PostgreSQL 16.14, at `57f0db3` | ✅ 381/381 |
+| CI | Run 46787107645 at `c01416b` | ✅ every job (Node 22.x, Node 24.x, PostgreSQL 13–18) |
+| Development set 3 | `docs/eval/prisma-dev3` | Compared 242 calls (155 before); fidelity 80/80 |
+
 ## Next Prisma milestone (branch `feat/prisma-next`, draft PR #19, 2026-12-01)
 
 Not released; public claims unchanged. Development results: [docs/eval/prisma-dev2](eval/prisma-dev2/README.md). The four repositories evaluated in held-out attempt 1 are now **development** repositories; no new held-out set has been pinned.
