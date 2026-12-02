@@ -1,0 +1,9 @@
+{
+  "id": "trycompai__comp-control-f93f72f",
+  "kind": "control",
+  "baseline": "b2de9173ce81a162cde6c1b00e436f859df28673",
+  "candidate": "f93f72f731c75e3f8b99fbfed718133987dba594",
+  "repository": "trycompai/comp",
+  "projectDir": "packages/db",
+  "selectedBy": "most recent first-parent commits at or before 5f610275bdaf that add a migration.sql"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Post-evaluation development run: next-admin after the adapter 6.12 fix (NOT part of the release evaluation; the frozen evaluation and its acceptance.json are unchanged)",
+  "out": "docs/eval/prisma-postrelease-dev/results",
+  "repositories": [
+    {
+      "repository": "premieroctet/next-admin",
+      "revision": "831bd29d6e3197465536dc4e43cc8d317b3693a9"
+    }
+  ],
+  "controls": 0,
+  "fidelity": {
+    "sample": 40,
+    "seed": 20261203
+  },
+  "cases": [
+    "unchanged",
+    "additive",
+    "breaking-rename",
+    "breaking-required"
+  ],
+  "probe": "executed",
+  "budget": {
+    "caseMinutes": 20,
+    "repositoryMinutes": 90
+  },
+  "acceptance": {
+    "coverageMinCompared": 25,
+    "coverageMinShare": 0.5,
+    "fidelityMinSample": 40,
+    "detectionMinTested": 2
+  }
+}

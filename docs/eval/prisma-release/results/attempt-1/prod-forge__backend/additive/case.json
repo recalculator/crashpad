@@ -1,0 +1,13 @@
+{
+  "id": "prod-forge__backend-additive",
+  "kind": "additive",
+  "baseline": "4017f5a1f399bb73ee3e652962f6fbdc8df45f34",
+  "candidate": "c1893eb2a772b0026bff674d091f26710d2d1bc2",
+  "repository": "prod-forge/backend",
+  "projectDir": ".",
+  "synthetic": {
+    "table": "Todo",
+    "sql": "ALTER TABLE \"public\".\"Todo\" ADD COLUMN \"crashpad_probe\" TEXT;",
+    "expect": "no regression or changed result from the migration"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "revision": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "prismaSitesFound": 960,
+  "prismaReconstructed": 0,
+  "prismaNotReconstructed": 960,
+  "sqlResolved": 3,
+  "otherNotTested": 1,
+  "notTestedByReason": {
+    "prisma-model: the client is extended with excludeLockedUsersExtension": 960,
+    "prisma-raw: interpolates a SQL fragment or helper ": 1
+  },
+  "callsByModel": {},
+  "prismaSetup": null,
+  "clients": [
+    "Prisma Client (packages/prisma/index.ts:48)"
+  ]
+}

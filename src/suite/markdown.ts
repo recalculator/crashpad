@@ -104,8 +104,22 @@ export function renderSuiteMarkdown(r: SuiteReport, opts: { title?: string; maxD
     out.push(`| Found in source | Compared on both databases | Same | Different | New, ran on migrated only | Didn't run at baseline | Inconclusive | Not tested (unsupported) |`, "|---|---|---|---|---|---|---|---|");
     out.push(`| ${q.found} | ${q.compared ?? q.tested} | ${q.same} | ${q.regressions + q.changed} | ${q.runsOnMigrated ?? 0} | ${q.couldNotRunAtBaseline} | ${q.inconclusive} | ${q.unsupported} |`, "");
     if (q.clients.length) out.push(`Database clients recognized: ${q.clients.map((c) => `\`${cell(c)}\``).join(", ")}.`, "");
-    if (db.queries.prismaNotice) out.push(`**Prisma model calls:** ${db.queries.prismaNotice}`, "");
+    const pz = db.queries.prisma;
+    if (!pz && db.queries.prismaNotice) out.push(`**Prisma model calls:** ${db.queries.prismaNotice}`, "");
     if (q.resultOnly) out.push(`${q.resultOnly} of the queries counted as the same ${q.resultOnly === 1 ? "is a write" : "are writes"} compared on the result only; what ${q.resultOnly === 1 ? "it" : "they"} stored wasn't compared (see the notes).`, "");
+    for (const inc of pz?.baselineIncompatibilities ?? []) {
+      const where = inc.declaredAt ? ` (declared at \`${inc.declaredAt.file}:${inc.declaredAt.line}\`: \`${cell(inc.declaredAt.text)}\`)` : "";
+      const eg = inc.examples[0] ? `, for example \`${inc.examples[0].at}\`: \`${cell(inc.examples[0].sql.slice(0, 160))}\`` : "";
+      out.push(`**Schema and migrations disagree at the baseline:** the client generated from the baseline schema expects ${inc.kind === "missing-column" ? "column" : "table"} \`${inc.object}\`${where}, which the database built from the baseline migrations doesn't have. ${inc.calls} call(s) couldn't run because of it${eg}. This isn't a change made by the candidate, and this run doesn't show whether a deployed database has ${inc.kind === "missing-column" ? "the column" : "the table"}.`, "");
+    }
+    if (pz) {
+      const side = pz.baseline.problem ? `weren't run: ${pz.baseline.problem}` : `ran through Prisma ${pz.baseline.version}'s own engine (version from ${pz.baseline.versionFrom}), with a client generated from \`${pz.baseline.schemaPath}\` at the baseline${pz.candidate && !pz.candidate.problem ? " (calls new in this change: from the candidate schema)" : ""}`;
+      out.push(`**Prisma model calls:** ${pz.found} call site(s) found, ${pz.extracted} reconstructed from source, ${pz.ran} run${pz.variants ? ` (${pz.variants.calls} of them are argument variants of ${pz.variants.sites} call site(s) that choose between query parts at runtime; each variant is a query the application can send)` : ""}. They ${side}.`, "");
+      if (pz.ran) {
+        const n = (k: string) => pz.inputSources[k] ?? 0;
+        out.push(`**Synthetic inputs:** ${pz.withChosenInputs} of the ${pz.ran} calls run used values Crashpad chose for runtime inputs (${n("sampled-from-data")} sampled from the generated data, ${n("generated")} generated, ${n("default")} fixed defaults for take/skip/sort/increments; ${n("literal")} values came from the source). A call that behaves the same is evidence for those inputs, not for every value the application sends.`, "");
+      }
+    }
     if (db.queries.unsupported.length) {
       out.push(`<details><summary>${db.queries.unsupported.length} quer(ies) found but not tested</summary>`, "", "| Where | Recognized as | Why not tested |", "|---|---|---|");
       for (const u of db.queries.unsupported.slice(0, 40)) out.push(`| \`${u.origin.path}:${u.origin.line}\` | ${u.via} | ${cell(u.reason)} |`);

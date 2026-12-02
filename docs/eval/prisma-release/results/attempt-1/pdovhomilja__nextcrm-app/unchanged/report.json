@@ -1,0 +1,145 @@
+{
+  "case": {
+    "id": "pdovhomilja__nextcrm-app-unchanged",
+    "kind": "unchanged",
+    "baseline": "0d8c0dfac66a842e3de0ab479ca1482ef556fee7",
+    "candidate": "7bdda620d2747238aff1ee360dec9b7175ddc3b8",
+    "repository": "pdovhomilja/nextcrm-app",
+    "projectDir": ".",
+    "synthetic": {
+      "sql": null,
+      "expect": "every compared call the same: nothing changed"
+    }
+  },
+  "crashpad": {
+    "version": "0.5.0-beta.1",
+    "commit": "c3f51511742e69bd40eb27605bdfeafedfb7298a",
+    "dirty": false
+  },
+  "postgres": 160014,
+  "ranAt": "2026-12-02T03:01:27.230Z",
+  "durationMs": 139499,
+  "exitCode": 2,
+  "headline": "Could not complete: Baseline setup failed in prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+  "discoveryFacts": [
+    "Node.js project (package.json) using pnpm with pnpm-lock.yaml",
+    "build script: prisma generate && prisma migrate deploy && next build",
+    "start script: next start",
+    "test script: jest",
+    "PostgreSQL client dependency: pg",
+    "Prisma migrations (prisma/migrations, 59 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source",
+    "environment declared in .env.example (23 variable(s); a dotenv example does not mark variables required, so startup decides)",
+    "port variable: PORT (`next start` reads it)"
+  ],
+  "report": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-12-02T03:01:27.111Z",
+    "durationMs": 7858,
+    "project": ".",
+    "base": {
+      "ref": "0d8c0dfac66a842e3de0ab479ca1482ef556fee7",
+      "commit": "0d8c0dfac66a842e3de0ab479ca1482ef556fee7"
+    },
+    "candidate": {
+      "label": "7bdda620d274",
+      "commit": "7bdda620d2747238aff1ee360dec9b7175ddc3b8"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 2,
+    "status": "error",
+    "headline": "Could not complete: Baseline setup failed in prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+    "problems": [
+      {
+        "kind": "baseline",
+        "message": "Baseline setup failed in prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available"
+      }
+    ],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "prisma/migrations/0_init/migration.sql",
+        "prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql",
+        "prisma/migrations/20260320000001_add_api_tokens/migration.sql",
+        "prisma/migrations/20260323000000_add_contact_enrichment/migration.sql",
+        "prisma/migrations/20260323000001_add_api_keys/migration.sql",
+        "prisma/migrations/20260325000000_campaigns_module/migration.sql",
+        "prisma/migrations/20260325000001_drop_system_modules_enabled/migration.sql",
+        "prisma/migrations/20260325000002_add_email_module/migration.sql",
+        "prisma/migrations/20260325000010_add_target_enrichment_fields/migration.sql",
+        "prisma/migrations/20260327000001_crm_settings_db_backed/migration.sql",
+        "prisma/migrations/20260328000000_add_crm_activities/migration.sql",
+        "prisma/migrations/20260328000001_add_soft_delete_columns/migration.sql",
+        "prisma/migrations/20260328000002_add_crm_audit_log/migration.sql",
+        "prisma/migrations/20260331000000_resolve_drift/migration.sql",
+        "prisma/migrations/20260331000001_add_report_config_and_schedule/migration.sql",
+        "prisma/migrations/20260401000000_add_better_auth_tables_and_role/migration.sql",
+        "prisma/migrations/20260401000001_add_better_auth_user_fields/migration.sql",
+        "prisma/migrations/20260403000000_documents_enrichment/migration.sql",
+        "prisma/migrations/20260404000000_fix_better_auth_id_defaults/migration.sql",
+        "prisma/migrations/20260404120000_add_currency_support/migration.sql",
+        "prisma/migrations/20260404150000_add_currency_support/migration.sql",
+        "prisma/migrations/20260405070547_add_products_module/migration.sql",
+        "prisma/migrations/20260405150000_add_line_items/migration.sql",
+        "prisma/migrations/20260406120000_cleanup_dead_models_and_bigint/migration.sql",
+        "prisma/migrations/20260406180000_soft_delete_universal/migration.sql",
+        "prisma/migrations/20260406190000_soft_delete_documents_target_lists/migration.sql",
+        "prisma/migrations/20260411120000_make_tasks_comments_task_nullable/migration.sql",
+        "prisma/migrations/20260415164939_invoices_module/migration.sql",
+        "prisma/migrations/20260415165125_invoices_search/migration.sql",
+        "prisma/migrations/20260415180233_invoices_fks_and_indexes/migration.sql",
+        "prisma/migrations/20260415180234_invoices_search_line_items/migration.sql",
+        "prisma/migrations/20260415180235_invoices_money_check/migration.sql",
+        "prisma/migrations/20260418000000_add_crm_target_contact/migration.sql",
+        "prisma/migrations/20260420120000_consolidate_invoice_currencies/migration.sql",
+        "prisma/migrations/20260421064232_invoice_settings_company_fields/migration.sql",
+        "prisma/migrations/20260501165804_canonical_roles_backfill/migration.sql",
+        "prisma/migrations/20260504120000_authz_phase_f_role_enum/migration.sql",
+        "prisma/migrations/20260504120100_authz_phase_f_drop_legacy_admin_flags/migration.sql",
+        "prisma/migrations/20260505120000_authz_phase_f1_drop_legacy_created_by/migration.sql",
+        "prisma/migrations/20260716132054_aqunama_p1_optout_and_delivery_deadline/migration.sql",
+        "prisma/migrations/20260718082225_aqunama_p2_stage_kind_task_opportunity/migration.sql",
+        "prisma/migrations/20260719071501_aqunama_p3_approval_and_case_study/migration.sql",
+        "prisma/migrations/20260719130047_aqunama_p4_calendar_sync/migration.sql",
+        "prisma/migrations/20260719203102_aqunama_p4c_scope_level/migration.sql",
+        "prisma/migrations/20260805120000_add_email_account_allow_self_signed_tls/migration.sql",
+        "prisma/migrations/20261005000000_add_plugin_tables/migration.sql",
+        "prisma/migrations/20261008000000_plugin_audit_log/migration.sql",
+        "prisma/migrations/20261009000000_audit_imported_cancelled/migration.sql",
+        "prisma/migrations/20261010000000_activity_type_visit/migration.sql",
+        "prisma/migrations/20261011000000_price_lists/migration.sql",
+        "prisma/migrations/20261012000000_orders/migration.sql",
+        "prisma/migrations/20261013000000_order_date/migration.sql",
+        "prisma/migrations/20261014000000_catalog_external/migration.sql",
+        "prisma/migrations/20261018000000_partner_role/migration.sql",
+        "prisma/migrations/20261029000000_session_impersonated_by/migration.sql",
+        "prisma/migrations/20261104000000_recredit_deals_from_deleted_campaigns/migration.sql",
+        "prisma/migrations/20261105000000_mark_finished_campaigns_sent/migration.sql",
+        "prisma/migrations/20261114000000_account_external_ref/migration.sql",
+        "prisma/migrations/20261114120000_language_nb/migration.sql"
+      ],
+      "new": []
+    },
+    "history": [],
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Proposed next milestone: Prisma model-query coverage
 
-**Status:** proposal, not started.
+**Status:** implemented on branch `feat/prisma-model-coverage` (PR #17, not merged) for Prisma 4.7–6.x. Evaluated on two development repositories and four held-out repositories; on the held-out set no model call could be tested, because all four use Prisma 7. Results: [held-out](../eval/prisma-heldout/README.md), [development](../eval/prisma-dev/README.md). The proposal below is kept as written.
 
 ## Problem
 

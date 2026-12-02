@@ -1,0 +1,7 @@
+{
+  "query": "prisma language:TypeScript stars:>=300 pushed:>=2026-09-01 archived:false fork:false",
+  "count": 6,
+  "exclude": ["documenso/documenso", "calcom/cal.com", "calcom/cal.diy", "formbricks/formbricks", "hoppscotch/hoppscotch", "lukevella/rallly", "umami-software/umami", "elie222/inbox-zero", "ghostfolio/ghostfolio", "Snouzy/workout-cool", "trycompai/comp"],
+  "out": "docs/eval/prisma-release/selected.json",
+  "supported": { "min": [4, 7], "belowMajor": 8 }
+}

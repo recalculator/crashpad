@@ -1,0 +1,15 @@
+{
+  "id": "documenso__documenso-breaking-required",
+  "kind": "breaking-required",
+  "repository": "documenso/documenso",
+  "baseline": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+  "candidate": "2d68f845f6666ccb376f51f5cbe7a16202357b16",
+  "projectDir": "packages",
+  "synthetic": {
+    "model": "Document",
+    "table": "Document",
+    "column": "qrToken",
+    "sql": "ALTER TABLE \"public\".\"Document\" ADD COLUMN \"crashpad_required\" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE \"public\".\"Document\" ALTER COLUMN \"crashpad_required\" DROP DEFAULT;",
+    "expect": "creates on Document with the baseline client fail after the migration"
+  }
+}

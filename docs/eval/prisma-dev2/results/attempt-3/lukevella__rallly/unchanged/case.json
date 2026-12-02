@@ -1,0 +1,12 @@
+{
+  "id": "lukevella__rallly-unchanged",
+  "kind": "unchanged",
+  "baseline": "3e8acf989b3ded4673bcb61032cf1b87735f6202",
+  "candidate": "8de6a3614dbe1f570bc7d0642b9ecfcc5a31ce97",
+  "repository": "lukevella/rallly",
+  "projectDir": "packages/database",
+  "synthetic": {
+    "sql": null,
+    "expect": "every compared call the same: nothing changed"
+  }
+}

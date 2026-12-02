@@ -1,0 +1,15 @@
+{
+  "id": "Snouzy__workout-cool-breaking-rename",
+  "kind": "breaking-rename",
+  "baseline": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e",
+  "candidate": "e089258fc1ac09ea3b05b1fd2082dc90df5b86ce",
+  "repository": "Snouzy/workout-cool",
+  "projectDir": ".",
+  "synthetic": {
+    "model": "User",
+    "table": "user",
+    "column": "firstName",
+    "sql": "ALTER TABLE \"public\".\"user\" RENAME COLUMN \"firstName\" TO \"firstName_crashpad_renamed\";",
+    "expect": "calls that read or write user.firstName with the baseline client fail after the migration"
+  }
+}

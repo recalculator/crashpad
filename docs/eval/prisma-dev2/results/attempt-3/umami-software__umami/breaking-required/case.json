@@ -1,0 +1,15 @@
+{
+  "id": "umami-software__umami-breaking-required",
+  "kind": "breaking-required",
+  "baseline": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a",
+  "candidate": "e72c6e6631447042cbc08e3a7a3fb6a8aff77c52",
+  "repository": "umami-software/umami",
+  "projectDir": ".",
+  "synthetic": {
+    "model": "TwoFactorAuth",
+    "table": "two_factor_auth",
+    "column": "secret",
+    "sql": "ALTER TABLE \"public\".\"two_factor_auth\" ADD COLUMN \"crashpad_required\" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE \"public\".\"two_factor_auth\" ALTER COLUMN \"crashpad_required\" DROP DEFAULT;",
+    "expect": "creates on two_factor_auth with the baseline client fail after the migration"
+  }
+}

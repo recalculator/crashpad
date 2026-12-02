@@ -1,0 +1,16 @@
+exit 0 after 125 s
+
+[0.0s] discovering the database configuration
+[0.5s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.5s] discovering application queries (baseline and candidate)
+[97.8s] queries: 0 resolved, 22 not resolvable, 886 files scanned at baseline
+[112.0s] building baseline database crashpad_base_mx5alidp_75286678
+[112.3s] generating synthetic data (4 row(s) per table)
+[112.5s] applying prisma/migrations/20261029000000_removed_redundant_currency_from_order/migration.sql
+[112.5s] running 0 discovered application quer(ies) on both databases
+[112.6s] installing Prisma 7.10.0 (prisma and @prisma/client only, lifecycle scripts disabled)
+[112.6s] generating Prisma Client 7.10.0 from prisma/schema.prisma (baseline b633b1fd4873)
+[112.6s] running 132 Prisma model call(s) with the baseline client (prisma/schema.prisma) on both databases
+[123.8s] installing Prisma 7.10.0 (prisma and @prisma/client only, lifecycle scripts disabled)
+[123.8s] generating Prisma Client 7.10.0 from prisma/schema.prisma (candidate 51bcfe65718b)
+[123.8s] running 3 new Prisma model call(s) with the candidate client (prisma/schema.prisma) on the migrated database

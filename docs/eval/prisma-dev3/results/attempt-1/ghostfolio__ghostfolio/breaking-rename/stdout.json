@@ -1,0 +1,35 @@
+{
+  "exitCode": 1,
+  "headline": "12 application queries behave differently after the migration",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 158,
+    "tested": 86,
+    "compared": 83,
+    "same": 71,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 12,
+    "changed": 0,
+    "couldNotRunAtBaseline": 3,
+    "inconclusive": 0,
+    "unsupported": 72,
+    "candidateQueries": 0,
+    "excludedFiles": 144,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (prisma/seed.mts:8)",
+      "Prisma Client PrismaService (apps/api/src/services/prisma/prisma.service.ts:12, extends PrismaClient) injected into 27 class(es) (AccessService, AccountBalanceService, AccountService, …); Crashpad assumes the injector constructs PrismaService itself"
+    ]
+  },
+  "data": {
+    "rows": 84,
+    "failedTables": []
+  }
+}

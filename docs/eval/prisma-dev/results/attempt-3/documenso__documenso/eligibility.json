@@ -1,0 +1,20 @@
+{
+  "repository": "documenso/documenso",
+  "revision": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+  "schemasFound": [
+    {
+      "schema": "packages/prisma/schema.prisma",
+      "migrations": "packages/prisma/migrations",
+      "count": 136,
+      "provider": "postgresql"
+    }
+  ],
+  "eligible": true,
+  "chosen": {
+    "schema": "packages/prisma/schema.prisma",
+    "migrations": "packages/prisma/migrations",
+    "count": 136,
+    "provider": "postgresql"
+  },
+  "rule": "a Prisma schema with a PostgreSQL datasource and at least one migrations/<name>/migration.sql; with several, the one with the most migrations"
+}

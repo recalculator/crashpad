@@ -1,0 +1,15 @@
+{
+  "id": "hoppscotch__hoppscotch-additive",
+  "kind": "additive",
+  "baseline": "f690151d3f262c97305f87ddf141c6c39699b21e",
+  "candidate": "30a01402f7bccebcaac5e808ca8dbac5171dec5c",
+  "repository": "hoppscotch/hoppscotch",
+  "projectDir": "packages/hoppscotch-backend",
+  "synthetic": {
+    "model": "TeamCollection",
+    "table": "TeamCollection",
+    "column": "title",
+    "sql": "ALTER TABLE \"public\".\"TeamCollection\" ADD COLUMN \"crashpad_probe\" TEXT;",
+    "expect": "no regression or changed result from the migration"
+  }
+}

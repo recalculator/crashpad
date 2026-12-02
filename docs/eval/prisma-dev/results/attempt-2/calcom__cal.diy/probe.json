@@ -1,0 +1,5 @@
+{
+  "rule": "model with the most reconstructed calls at the revision (ties: alphabetical); first plain scalar column in declaration order",
+  "topProp": null,
+  "probe": null
+}

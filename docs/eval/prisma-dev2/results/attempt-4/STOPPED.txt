@@ -1,0 +1,1 @@
+Stopped on request (2026-12-01) partway through hoppscotch, at 1aa2653. Kept as produced: the five hoppscotch controls that finished. rallly and umami were not run in this attempt; attempt 3 (3eedf21) holds their results.

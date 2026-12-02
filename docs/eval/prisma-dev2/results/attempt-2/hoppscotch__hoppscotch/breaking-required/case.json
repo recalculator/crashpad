@@ -1,0 +1,15 @@
+{
+  "id": "hoppscotch__hoppscotch-breaking-required",
+  "kind": "breaking-required",
+  "baseline": "f690151d3f262c97305f87ddf141c6c39699b21e",
+  "candidate": "84611ee45df4288ef019a19baea844fe2895ae26",
+  "repository": "hoppscotch/hoppscotch",
+  "projectDir": "packages/hoppscotch-backend",
+  "synthetic": {
+    "model": "TeamCollection",
+    "table": "TeamCollection",
+    "column": "title",
+    "sql": "ALTER TABLE \"public\".\"TeamCollection\" ADD COLUMN \"crashpad_required\" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE \"public\".\"TeamCollection\" ALTER COLUMN \"crashpad_required\" DROP DEFAULT;",
+    "expect": "creates on TeamCollection with the baseline client fail after the migration"
+  }
+}

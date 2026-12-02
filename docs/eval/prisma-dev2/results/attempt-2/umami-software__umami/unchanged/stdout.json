@@ -1,0 +1,39 @@
+{
+  "exitCode": 0,
+  "headline": "76 of 76 compared application queries behave the same after the migration; 34 of 110 found weren't tested (see coverage)",
+  "newMigrations": [],
+  "problems": [],
+  "queries": {
+    "found": 110,
+    "tested": 76,
+    "compared": 76,
+    "same": 76,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 34,
+    "candidateQueries": 0,
+    "excludedFiles": 197,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (scripts/check-db.js:23)",
+      "Prisma Client (scripts/check-db.js:23): its adapter's schema comes from runtime configuration (url.searchParams.get('schema')); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client (scripts/seed/index.ts:296)",
+      "Prisma Client (scripts/seed/index.ts:296): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client (src/lib/prisma.ts:893)",
+      "Prisma Client (src/lib/prisma.ts:893): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client (src/lib/prisma.ts:911)",
+      "Prisma Client (src/lib/prisma.ts:911): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client extended with @prisma/extension-read-replicas (src/lib/prisma.ts:921): reads may go to a replica in production; Crashpad runs every call on one database, so replication lag isn't modeled",
+      "Prisma Client returned by createPrismaClient() (scripts/seed/index.ts:272)",
+      "Prisma Client returned by getClient() (src/lib/prisma.ts:880)"
+    ]
+  },
+  "data": {
+    "rows": 116,
+    "failedTables": []
+  }
+}

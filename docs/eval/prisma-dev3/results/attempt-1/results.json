@@ -1,0 +1,800 @@
+{
+  "elie222/inbox-zero": {
+    "config": {
+      "repository": "elie222/inbox-zero",
+      "revision": "13c52bb991d180feb06b8e0976c21051bf133fc9",
+      "projectDir": "apps/web",
+      "schema": "apps/web/prisma/schema.prisma",
+      "target": {
+        "schema": "apps/web/prisma/schema.prisma",
+        "packageDir": "apps/web",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "apps/web/prisma/schema.prisma",
+          "packageDir": "apps/web",
+          "migrations": "prisma/migrations",
+          "migrationCount": 334,
+          "calls": 0,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "7.10.1",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 1392,
+      "reconstructed": 0
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "18 of 18 compared application queries behave the same after the migration; 1460 of 1478 found weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-11ba08c": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "16 of 16 compared application queries behave the same after the migration; 1473 of 1489 found weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-7d552e7": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Migration history was rewritten",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-bf62210": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "16 of 16 compared application queries behave the same after the migration; 1453 of 1469 found weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "ghostfolio/ghostfolio": {
+    "config": {
+      "repository": "ghostfolio/ghostfolio",
+      "revision": "df7b81384cd1affd1330e665aabc7901680f4fae",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "target": {
+        "schema": "prisma/schema.prisma",
+        "packageDir": ".",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "prisma/schema.prisma",
+          "packageDir": ".",
+          "migrations": "prisma/migrations",
+          "migrationCount": 133,
+          "calls": 136,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "7.10.1",
+          "from": "package-lock.json",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 157,
+      "reconstructed": 136
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "83 of 83 compared application queries behave the same after the migration; 75 of 158 found weren't tested (see coverage)",
+        "reachedRunner": 136,
+        "inputsNotChoosable": 50,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 27,
+          "inputs: other runtime value Crashpad can't type": 10,
+          "inputs: whole data object only known at runtime": 13
+        },
+        "ranOnBaseline": 83,
+        "failedAtBaseline": 3,
+        "compared": 83,
+        "same": 83,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 40,
+          "compared": 40,
+          "matches": 40,
+          "byDimension": {
+            "sql": 40,
+            "params": 40,
+            "result": 40,
+            "state": {
+              "compared": 15,
+              "matches": 15
+            }
+          },
+          "byCategory": {
+            "read": {
+              "sampled": 25,
+              "compared": 25,
+              "matches": 25
+            },
+            "relations": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            },
+            "variant": {
+              "sampled": 4,
+              "compared": 4,
+              "matches": 4
+            },
+            "write": {
+              "sampled": 15,
+              "compared": 15,
+              "matches": 15
+            },
+            "transaction": {
+              "sampled": 1,
+              "compared": 1,
+              "matches": 1
+            }
+          },
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own Prisma Client generator block"
+        }
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "12 application queries behave differently after the migration",
+        "reachedRunner": 136,
+        "inputsNotChoosable": 50,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 27,
+          "inputs: other runtime value Crashpad can't type": 10,
+          "inputs: whole data object only known at runtime": 13
+        },
+        "ranOnBaseline": 83,
+        "failedAtBaseline": 3,
+        "compared": 83,
+        "same": 71,
+        "resultOnly": 0,
+        "regression": 12,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "12 of 12 calls using \"SymbolProfile\".\"assetClass\" flagged",
+        "flagged": [
+          {
+            "at": "apps/api/src/app/admin/admin.service.ts:287",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findUnique()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/app/admin/admin.service.ts:296",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findUnique()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/app/admin/admin.service.ts:542",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findUnique()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/app/endpoints/watchlist/watchlist.service.ts:33",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findUnique()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/app/endpoints/watchlist/watchlist.service.ts:166",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findFirst()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/services/benchmark/benchmark.service.ts:154",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findFirst()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/services/benchmark/benchmark.service.ts:183",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findFirst()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/services/data-provider/data-provider.service.ts:991",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findFirst()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/services/queues/data-gathering/data-gathering.service.ts:163",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.upsert()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/services/symbol-profile/symbol-profile.service.ts:62",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findMany()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/services/symbol-profile/symbol-profile.service.ts:62",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.findMany()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          },
+          {
+            "at": "apps/api/src/services/symbol-profile/symbol-profile.service.ts:228",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.symbolProfile.update()` invocation: The column `SymbolProfile.assetClass` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 0,
+        "headline": "83 of 83 compared application queries behave the same after the migration; 75 of 158 found weren't tested (see coverage)",
+        "reachedRunner": 136,
+        "inputsNotChoosable": 50,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 27,
+          "inputs: other runtime value Crashpad can't type": 10,
+          "inputs: whole data object only known at runtime": 13
+        },
+        "ranOnBaseline": 83,
+        "failedAtBaseline": 3,
+        "compared": 83,
+        "same": 83,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "no insert into SymbolProfile was run: nothing tested",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-05a4c22": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "82 of 82 compared application queries behave the same after the migration; 71 of 153 found weren't tested (see coverage)",
+        "reachedRunner": 131,
+        "inputsNotChoosable": 46,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 24,
+          "inputs: other runtime value Crashpad can't type": 9,
+          "inputs: whole data object only known at runtime": 13
+        },
+        "ranOnBaseline": 82,
+        "failedAtBaseline": 3,
+        "compared": 82,
+        "same": 82,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-51bcfe6": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "82 of 82 compared application queries behave the same after the migration; 75 of 157 found weren't tested (see coverage)",
+        "reachedRunner": 135,
+        "inputsNotChoosable": 50,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 27,
+          "inputs: other runtime value Crashpad can't type": 10,
+          "inputs: whole data object only known at runtime": 13
+        },
+        "ranOnBaseline": 82,
+        "failedAtBaseline": 3,
+        "compared": 82,
+        "same": 82,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-bdf122a": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "83 of 83 compared application queries behave the same after the migration; 1 new query runs on the migrated database; 75 of 159 found weren't tested (see coverage)",
+        "reachedRunner": 137,
+        "inputsNotChoosable": 50,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 27,
+          "inputs: other runtime value Crashpad can't type": 10,
+          "inputs: whole data object only known at runtime": 13
+        },
+        "ranOnBaseline": 83,
+        "failedAtBaseline": 3,
+        "compared": 83,
+        "same": 83,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 1,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "Snouzy/workout-cool": {
+    "config": {
+      "repository": "Snouzy/workout-cool",
+      "revision": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "target": {
+        "schema": "prisma/schema.prisma",
+        "packageDir": ".",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "prisma/schema.prisma",
+          "packageDir": ".",
+          "migrations": "prisma/migrations",
+          "migrationCount": 1,
+          "calls": 207,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "6.10.1",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 214,
+      "reconstructed": 207
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "159 of 159 compared application queries behave the same after the migration; 57 of 216 found weren't tested (see coverage)",
+        "reachedRunner": 207,
+        "inputsNotChoosable": 16,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 7,
+          "inputs: whole data object only known at runtime": 8,
+          "inputs: other runtime value Crashpad can't type": 1
+        },
+        "ranOnBaseline": 159,
+        "failedAtBaseline": 32,
+        "compared": 159,
+        "same": 159,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 40,
+          "compared": 40,
+          "matches": 40,
+          "byDimension": {
+            "sql": 40,
+            "params": 40,
+            "result": 40,
+            "state": {
+              "compared": 15,
+              "matches": 15
+            }
+          },
+          "byCategory": {
+            "relations": {
+              "sampled": 12,
+              "compared": 12,
+              "matches": 12
+            },
+            "read": {
+              "sampled": 25,
+              "compared": 25,
+              "matches": 25
+            },
+            "variant": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            },
+            "transaction": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            },
+            "write": {
+              "sampled": 15,
+              "compared": 15,
+              "matches": 15
+            }
+          },
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own Prisma Client generator block"
+        }
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "1 application query behaves differently after the migration",
+        "reachedRunner": 207,
+        "inputsNotChoosable": 16,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 7,
+          "inputs: whole data object only known at runtime": 8,
+          "inputs: other runtime value Crashpad can't type": 1
+        },
+        "ranOnBaseline": 159,
+        "failedAtBaseline": 32,
+        "compared": 159,
+        "same": 158,
+        "resultOnly": 0,
+        "regression": 1,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "1 of 1 calls using \"user\".\"firstName\" flagged",
+        "flagged": [
+          {
+            "at": "src/features/auth/lib/better-auth.ts:21",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `user.firstName` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 0,
+        "headline": "159 of 159 compared application queries behave the same after the migration; 57 of 216 found weren't tested (see coverage)",
+        "reachedRunner": 207,
+        "inputsNotChoosable": 16,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 7,
+          "inputs: whole data object only known at runtime": 8,
+          "inputs: other runtime value Crashpad can't type": 1
+        },
+        "ranOnBaseline": 159,
+        "failedAtBaseline": 32,
+        "compared": 159,
+        "same": 159,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "no insert into user was run: nothing tested",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-a1bd2b2": {
+        "kind": "control",
+        "exitCode": 1,
+        "headline": "Migration prisma/migrations/20250101000000_baseline/migration.sql failed (also without data): type \"UserRole\" already exists",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-a329795": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in prisma/migrations/20250708214116_add_rating_to_wkt_sessions/migration.sql:2: undefined_table (42P01): relation \"workout_sessions\" does not exist",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-f4be0b7": {
+        "kind": "control",
+        "exitCode": 1,
+        "headline": "Migration prisma/migrations/20250708214116_add_rating_to_wkt_sessions/migration.sql failed (also without data): column \"rating\" of relation \"workout_sessions\" already exists",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "trycompai/comp": {
+    "config": {
+      "repository": "trycompai/comp",
+      "revision": "5f610275bdaf3fb7640789691ce7268416d80feb",
+      "projectDir": "packages/db",
+      "schema": "packages/db/prisma/schema",
+      "target": {
+        "schema": "packages/db/prisma/schema",
+        "packageDir": "packages/db",
+        "why": "the only one of 5 Prisma schemas whose package has committed migrations (packages/db/prisma/migrations, 292)"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "apps/api/prisma/schema",
+          "packageDir": "apps/api",
+          "migrations": null,
+          "migrationCount": 0,
+          "calls": 0,
+          "gaps": [
+            "a PostgreSQL client (@prisma/client) is a dependency, but no SQL migrations were found in db/migrations, migrations, sql/migrations, database/migrations; set database.migrations to enable database checks"
+          ]
+        },
+        {
+          "schema": "apps/app/prisma/schema",
+          "packageDir": "apps/app",
+          "migrations": null,
+          "migrationCount": 0,
+          "calls": 0,
+          "gaps": [
+            "prisma/schema.prisma is present but there is no prisma/migrations directory (a `prisma db push` workflow has no migration history to check); set database.migrations if migrations live elsewhere"
+          ]
+        },
+        {
+          "schema": "apps/framework-editor/prisma/schema",
+          "packageDir": "apps/framework-editor",
+          "migrations": null,
+          "migrationCount": 0,
+          "calls": 0,
+          "gaps": [
+            "prisma/schema.prisma is present but there is no prisma/migrations directory (a `prisma db push` workflow has no migration history to check); set database.migrations if migrations live elsewhere"
+          ]
+        },
+        {
+          "schema": "apps/portal/prisma/schema",
+          "packageDir": "apps/portal",
+          "migrations": null,
+          "migrationCount": 0,
+          "calls": 0,
+          "gaps": [
+            "prisma/schema.prisma is present but there is no prisma/migrations directory (a `prisma db push` workflow has no migration history to check); set database.migrations if migrations live elsewhere"
+          ]
+        },
+        {
+          "schema": "packages/db/prisma/schema",
+          "packageDir": "packages/db",
+          "migrations": "prisma/migrations",
+          "migrationCount": 292,
+          "calls": 0,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "7.6.0",
+          "from": "apps/api/package.json (7.6.0)",
+          "resolved": false
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 0,
+      "reconstructed": 0
+    },
+    "cases": {
+      "unchanged": {},
+      "control-0c795da": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "No application query could be compared; Prisma model calls weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-87b9ab7": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "No application query could be compared; Prisma model calls weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-f93f72f": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "No application query could be compared; Prisma model calls weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  }
+}

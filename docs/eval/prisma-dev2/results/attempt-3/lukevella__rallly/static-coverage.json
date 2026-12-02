@@ -1,0 +1,70 @@
+{
+  "revision": "3e8acf989b3ded4673bcb61032cf1b87735f6202",
+  "prismaSitesFound": 391,
+  "prismaReconstructed": 368,
+  "prismaNotReconstructed": 23,
+  "sqlResolved": 9,
+  "otherNotTested": 1,
+  "notTestedByReason": {
+    "prisma-model: arguments: spread of a runtime value": 15,
+    "prisma-model: arguments: other reconstruction failure": 5,
+    "prisma-raw: other": 1,
+    "prisma-model: arguments: computed key only known at runtime": 2,
+    "prisma-model: arguments: query parts chosen at runtime (conditional)": 1
+  },
+  "callsByModel": {
+    "poll": 64,
+    "user": 42,
+    "spaceMember": 27,
+    "space": 24,
+    "spaceWebhook": 19,
+    "scheduledEvent": 16,
+    "participant": 15,
+    "subscription": 12,
+    "spaceMemberInvite": 11,
+    "pollInvite": 11,
+    "pollActivity": 10,
+    "webhookDelivery": 10,
+    "scheduledEventInvite": 9,
+    "spaceApiKey": 8,
+    "credential": 8,
+    "conferencingConnection": 8,
+    "queuedEmail": 8,
+    "option": 7,
+    "spaceUsage": 6,
+    "comment": 6,
+    "providerCalendar": 6,
+    "eventType": 6,
+    "instanceLicense": 6,
+    "calendarConnection": 5,
+    "instanceSettings": 5,
+    "vote": 5,
+    "paymentMethod": 4,
+    "license": 3,
+    "account": 3,
+    "registeredInstance": 1,
+    "licenseValidation": 1,
+    "userNotificationPreferences": 1,
+    "sheet": 1
+  },
+  "prismaSetup": {
+    "schemaPath": "packages/database/prisma",
+    "schemas": [
+      "packages/database/prisma"
+    ],
+    "owners": {
+      "packages/database/prisma": "packages/database"
+    },
+    "versions": [
+      {
+        "version": "7.8.0",
+        "from": "pnpm-lock.yaml",
+        "resolved": true
+      }
+    ]
+  },
+  "clients": [
+    "Prisma Client (packages/database/prisma/seed.ts:18)",
+    "Prisma Client (packages/database/src/client.ts:13)"
+  ]
+}

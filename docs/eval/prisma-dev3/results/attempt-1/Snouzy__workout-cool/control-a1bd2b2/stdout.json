@@ -1,0 +1,41 @@
+{
+  "exitCode": 1,
+  "headline": "Migration prisma/migrations/20250101000000_baseline/migration.sql failed (also without data): type \"UserRole\" already exists",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/20250101000000_baseline/migration.sql",
+      "status": "failed",
+      "error": "type \"UserRole\" already exists"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 194,
+    "tested": 0,
+    "compared": 0,
+    "same": 0,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 8,
+    "candidateQueries": 2,
+    "excludedFiles": 38,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (scripts/check-pricing-config.ts:5)",
+      "Prisma Client (scripts/import-exercises-with-attributes.ts:7)",
+      "Prisma Client (scripts/seed-leaderboard-data.ts:4)",
+      "Prisma Client (scripts/seed-multi-region-plans.ts:7)",
+      "Prisma Client (scripts/seed-subscription-plans-simple.ts:7)",
+      "Prisma Client (src/shared/lib/prisma.ts:4)",
+      "Prisma Client returned by prismaClientSingleton() (src/shared/lib/prisma.ts:3)"
+    ]
+  },
+  "data": {
+    "rows": 100,
+    "failedTables": []
+  }
+}

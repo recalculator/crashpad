@@ -8,7 +8,7 @@
 
 Crashpad tests database changes before they merge. It runs your application's queries against the database before and after a pull request's migrations, using generated data, and reports what breaks and what the migration did to the data. Repairs with Claude are optional.
 
-> **Prisma projects: model calls aren't tested.** Crashpad tests Prisma's raw queries (`$queryRaw`, `$executeRaw` and their `Unsafe` forms). It doesn't test Prisma model calls (`findMany`, `update`, …); it lists them as not tested. In a Prisma codebase those are usually nearly all the queries. On the pinned Documenso revisions in the backtests, 2 or 3 of about 700 query sites could be tested. On such a project, Crashpad mainly checks whether the migrations apply to generated data. Improving this is the [proposed next milestone](docs/plans/prisma-model-coverage.md).
+> **Prisma model calls: narrow beta.** Crashpad runs some Prisma model calls (`findMany`, `update`, …) through Prisma's own engine, at the project's exact version (4.7 through 7.x, PostgreSQL only), and compares them before and after the migrations. Which clients, options, extensions and arguments are supported is listed in [Prisma model calls (beta)](docs/prisma-beta.md). In a release evaluation on six mechanically selected projects, three compared calls (153, 540 and 6). There, the sampled calls matched each project's own Prisma client, the unchanged and additive changes flagged nothing, and the targeted breaks that could be exercised were caught. The other three compared nothing (a since-fixed runner crash, a missing pgvector extension, MySQL migrations under a PostgreSQL schema), and the evaluation didn't meet its coverage criterion. Results use synthetic data and inputs. They don't show coverage of Prisma projects in general, or production safety.
 
 ## A real finding
 
@@ -77,8 +77,8 @@ API contracts, permissions and workflow scenarios are optional extras, documente
 
 ```sh
 git clone https://github.com/recalculator/crashpad.git && cd crashpad
-npm ci && npm pack                       # → crashpad-0.5.0-beta.1.tgz
-npm install -g ./crashpad-0.5.0-beta.1.tgz
+npm ci && npm pack                       # → crashpad-0.6.0-beta.1.tgz
+npm install -g ./crashpad-0.6.0-beta.1.tgz
 
 cd /path/to/your/project
 crashpad check --base main               # compares your branch with main
@@ -94,13 +94,14 @@ Measured once, on an Apple Silicon Mac with an empty npm cache: installing the a
 - **Queries found and run:**
   - node-postgres (including wrapper functions);
   - postgres.js;
-  - Prisma raw queries only: `$queryRaw`, `$executeRaw` and their `Unsafe` forms;
+  - Prisma raw queries: `$queryRaw`, `$executeRaw` and their `Unsafe` forms;
+  - Prisma model calls in the supported configurations ([details](docs/prisma-beta.md)), run through Prisma's own engine;
   - Drizzle and Kysely builder chains, including Prisma's `$kysely` extension. They're compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project's lockfile or package.json names a compatible version;
   - `.sql` files.
 
   Clients are followed across modules, tsconfig aliases and workspace packages.
 - **Found but not tested:**
-  - Prisma model calls (`findMany`, `update`, …), usually most of a Prisma project's queries;
+  - Prisma model calls outside the supported configurations: Prisma before 4.7 or 8 and later, extensions whose scope is built at runtime, `$use` middleware, arguments only known at runtime that no direct caller fixes, `this.<field>` arguments, and projects past the 4,000-file discovery limit ([details](docs/prisma-beta.md#not-supported-shown-in-the-report-never-counted-as-passing));
   - builder chains whose library version differs from Crashpad's;
   - SQL built at runtime;
   - multi-step builders;
@@ -136,7 +137,7 @@ When a check fails, **Repair with Claude** starts your own Claude Code cloud tas
 ## Limitations
 
 - **Synthetic evidence.** Results come from generated data and generated inputs. A passing query is evidence for those inputs, not for every production value. A failure on synthetic data can also be a false positive, when the data breaks a rule only your application enforces.
-- **Static discovery.** Discovery can't follow arbitrary dynamic code. Prisma model calls aren't tested, and they're most of a Prisma project's queries: on the pinned Documenso revisions, 2 or 3 of about 700 query sites could be tested.
+- **Static discovery.** Discovery can't follow arbitrary dynamic code. Prisma model calls are tested only in the supported configurations; measured coverage per project is in [Prisma model calls (beta)](docs/prisma-beta.md#measured-results).
 - **Library versions.** Builder queries are compiled with Crashpad's bundled kysely and drizzle-orm. They're tested only when the project uses the same release line (the same major version, and the same minor for 0.x). When the project's version can't be found, the report says so next to each query.
 - **Failures on synthetic data.** A migration that fails only on generated rows is reported as such. It shows the migration doesn't handle every state the schema allows, not that it fails on your data.
 - **Timing and locks.** These come from a small, idle database and don't predict production downtime.

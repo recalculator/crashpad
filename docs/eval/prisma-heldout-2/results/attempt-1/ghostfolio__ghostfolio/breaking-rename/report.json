@@ -1,0 +1,1082 @@
+{
+  "case": {
+    "id": "ghostfolio__ghostfolio-breaking-rename",
+    "kind": "breaking-rename",
+    "baseline": "df7b81384cd1affd1330e665aabc7901680f4fae",
+    "candidate": "da62a65d957cbb6414121ff47a608cdf7d528911",
+    "repository": "ghostfolio/ghostfolio",
+    "projectDir": ".",
+    "synthetic": {
+      "model": "Tag",
+      "table": "Tag",
+      "column": "name",
+      "sql": "ALTER TABLE \"public\".\"Tag\" RENAME COLUMN \"name\" TO \"name_crashpad_renamed\";",
+      "expect": "calls that read or write Tag.name with the baseline client fail after the migration"
+    }
+  },
+  "crashpad": {
+    "version": "0.5.0-beta.1",
+    "commit": "0e21c68eae4c905683ef3f677c467b2bb1bc8520",
+    "dirty": false
+  },
+  "postgres": 160014,
+  "ranAt": "2026-12-01T20:53:54.335Z",
+  "durationMs": 100184,
+  "exitCode": 0,
+  "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+  "discoveryFacts": [
+    "Node.js project (package.json) using npm with package-lock.json",
+    "start script: node dist/apps/api/main",
+    "test script: npx dotenv-cli -e .env.example -- npx nx run-many --target=test --all --parallel=4",
+    "PostgreSQL client dependency: @prisma/client",
+    "Prisma config: schema in .config/prisma.ts is computed in a way Crashpad doesn't evaluate",
+    "Prisma config: migrations.path in .config/prisma.ts is computed in a way Crashpad doesn't evaluate",
+    "Prisma migrations (prisma/migrations, 134 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source",
+    "environment declared in .env.example (10 variable(s); a dotenv example does not mark variables required, so startup decides)"
+  ],
+  "report": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-12-01T20:53:54.334Z",
+    "durationMs": 14200,
+    "project": ".",
+    "base": {
+      "ref": "df7b81384cd1affd1330e665aabc7901680f4fae",
+      "commit": "df7b81384cd1affd1330e665aabc7901680f4fae"
+    },
+    "candidate": {
+      "label": "da62a65d957c",
+      "commit": "da62a65d957cbb6414121ff47a608cdf7d528911"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 0,
+    "status": "pass",
+    "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "prisma/migrations/20210604190809_initial_migration/migration.sql",
+        "prisma/migrations/20210605161257_added_symbol_profile/migration.sql",
+        "prisma/migrations/20210612110542_added_auth_device/migration.sql",
+        "prisma/migrations/20210616075245_added_sectors_to_symbol_profile/migration.sql",
+        "prisma/migrations/20210703194509_added_balance_to_account/migration.sql",
+        "prisma/migrations/20210724160404_added_currency_to_symbol_profile/migration.sql",
+        "prisma/migrations/20210807062952_added_is_draft_to_order/migration.sql",
+        "prisma/migrations/20210808075949_added_asset_class_to_symbol_profile/migration.sql",
+        "prisma/migrations/20210815180121_added_settings_to_settings/migration.sql",
+        "prisma/migrations/20210822200534_added_asset_sub_class_to_symbol_profile/migration.sql",
+        "prisma/migrations/20210913190808_changed_currency_to_optional_in_order/migration.sql",
+        "prisma/migrations/20210916182355_added_data_source_to_market_data/migration.sql",
+        "prisma/migrations/20210918183212_removed_default_value_of_data_source/migration.sql",
+        "prisma/migrations/20210921151004_changed_currency_from_enum_to_string/migration.sql",
+        "prisma/migrations/20211018203042_changed_grantee_user_to_optional_in_access/migration.sql",
+        "prisma/migrations/20211107082008_added_symbol_mapping_to_symbol_profile/migration.sql",
+        "prisma/migrations/20211107171624_added_scraper_configuration_to_symbol_profile/migration.sql",
+        "prisma/migrations/20211215203002_migrated_schema_to_prisma_3/migration.sql",
+        "prisma/migrations/20211215205808_added_dividend_to_order_type/migration.sql",
+        "prisma/migrations/20220108083624_added_google_sheets_to_data_source/migration.sql",
+        "prisma/migrations/20220202192001_changed_data_source_to_optional_in_order/migration.sql",
+        "prisma/migrations/20220202192041_changed_symbol_to_optional_in_order/migration.sql",
+        "prisma/migrations/20220202192216_changed_symbol_profile_to_required_in_order/migration.sql",
+        "prisma/migrations/20220205195653_added_default_value_for_provider_in_user/migration.sql",
+        "prisma/migrations/20220209194930_added_manual_to_data_source/migration.sql",
+        "prisma/migrations/20220209195038_added_item_to_order_type/migration.sql",
+        "prisma/migrations/20220227092214_added_mutualfund_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20220227093650_added_url_to_symbol_profile/migration.sql",
+        "prisma/migrations/20220302184222_removed_data_source_from_order/migration.sql",
+        "prisma/migrations/20220302191841_removed_currency_from_order/migration.sql",
+        "prisma/migrations/20220302193633_removed_symbol_from_order/migration.sql",
+        "prisma/migrations/20220302200727_changed_currency_to_required_in_symbol_profile/migration.sql",
+        "prisma/migrations/20220313200604_added_fixed_income_to_asset_class/migration.sql",
+        "prisma/migrations/20220313200721_added_bond_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20220422174935_added_symbol_profile_overrides/migration.sql",
+        "prisma/migrations/20220422183831_added_commodity_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20220424064155_changed_various_ids_with_multiple_fields/migration.sql",
+        "prisma/migrations/20220424152051_added_tags_to_order/migration.sql",
+        "prisma/migrations/20220430083454_added_real_estate_to_asset_class/migration.sql",
+        "prisma/migrations/20220430083631_added_precious_metal_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20220430193522_added_private_equity_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20220529071429_added_eod_historical_data_to_data_source/migration.sql",
+        "prisma/migrations/20220716071244_added_internet_identity_to_provider/migration.sql",
+        "prisma/migrations/20220725155238_added_comment_to_order/migration.sql",
+        "prisma/migrations/20220808181846_added_url_to_symbol_profile_overrides/migration.sql",
+        "prisma/migrations/20220808191912_added_default_value_for_countries_of_symbol_profile_overrides/migration.sql",
+        "prisma/migrations/20220808192002_added_default_value_for_sectors_of_symbol_profile_overrides/migration.sql",
+        "prisma/migrations/20220827074920_added_alias_to_access/migration.sql",
+        "prisma/migrations/20220903065048_removed_alias_from_user/migration.sql",
+        "prisma/migrations/20220910135140_removed_currency_and_view_mode_from_user/migration.sql",
+        "prisma/migrations/20220924175215_added_is_excluded_to_account/migration.sql",
+        "prisma/migrations/20221015160602_added_rapid_api_to_data_source/migration.sql",
+        "prisma/migrations/20221128064317_added_comment_to_symbol_profile/migration.sql",
+        "prisma/migrations/20221225084546_removed_rakuten_from_data_source/migration.sql",
+        "prisma/migrations/20221227203757_added_price_to_subscription/migration.sql",
+        "prisma/migrations/20230205173009_added_country_to_analytics/migration.sql",
+        "prisma/migrations/20230215174320_changed_data_source_from_ghostfolio_to_manual/migration.sql",
+        "prisma/migrations/20230217173323_removed_ghostfolio_from_data_source/migration.sql",
+        "prisma/migrations/20230222200407_added_coingecko_to_data_source/migration.sql",
+        "prisma/migrations/20230318081658_added_isin_to_symbol_profile/migration.sql",
+        "prisma/migrations/20230422180309_added_data_source_to_market_data_as_unique_constraint/migration.sql",
+        "prisma/migrations/20230424194009_added_state_to_market_data/migration.sql",
+        "prisma/migrations/20230511070258_added_financial_modeling_prep_to_data_source/migration.sql",
+        "prisma/migrations/20230610083653_added_comment_to_account/migration.sql",
+        "prisma/migrations/20230614345544_added_liability_to_order_type/migration.sql",
+        "prisma/migrations/20230723104112_added_account_balances_to_account/migration.sql",
+        "prisma/migrations/20230915141658_changed_account_type_to_optional_in_account/migration.sql",
+        "prisma/migrations/20230917074305_added_fee_to_order_type/migration.sql",
+        "prisma/migrations/20230918204124_added_interest_to_order_type/migration.sql",
+        "prisma/migrations/20231021094346_added_figi_figi_composite_and_figi_share_class_to_symbol_profile/migration.sql",
+        "prisma/migrations/20231105135400_set_value_of_account_type_to_null_in_account/migration.sql",
+        "prisma/migrations/20231107080536_removed_account_type_from_account/migration.sql",
+        "prisma/migrations/20240106124731_removed_account_type_enum/migration.sql",
+        "prisma/migrations/20240106131428_added_permissions_to_access/migration.sql",
+        "prisma/migrations/20240218173439_added_inactive_to_role/migration.sql",
+        "prisma/migrations/20240219182116_added_missing_indexes/migration.sql",
+        "prisma/migrations/20240221201438_added_missing_indexes/migration.sql",
+        "prisma/migrations/20240224102024_removed_is_default_from_account/migration.sql",
+        "prisma/migrations/20240229191929_added_index_for_is_excluded_to_account/migration.sql",
+        "prisma/migrations/20240323080559_added_index_for_data_source_symbol_to_market_data/migration.sql",
+        "prisma/migrations/20240407073037_added_currency_to_order/migration.sql",
+        "prisma/migrations/20240421080039_added_account_id_and_date_to_account_balance_as_unique_constraint/migration.sql",
+        "prisma/migrations/20240422181320_added_liquidity_to_asset_class/migration.sql",
+        "prisma/migrations/20240422181356_added_cash_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20240422181835_changed_cash_to_liquidity_in_asset_sub_class/migration.sql",
+        "prisma/migrations/20240422182643_removed_cash_from_asset_class/migration.sql",
+        "prisma/migrations/20240601083002_added_cascade_on_delete_for_various_relations/migration.sql",
+        "prisma/migrations/20240607122659_added_holdings_to_symbol_profile/migration.sql",
+        "prisma/migrations/20240928171744_added_user_to_tag/migration.sql",
+        "prisma/migrations/20241029190323_added_data_provider_ghostfolio_daily_requests_to_analytics/migration.sql",
+        "prisma/migrations/20241102121004_added_last_request_at_to_analytics/migration.sql",
+        "prisma/migrations/20241103110114_added_ghostfolio_to_data_source/migration.sql",
+        "prisma/migrations/20241130164334_upgraded_to_prisma_6/migration.sql",
+        "prisma/migrations/20241130164335_added_api_keys_to_user copy/migration.sql",
+        "prisma/migrations/20241207142023_set_hashed_key_of_api_key_to_unique/migration.sql",
+        "prisma/migrations/20241214091912_added_user_to_symbol_profile/migration.sql",
+        "prisma/migrations/20250222084717_added_cusip_to_symbol_profile/migration.sql",
+        "prisma/migrations/20250324072407_added_is_active_to_symbol_profile/migration.sql",
+        "prisma/migrations/20250401084916_set_value_of_currency_to_null_in_order/migration.sql",
+        "prisma/migrations/20250418123137_added_watchlist_to_user/migration.sql",
+        "prisma/migrations/20250704214021_changed_type_from_item_to_buy_in_order/migration.sql",
+        "prisma/migrations/20250708090630_added_alternative_investment_to_asset_class/migration.sql",
+        "prisma/migrations/20250708090631_added_collectible_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20250915163323_added_asset_profile_resolution/migration.sql",
+        "prisma/migrations/20250924210446_added_settings_to_access/migration.sql",
+        "prisma/migrations/20250926182138_removed_item_from_type/migration.sql",
+        "prisma/migrations/20251103162035_added_oidc_to_provider/migration.sql",
+        "prisma/migrations/20260321200654_added_index_for_type_to_order/migration.sql",
+        "prisma/migrations/20260409154017_added_loan_to_asset_sub_class/migration.sql",
+        "prisma/migrations/20260516074856_added_stripe_checkout_session_to_subscription/migration.sql",
+        "prisma/migrations/20260620163851_added_data_gathering_frequency_to_symbol_profile/migration.sql",
+        "prisma/migrations/20260705095904_added_tags_on_accounts/migration.sql",
+        "prisma/migrations/20260801103609_removed_is_excluded_from_account/migration.sql",
+        "prisma/migrations/20260802000000_added_asset_profile_split/migration.sql",
+        "prisma/migrations/20260805120000_removed_balance_from_account/migration.sql",
+        "prisma/migrations/20260808120000_added_draft_tag_to_order/migration.sql",
+        "prisma/migrations/20260812120000_removed_is_draft_from_order/migration.sql",
+        "prisma/migrations/20260815120000_added_symbol_profile_id_index_to_order/migration.sql",
+        "prisma/migrations/20260815130000_added_scopes_to_access/migration.sql",
+        "prisma/migrations/20260820120000_removed_permissions_from_access/migration.sql",
+        "prisma/migrations/20260822000000_updated_indexes_of_order/migration.sql",
+        "prisma/migrations/20260823120000_added_type_to_access/migration.sql",
+        "prisma/migrations/20260824000000_added_is_carried_forward_to_market_data/migration.sql",
+        "prisma/migrations/20260826000000_added_expires_at_to_access/migration.sql",
+        "prisma/migrations/20260826010000_added_last_used_at_to_access/migration.sql",
+        "prisma/migrations/20260919000000_removed_index_for_market_price_from_market_data/migration.sql",
+        "prisma/migrations/20261005000000_updated_indexes_of_market_data/migration.sql",
+        "prisma/migrations/20261005010000_removed_index_for_data_source_from_market_data/migration.sql",
+        "prisma/migrations/20261011000000_added_last_request_client_to_analytics/migration.sql",
+        "prisma/migrations/20261014000000_added_user_id_to_unique_constraint_of_account_balance/migration.sql",
+        "prisma/migrations/20261017000000_added_account_update_scope_to_mcp_access/migration.sql",
+        "prisma/migrations/20261029000000_removed_redundant_currency_from_order/migration.sql",
+        "prisma/migrations/20261107000000_added_comment_to_account_balance/migration.sql"
+      ],
+      "new": [
+        {
+          "file": "prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+          "status": "applied",
+          "durationMs": 12
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 1,
+        "tested": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "runsOnMigrated": 0,
+        "regressions": 0,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 1,
+        "candidateQueries": 0,
+        "excludedFiles": 144,
+        "stoppedEarly": null,
+        "clients": [
+          "Prisma Client (prisma/seed.mts:8)"
+        ]
+      },
+      "findings": [],
+      "unsupported": [
+        {
+          "via": "prisma-model",
+          "origin": {
+            "path": "prisma/seed.mts",
+            "line": 11,
+            "column": 9
+          },
+          "construct": "prisma.tag.createMany({ data: [ { id: '0c077abd-eca2-4cbb-818c-6cefbf2d169a', name: 'DRAFT' }, { id: '4452656d-9fa4-4...",
+          "category": "write",
+          "reason": "the schema has several Prisma Client generators"
+        }
+      ],
+      "excluded": [
+        {
+          "path": ".agents/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".claude/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".config/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".github/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".husky/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".vscode/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "apps/api/src/app/app.module.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/ai/ai.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/ai/ai.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/ai/ai.schemas.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/ai/ai.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/asset-profiles/asset-profiles.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/auth/oidc.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/benchmarks/benchmarks.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/benchmarks/benchmarks.service.time-zone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/import/import.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/market-data/market-data.controller.ahead-of-utc.time-zone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/market-data/market-data.controller.behind-utc.time-zone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/market-data/market-data.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/mcp/mcp.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/mcp/mcp.schemas.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/mcp/mcp.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/oauth/oauth-client.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/oauth/oauth-metadata.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/endpoints/oauth/oauth-storage.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/current-rate.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/portfolio.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/portfolio-calculator-market-data.time-zone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-baln-buy-and-buy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-baln-buy-and-sell-in-two-activities.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-baln-buy-and-sell.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-baln-buy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-btceur-in-base-currency-eur.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-btceur.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-btcusd-buy-and-sell-partially.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-btcusd-buy-before-first-market-price.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-btcusd-short.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-btcusd.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-cash.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-fee.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-googl-buy-with-dividend.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-googl-buy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-googl-fee-and-dividend.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-jnug-buy-and-sell-and-buy-and-sell.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-liability.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-manual-buy-before-first-market-price.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-manual-buy-with-market-price-between-chart-dates.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-msft-buy-and-sell.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-msft-buy-from-two-data-sources.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-msft-buy-with-dividend.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-no-activities.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-novn-buy-and-sell-partially.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-novn-buy-and-sell.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-stock-split.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator-valuable.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roai/portfolio-calculator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roi/portfolio-calculator-baln-buy-and-buy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roi/portfolio-calculator-baln-buy-and-sell.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roi/portfolio-calculator-baln-buy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roi/portfolio-calculator-baln-sell-and-buy-on-same-day.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roi/portfolio-calculator-btcusd-buy-and-sell-partially.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roi/portfolio-calculator-cash.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/app/portfolio/calculator/roi/portfolio-calculator-msft-buy-with-dividend.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/decorators/requires-scope.decorator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/events/asset-profile-changed.listener.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/filters/mcp-tool-exception.filter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/guards/has-permission.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/guards/impersonation-write.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/guards/impersonation.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/guards/scope.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/account.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/bearer-token.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/data-source.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/language.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/markdown-table.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/mcp-oauth.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/object.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/redis.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/security-headers.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/ssrf-guard.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/user-agent.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/helper/web-fetch.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/middlewares/html-template.middleware.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/middlewares/mcp-authorization.middleware.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/models/rules/rule-settings.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/activities/activities.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/asset-profile-split/asset-profile-split.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/asset-profile-split/asset-profile-split.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/benchmark/benchmark.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/data-provider/data-provider.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/data-provider/data-enhancer/trackinsight/trackinsight.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/data-provider/data-enhancer/yahoo-finance/yahoo-finance.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/data-provider/manual/manual.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/fetch/fetch.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/i18n/i18n.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/impersonation/impersonation.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/import/import-data.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/import/import.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/market-data/market-data.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/portfolio-table/portfolio-table.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/queues/data-gathering/data-gathering.processor.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/queues/data-gathering/data-gathering.processor.time-zone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/queues/data-gathering/data-gathering.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/services/symbol-profile/symbol-profile.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/client/src/assets/.well-known/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "libs/common/src/lib/calculation-helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/common/src/lib/chart-helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/common/src/lib/helper.ahead-of-utc.time-zone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/common/src/lib/helper.behind-utc.time-zone.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/common/src/lib/helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/common/src/lib/scopes.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/common/src/lib/validator-constraints/is-valid-account-balance-date.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/.storybook/",
+          "reason": "storybook"
+        },
+        {
+          "path": "libs/ui/src/lib/access-level-icon/access-level-icon.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/account-selector/account-selector.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/accounts-table/accounts-table.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/activities-table/activities-table.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/activity-type/activity-type.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/currency-selector/currency-selector.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/entity-logo/entity-logo.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/fear-and-greed-index/fear-and-greed-index.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/file-drop-area/file-drop-area.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/fire-calculator/fire-calculator.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/fire-calculator/fire-calculator.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/historical-market-data-editor/historical-market-data-editor.component.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/holdings-table/holdings-table.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/investment-chart/investment-chart.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/line-chart/line-chart.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/logo/logo.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/logo-carousel/logo-carousel.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/membership-card/membership-card.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/no-activities-info/no-activities-info.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/portfolio-filter-form/portfolio-filter-form.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/portfolio-proportion-chart/portfolio-proportion-chart.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/premium-indicator/premium-indicator.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/symbol-autocomplete/symbol-autocomplete.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/tags-selector/tags-selector.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/toggle/toggle.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/treemap-chart/treemap-chart.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/trend-indicator/trend-indicator.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/value/value.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "libs/ui/src/lib/world-map-chart/world-map-chart.component.stories.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "prisma/migrations/",
+          "reason": "migrations (applied as migrations, not application queries)"
+        },
+        {
+          "path": "test/",
+          "reason": "tests"
+        }
+      ],
+      "limits": [
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries it found but couldn't resolve, such as SQL built at runtime, are listed as not tested; queries made through a client Crashpad doesn't recognize aren't found at all, so they appear in no count.",
+        "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
+        "Performance, query plans and production data volumes are not evaluated."
+      ],
+      "prisma": {
+        "found": 1,
+        "extracted": 1,
+        "ran": 0,
+        "withChosenInputs": 0,
+        "inputSources": {},
+        "baseline": {
+          "version": "7.10.1",
+          "versionFrom": "package-lock.json",
+          "schemaPath": "prisma/schema.prisma",
+          "schemaNotes": [],
+          "problem": "the schema has several Prisma Client generators"
+        },
+        "candidate": null
+      }
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.AssetProfileResolution",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.MarketData",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Platform",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Property",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.User",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Access",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Account",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Analytics",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.ApiKey",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AuthDevice",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Settings",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Subscription",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SymbolProfile",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Tag",
+          "existing": 2,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AccountBalance",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AssetProfileSplit",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Order",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SymbolProfileOverrides",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TagsOnAccounts",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._UserWatchlist",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._OrderToTag",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 84,
+      "durationMs": 76
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [],
+        "columnsRemoved": [
+          {
+            "table": "public.Tag",
+            "column": "name",
+            "type": "text",
+            "nonNullValuesLost": 6
+          }
+        ],
+        "columnsAdded": [
+          {
+            "table": "public.Tag",
+            "column": "name_crashpad_renamed",
+            "type": "text"
+          }
+        ],
+        "typeChanges": [],
+        "rowCountChanges": [],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [
+          {
+            "migration": "prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+            "relation": "public.Tag",
+            "mode": "AccessExclusiveLock"
+          }
+        ],
+        "durations": [
+          {
+            "migration": "prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+            "ms": 12
+          }
+        ]
+      },
+      "static": [
+        {
+          "migration": "prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+          "line": 2,
+          "warning": "renames column name to name_crashpad_renamed: queries using the old name fail until the application changes"
+        }
+      ],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  }
+}

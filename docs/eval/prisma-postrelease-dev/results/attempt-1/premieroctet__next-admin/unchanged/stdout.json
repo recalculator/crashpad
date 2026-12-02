@@ -1,0 +1,29 @@
+{
+  "exitCode": 0,
+  "headline": "20 of 20 compared application queries behave the same after the migration",
+  "newMigrations": [],
+  "problems": [],
+  "queries": {
+    "found": 20,
+    "tested": 20,
+    "compared": 20,
+    "same": 20,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 0,
+    "candidateQueries": 0,
+    "excludedFiles": 13,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (packages/database/instance.ts:7)"
+    ]
+  },
+  "data": {
+    "rows": 20,
+    "failedTables": []
+  }
+}

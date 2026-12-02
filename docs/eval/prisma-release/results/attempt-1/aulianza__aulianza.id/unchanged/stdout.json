@@ -1,0 +1,11 @@
+{
+  "exitCode": 2,
+  "headline": "Could not complete: Baseline setup failed in prisma/migrations/0_init/migration.sql:2: syntax_error (42601): syntax error at or near \"`\"",
+  "newMigrations": [],
+  "problems": [
+    {
+      "kind": "baseline",
+      "message": "Baseline setup failed in prisma/migrations/0_init/migration.sql:2: syntax_error (42601): syntax error at or near \"`\""
+    }
+  ]
+}

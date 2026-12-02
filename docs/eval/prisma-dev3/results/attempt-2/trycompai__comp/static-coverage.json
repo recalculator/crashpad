@@ -1,0 +1,36 @@
+{
+  "revision": "5f610275bdaf3fb7640789691ce7268416d80feb",
+  "prismaSitesFound": 0,
+  "prismaReconstructed": 0,
+  "prismaNotReconstructed": 0,
+  "sqlResolved": 0,
+  "otherNotTested": 0,
+  "notTestedByReason": {},
+  "callsByModel": {},
+  "prismaSetup": {
+    "schemaPath": null,
+    "schemas": [
+      "apps/api/prisma/schema",
+      "apps/app/prisma/schema",
+      "apps/framework-editor/prisma/schema",
+      "apps/portal/prisma/schema",
+      "packages/db/prisma/schema"
+    ],
+    "owners": {
+      "apps/api/prisma/schema": "apps/api",
+      "apps/app/prisma/schema": "apps/app",
+      "apps/framework-editor/prisma/schema": "apps/framework-editor",
+      "apps/portal/prisma/schema": "apps/portal",
+      "packages/db/prisma/schema": "packages/db"
+    },
+    "schemaProblem": "several Prisma schemas were found (apps/api/prisma/schema, apps/app/prisma/schema, apps/framework-editor/prisma/schema, apps/portal/prisma/schema, packages/db/prisma/schema)",
+    "versions": [
+      {
+        "version": "7.6.0",
+        "from": "apps/api/package.json (7.6.0)",
+        "resolved": false
+      }
+    ]
+  },
+  "clients": []
+}

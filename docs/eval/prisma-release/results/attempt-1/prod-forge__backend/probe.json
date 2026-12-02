@@ -1,0 +1,15 @@
+{
+  "rule": "executed: the non-primary-key column referenced by the most compared calls in the unchanged case (additive and breaking-rename, on its table); the table with the most inserts compared in the unchanged case (breaking-required); ties alphabetical",
+  "rename": {
+    "schema": "public",
+    "table": "Todo",
+    "column": "userId",
+    "calls": 4
+  },
+  "required": {
+    "schema": "public",
+    "table": "Todo",
+    "calls": 1
+  },
+  "comparedInUnchanged": 6
+}

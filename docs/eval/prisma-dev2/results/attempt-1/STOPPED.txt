@@ -1,0 +1,1 @@
+Stopped on purpose during the first control case of formbricks (2026-12-01): the cases spawn run.ts from the working tree, which was being edited, so the attempt would have mixed code versions. Kept as it was; attempt 2 runs from a worktree pinned to one commit.

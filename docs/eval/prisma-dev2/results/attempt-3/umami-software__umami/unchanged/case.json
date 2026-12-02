@@ -1,0 +1,12 @@
+{
+  "id": "umami-software__umami-unchanged",
+  "kind": "unchanged",
+  "baseline": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a",
+  "candidate": "a170d1414b98dd3d679e64d6de51828eed9a5efd",
+  "repository": "umami-software/umami",
+  "projectDir": ".",
+  "synthetic": {
+    "sql": null,
+    "expect": "every compared call the same: nothing changed"
+  }
+}

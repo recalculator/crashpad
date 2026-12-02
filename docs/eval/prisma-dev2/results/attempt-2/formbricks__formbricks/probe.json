@@ -1,0 +1,10 @@
+{
+  "rule": "model with the most reconstructed calls at the revision (ties: alphabetical); first plain scalar column in declaration order",
+  "topProp": "survey",
+  "probe": {
+    "name": "Survey",
+    "table": "Survey",
+    "schema": "public",
+    "column": "hiddenFields"
+  }
+}

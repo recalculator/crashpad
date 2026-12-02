@@ -1,0 +1,9 @@
+{
+  "id": "lukevella__rallly-control-b43c6f2",
+  "kind": "control",
+  "repository": "lukevella/rallly",
+  "baseline": "d0fc19ee98847895900503f96aa72f2fc3fd5203",
+  "candidate": "b43c6f20865c25b6c7f09c83342ed39adb6a9c84",
+  "projectDir": "packages/database",
+  "selectedBy": "most recent first-parent commits at or before 3e8acf989b3d that add a migration.sql"
+}

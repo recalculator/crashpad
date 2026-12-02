@@ -1,0 +1,12 @@
+{
+  "id": "crawlseo__crawlseo-unchanged",
+  "kind": "unchanged",
+  "baseline": "4d8d7ea2b9e7789078e1d415d50aea38eab7bf9b",
+  "candidate": "8f85f4baaf830d2a2732b218310f89d39e73f913",
+  "repository": "crawlseo/crawlseo",
+  "projectDir": ".",
+  "synthetic": {
+    "sql": null,
+    "expect": "every compared call the same: nothing changed"
+  }
+}

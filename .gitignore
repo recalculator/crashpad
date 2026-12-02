@@ -7,3 +7,4 @@ crashpad-report/
 crashpad-fix/
 crashpad-repair/
 *.tgz
+!docs/eval/**/*.log

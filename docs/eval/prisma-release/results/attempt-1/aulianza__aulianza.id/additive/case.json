@@ -1,0 +1,7 @@
+{
+  "id": "aulianza__aulianza.id-additive",
+  "kind": "additive",
+  "repository": "aulianza/aulianza.id",
+  "projectDir": ".",
+  "untested": "no compared call in the unchanged case, so there is no table a query was seen to use"
+}

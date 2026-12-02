@@ -1,0 +1,35 @@
+{
+  "exitCode": 0,
+  "headline": "253 of 253 compared application queries behave the same after the migration; 10 new queries run on the migrated database; 44 of 307 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "packages/hoppscotch-backend/prisma/migrations/20251110141554_api_doc/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 307,
+    "tested": 268,
+    "compared": 253,
+    "same": 253,
+    "resultOnly": 0,
+    "runsOnMigrated": 10,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 3,
+    "inconclusive": 2,
+    "unsupported": 39,
+    "candidateQueries": 12,
+    "excludedFiles": 51,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client PrismaService (packages/hoppscotch-backend/src/prisma/prisma.service.ts:6, extends PrismaClient) injected into 21 class(es) (AccessTokenService, AdminService, AuthService, …); Crashpad assumes the injector constructs PrismaService itself",
+      "Prisma Client PrismaService (packages/hoppscotch-backend/src/prisma/prisma.service.ts:6, extends PrismaClient) injected into 22 class(es) (AccessTokenService, AdminService, AuthService, …); Crashpad assumes the injector constructs PrismaService itself"
+    ]
+  },
+  "data": {
+    "rows": 88,
+    "failedTables": []
+  }
+}

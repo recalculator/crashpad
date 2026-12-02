@@ -12,6 +12,57 @@ This is what has been validated, how, and what has not. Dates are 2026-11-26 and
 
 Not tested: PostgreSQL 13–15 and 17+, and Windows. Crashpad needs PostgreSQL 13+ for `DROP DATABASE … WITH (FORCE)`. npm 11 prints harmless `allow-scripts` warnings (for `fsevents`, and for Crashpad's own build script when it is installed from Git or an archive).
 
+## Release candidate 0.6.0-beta.1: Prisma model calls (narrow beta), 2026-12-02
+
+**Release evaluation** (`docs/eval/prisma-release`; frozen at `ea2f70d`; selection and criteria predeclared): **didn't pass**.
+- C1 coverage failed: 2 of 6 projects compared at least 25 calls.
+- C4 failed as computed. The check's matcher misread 3 flags; adjudicated in `C4-MATCHER.md`, with regression tests.
+- C2 fidelity, C3 no false positives and C5 visibility passed.
+
+| What | How | Result |
+|---|---|---|
+| Runner crash with `@prisma/adapter-pg` 6.12 (regression from `ea2f70d`) | Fixed in `5d42a87`. Prisma 6.12.0 integration test: execution, stored-data comparison, failed-statement evidence. Unit tests: a missing column named from the database's message; missing evidence isn't a pass. | ✅. **Negative check:** the test fails on the frozen runner with the crash. |
+| Adapter versions touched by the change | `test/integration/prisma-model.test.ts` on 6.12.0, 6.16.1 and 7.10.1 | ✅ |
+| next-admin after the fix | Post-evaluation development run (`docs/eval/prisma-postrelease-dev`); not part of the evaluation | 20 of 20 compared, fidelity 20 of 20, rename 6 of 6, required 1 of 1 |
+| Evaluation SQL matcher | `test/unit/eval-sql-match.test.ts`: the three misread crawlseo statements, plus negative cases | ✅ |
+
+## Compatibility pass after held-out evaluation 2 (draft PR #19, 2026-12-02)
+
+| What | How | Result |
+|---|---|---|
+| List-column filters | Prisma 7.10.1 integration test: `has`, `hasSome` with elements, `hasSome` with a whole runtime list, `hasEvery` | ✅. **Negative check:** on the frozen runner (`1aa2653`) the test fails with Prisma rejecting `hasSome: [ [] ]`, as in the evaluation. |
+| tsconfig inheritance | Unit test with an Nx layout (an alias only in `tsconfig.base.json`; an `extends` chain) | ✅; fails without the fix. Known limitation: aliases form one list, not one per config. |
+| Several client generators | Unit tests for selection by import, plus the "can't tell" reason; Prisma 7.10.1 integration test with two generators | ✅ |
+| Monorepo targets | Unit tests: a comp-like layout chooses `packages/db`; two packages with migrations, or none, give no target, with the candidates | ✅ |
+| Baseline schema/migration disagreement | Prisma 7.10.1 integration test (a schema field without a migration): a missing-column incompatibility with the schema line, the calls and the failed SQL; never a regression | ✅ |
+| Full suite | macOS, Node 26.3.1, PostgreSQL 16.14, at `57f0db3` | ✅ 381/381 |
+| CI | Run 46787107645 at `c01416b` | ✅ every job (Node 22.x, Node 24.x, PostgreSQL 13–18) |
+| Development set 3 | `docs/eval/prisma-dev3` | Compared 242 calls (155 before); fidelity 80/80 |
+
+## Next Prisma milestone (branch `feat/prisma-next`, draft PR #19, 2026-12-01)
+
+Not released; public claims unchanged. Development results: [docs/eval/prisma-dev2](eval/prisma-dev2/README.md). The four repositories evaluated in held-out attempt 1 are now **development** repositories; no new held-out set has been pinned.
+
+| What | How | Result |
+|---|---|---|
+| Prisma 7 | `test/integration/prisma-model.test.ts`, Prisma 7.10.1 through `@prisma/adapter-pg` (real PostgreSQL). Covers: additive change; a column rename caught as P2022 on the three calls that use the column; an adapter that sets a literal schema blocks its calls; the project's global `omit` applied to Crashpad's client; related runtime values taken from one row | ✅ 12/12 in the file. **Negative checks**: with the `omit` pass-through disabled, the omit test fails with P2022 as it should; with correlation disabled, the one-row test fails as it should. Both logs are kept as expected failures. |
+| Discovery | `test/unit/query-discovery.test.ts` (32), `test/unit/prisma-config.test.ts` (3), `test/unit/prisma.test.ts` (9). Covers: `prisma.client.<model>`; clients returned by functions; injected `extends PrismaClient` classes; helper-built options and adapters; static global omit; extension scopes; argument variants; per-caller specialization; `prisma.config.ts`; recursive schema folders; not-run TypeScript migration folders | ✅ |
+| Node 22 | CI on draft PR #19 at `79caf63`: run 46598075583, attempts 1–3 | ✅ every job (Node 22.x, Node 24.x, PostgreSQL 13–18) on all 3 attempts. **The earlier Node 22 failure (run 46403469549) and the PostgreSQL 15 one-sided write (run 46562738363) remain unexplained.** |
+| Failed local runs | Every run since 2026-12-01 logs to `~/Documents/Crashpad test runs/` (local, not committed) | 4 failed runs, all kept: 2 deliberate negative checks; 2 runs where tests still encoded behavior that had changed on purpose (a runtime adapter schema is now a deployment setting; a conditional is now run as variants). Those tests were updated. |
+
+## Prisma model calls (branch `feat/prisma-model-coverage`, PR #17, 2026-11-30 to 12-01)
+
+Not released. Evaluation results are in [docs/eval/prisma-heldout](eval/prisma-heldout/README.md) (held-out) and [docs/eval/prisma-dev](eval/prisma-dev/README.md) (development, not evidence for claims).
+
+| What | How | Result |
+|---|---|---|
+| Typecheck and full suite | macOS arm64, Node 26.3.1, PostgreSQL 16.14 | typecheck ✅; **357/357** ✅ at `e636436`. At `2f9b319`, 2 of 3 runs passed 344/344; one run under load (433 s instead of about 240 s) had 3 failures in scenario-repository tests, whose details weren't kept. |
+| Prisma through Prisma's engine | `test/integration/prisma-model.test.ts` (real Prisma 6.8.2 and 6.16.1 with `engineType = "client"`, real PostgreSQL): additive change; a rename caught as P2022; a new call run on the migrated database only; a missing migration caught; the query compiler through `@prisma/adapter-pg` | ✅ 4/4, also on PostgreSQL 13, 14, 15, 17 and 18 in CI, with one exception below |
+| Statement capture | `test/unit/prisma-capture.test.ts`: a simulated query log whose delivery the test controls. In-order, delayed, missing and reordered events; verdicts when capture is incomplete on any run, when identical baseline runs disagree, for a regression or changed result established independently, for a write matched on its result only, and for a read | ✅ 11/11 |
+| Reconstruction and setup | `test/unit/prisma.test.ts` (9), `test/unit/query-discovery.test.ts` (25, including 7 Prisma cases: mutation in place, extensions and options, middleware, the notice for unrecognized or unsupported Prisma) | ✅ |
+| Node 22 | CI job "Typecheck and tests (Node 22.x)" on actual Node 22: run 46545068480 at `6bb3423`, attempts 1–2, and run 46562738363 at `2f9b319`, attempts 1–3; after the capture changes, run 46588524771 at `d61728e`, attempts 1–3 (every job, PostgreSQL 13–18 included, passed on all 3) | ✅ 8/8. **The earlier Node 22 failure (run 46403469549) remains unexplained.** These passes don't explain it, and runs on Node 26 locally aren't evidence about Node 22. |
+| One-sided write on PostgreSQL 15 | Run 46562738363, attempt 3, job "Database engine on PostgreSQL 15": the additive-change test reported a write inside a `$transaction` callback as "wrote to posts on only one of the databases" (`changed-result` instead of `same`). | **Cause not confirmed.** Hypothesis: a query-log event delivered after the call resolved. Not reproduced: 7,300 transactions with the same Prisma 6.8.2 client (2,500 in up to 4 concurrent processes, then 4,800 in 16 concurrent processes beside 6 CPU-bound processes) never delivered a statement late. An earlier batch of 2,500 probe transactions isn't counted: they failed to connect (no database user in the URL), so they tested nothing. `1908110` and `f7cc75b` are defensive hardening: capture no longer depends on callback order, and a capture that's incomplete or inconsistent makes the write inconclusive. The test now prints each finding's notes and SQL if it fails again. No development, held-out or backtest report contains a one-sided-write finding. |
+
 ## Release 0.5.0-beta.1: differential testing of database changes (2026-11-30)
 
 | What | How | Result |

@@ -1,0 +1,12 @@
+{
+  "id": "trycompai__comp-unchanged",
+  "kind": "unchanged",
+  "baseline": "5f610275bdaf3fb7640789691ce7268416d80feb",
+  "candidate": "1cbe33448d4e144a7b4ffada6e5cfc0a334b3bf8",
+  "repository": "trycompai/comp",
+  "projectDir": "packages/db",
+  "synthetic": {
+    "sql": null,
+    "expect": "every compared call the same: nothing changed"
+  }
+}

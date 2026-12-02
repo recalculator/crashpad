@@ -1,0 +1,15 @@
+{
+  "id": "lukevella__rallly-additive",
+  "kind": "additive",
+  "baseline": "3e8acf989b3ded4673bcb61032cf1b87735f6202",
+  "candidate": "592a36c4b32c5d0b328ac543a42643810bc19c33",
+  "repository": "lukevella/rallly",
+  "projectDir": "packages/database",
+  "synthetic": {
+    "model": "Poll",
+    "table": "polls",
+    "column": "created_at",
+    "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"crashpad_probe\" TEXT;",
+    "expect": "no regression or changed result from the migration"
+  }
+}

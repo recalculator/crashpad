@@ -1,0 +1,35 @@
+{
+  "exitCode": 0,
+  "headline": "1 of 1 compared application query behaves the same after the migration",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/24_lowercase_username/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 1,
+    "tested": 1,
+    "compared": 1,
+    "same": 1,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 0,
+    "candidateQueries": 0,
+    "excludedFiles": 103,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (scripts/check-db.js:23)",
+      "Prisma Client (src/lib/prisma.ts:875)",
+      "Prisma Client (src/lib/prisma.ts:893)"
+    ]
+  },
+  "data": {
+    "rows": 96,
+    "failedTables": []
+  }
+}

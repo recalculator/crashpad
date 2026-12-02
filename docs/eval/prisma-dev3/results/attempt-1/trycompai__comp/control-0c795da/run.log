@@ -1,0 +1,10 @@
+exit 0 after 379 s
+
+[0.0s] discovering the database configuration
+[0.9s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.9s] discovering application queries (baseline and candidate)
+[349.5s] queries: 0 resolved, 0 not resolvable, 4000 files scanned at baseline
+[376.0s] building baseline database crashpad_base_mx5bqltx_3350a5a7
+[377.1s] generating synthetic data (4 row(s) per table)
+[378.4s] applying packages/db/prisma/migrations/20261113000000_blank_builtin_role_override_permissions/migration.sql
+[378.6s] running 0 discovered application quer(ies) on both databases

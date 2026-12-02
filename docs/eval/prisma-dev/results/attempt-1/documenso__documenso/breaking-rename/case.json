@@ -1,0 +1,15 @@
+{
+  "id": "documenso__documenso-breaking-rename",
+  "kind": "breaking-rename",
+  "repository": "documenso/documenso",
+  "baseline": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+  "candidate": "cc73aea09a096a567946aede278844818c44e1aa",
+  "projectDir": "packages",
+  "synthetic": {
+    "model": "Document",
+    "table": "Document",
+    "column": "qrToken",
+    "sql": "ALTER TABLE \"public\".\"Document\" RENAME COLUMN \"qrToken\" TO \"qrToken_crashpad_renamed\";",
+    "expect": "calls that read or write Document.qrToken with the baseline client fail after the migration"
+  }
+}

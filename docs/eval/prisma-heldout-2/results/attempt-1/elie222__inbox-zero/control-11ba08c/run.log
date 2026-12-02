@@ -1,0 +1,21 @@
+exit 0 after 337 s
+
+[0.6s] discovering the database configuration
+[1.2s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[1.2s] discovering application queries (baseline and candidate)
+[301.8s] queries: 21 resolved, 1448 not resolvable, 2660 files scanned at baseline
+[332.5s] building baseline database crashpad_base_mx55ez7d_c6835936
+[334.5s] generating synthetic data (4 row(s) per table)
+[335.4s] applying apps/web/prisma/migrations/20261127120000_add_booking_reschedule_claim/migration.sql
+[335.4s] applying apps/web/prisma/migrations/20261127120100_add_automation_job_run_attempts/migration.sql
+[335.4s] applying apps/web/prisma/migrations/20261127120200_add_snooze_mutation_payload_hash/migration.sql
+[335.4s] applying apps/web/prisma/migrations/20261127120300_track_snooze_archive_started/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127120400_track_snooze_rollback_targets/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127120500_claim_snooze_archive/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127120600_persist_snooze_folder_ids/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127120700_fence_snooze_mutations/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127120800_track_pending_snooze_archive/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127120900_track_pending_snooze_rollback/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127121000_bound_snooze_rollback_fence/migration.sql
+[335.5s] applying apps/web/prisma/migrations/20261127121100_bound_pending_snooze_archive/migration.sql
+[335.7s] running 21 discovered application quer(ies) on both databases

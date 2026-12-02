@@ -158,7 +158,7 @@ function queryFindings(r: Report): Finding[] {
       baseline: side(q.baseline),
       candidate: side(q.candidate),
       evidence: [
-        { kind: "sql", label: `SQL (${q.via}${q.compiledWith ? `, compiled with ${q.compiledWith}` : ""})`, detail: q.sql },
+        { kind: "sql", label: q.via === "prisma-model" ? `SQL Prisma's engine sent (${q.compiledWith ?? "Prisma"})` : `SQL (${q.via}${q.compiledWith ? `, compiled with ${q.compiledWith}` : ""})`, detail: q.sql },
         ...(q.params.length ? [{ kind: "note" as const, label: "inputs", detail: q.params.map((p) => `$${p.n} = ${p.value === null ? "NULL" : JSON.stringify(p.value)} (${p.source}: ${p.basis})`).join("\n") }] : []),
         ...q.notes.map((n) => ({ kind: "note" as const, label: "comparison", detail: n })),
         ...(q.diff?.samples ? [{ kind: "diff" as const, label: "row samples", detail: `missing: ${JSON.stringify(q.diff.samples.missing)}\nnew: ${JSON.stringify(q.diff.samples.extra)}` }] : []),
@@ -433,6 +433,7 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
         if (r.data) ran.database.push(`synthetic data generated in the baseline before cloning: ${r.data.rowsInserted} row(s) across ${r.data.tables.length} table(s)`);
         if (r.data) for (const t of r.data.tables) if (t.failures.length && t.inserted === 0) missing.database.push(`no synthetic rows could be generated for ${t.table}: ${t.failures[0]}`);
         if (r.data) for (const sk of r.data.skipped) missing.database.push(`no synthetic rows for ${sk.table}: ${sk.reason}`);
+        for (const h of r.history) if (h.kind === "not-run-migration") missing.database.push(h.message);
         const q = r.queries?.coverage;
         if (q) {
           const failedMigration = r.migrations.new.some((m) => m.status === "failed");
@@ -441,10 +442,11 @@ async function suite(input: SuiteInput, trees: CodeTrees): Promise<SuiteResult> 
           else if (failedMigration && q.found > q.unsupported) missing.database.push(`${q.found - q.unsupported} application quer${q.found - q.unsupported === 1 ? "y was" : "ies were"} found in source but not run, because a candidate migration failed`);
           if (q.unsupported) missing.database.push(`${q.unsupported} quer${q.unsupported === 1 ? "y was" : "ies were"} found in source but couldn't be resolved to SQL (see the query coverage list)`);
           if (q.couldNotRunAtBaseline) missing.database.push(`${q.couldNotRunAtBaseline} quer${q.couldNotRunAtBaseline === 1 ? "y" : "ies"} didn't run on the baseline database with synthetic inputs, so they weren't compared`);
-          if (q.inconclusive) missing.database.push(`${q.inconclusive} quer${q.inconclusive === 1 ? "y was" : "ies were"} inconclusive (time or row limits)`);
-          if (q.stoppedEarly) missing.database.push(`query discovery stopped early: ${q.stoppedEarly}`);
           if (q.resultOnly) missing.database.push(`${q.resultOnly} write${q.resultOnly === 1 ? "" : "s"} matched on the result only: what ${q.resultOnly === 1 ? "it" : "they"} stored wasn't compared (see each query's notes)`);
+          if (q.inconclusive) missing.database.push(`${q.inconclusive} quer${q.inconclusive === 1 ? "y was" : "ies were"} inconclusive (time or row limits, inputs that don't fit the data, or incomplete evidence; see each query)`);
+          if (q.stoppedEarly) missing.database.push(`query discovery stopped early: ${q.stoppedEarly}`);
           if (r.queries?.prismaNotice) missing.database.push(r.queries.prismaNotice);
+          for (const inc of r.queries?.prisma?.baselineIncompatibilities ?? []) missing.database.push(`the baseline schema expects ${inc.kind === "missing-column" ? "column" : "table"} ${inc.object}${inc.declaredAt ? ` (${inc.declaredAt.file}:${inc.declaredAt.line})` : ""}, which the baseline migrations don't create; ${inc.calls} call(s) couldn't run at the baseline`);
           if (!q.found && !r.checks.length) missing.database.push("no application queries were found in source (supported: node-postgres, postgres.js, Prisma raw queries, Drizzle, Kysely and .sql files)");
         }
         if (!r.checks.length && !q?.tested && !r.migrations.new.some((m) => m.status === "failed")) missing.database.push("no application queries were tested; only migration execution and history were checked");

@@ -1,0 +1,11 @@
+{
+  "exitCode": 2,
+  "headline": "Could not complete: Baseline setup failed in prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+  "newMigrations": [],
+  "problems": [
+    {
+      "kind": "baseline",
+      "message": "Baseline setup failed in prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available"
+    }
+  ]
+}

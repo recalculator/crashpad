@@ -1,0 +1,38 @@
+{
+  "exitCode": 0,
+  "headline": "434 of 434 compared application queries behave the same after the migration; 29 new queries run on the migrated database; 304 of 767 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "packages/prisma/migrations/20250807011918_add_organisation_sso_portal/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 767,
+    "tested": 495,
+    "compared": 434,
+    "same": 434,
+    "runsOnMigrated": 29,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 29,
+    "inconclusive": 3,
+    "unsupported": 272,
+    "candidateQueries": 32,
+    "excludedFiles": 13,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (packages/prisma/index.ts:13)",
+      "Prisma Client (packages/prisma/index.ts:19)",
+      "Prisma Client (packages/prisma/index.ts:35)",
+      "Prisma Client created through remember() (packages/prisma/index.ts:10); Crashpad assumes remember() returns it",
+      "Prisma Client created through remember() (packages/prisma/index.ts:18); Crashpad assumes remember() returns it",
+      "Prisma middleware ($use) in addPrismaMiddleware() at packages/prisma/prisma-middleware.ts:4 is never called, so it isn't applied"
+    ]
+  },
+  "data": {
+    "rows": 176,
+    "failedTables": []
+  }
+}

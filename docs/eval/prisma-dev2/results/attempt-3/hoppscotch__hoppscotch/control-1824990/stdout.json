@@ -1,0 +1,38 @@
+{
+  "exitCode": 1,
+  "headline": "40 application queries behave differently after the migration",
+  "newMigrations": [
+    {
+      "file": "packages/hoppscotch-backend/prisma/migrations/20251202154928_fix_order_index/migration.sql",
+      "status": "applied"
+    },
+    {
+      "file": "packages/hoppscotch-backend/prisma/migrations/20251203202452_cascade_delete/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 322,
+    "tested": 279,
+    "compared": 269,
+    "same": 229,
+    "resultOnly": 0,
+    "runsOnMigrated": 7,
+    "regressions": 0,
+    "changed": 40,
+    "couldNotRunAtBaseline": 3,
+    "inconclusive": 0,
+    "unsupported": 43,
+    "candidateQueries": 7,
+    "excludedFiles": 50,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client PrismaService (packages/hoppscotch-backend/src/prisma/prisma.service.ts:7, extends PrismaClient) injected into 22 class(es) (AccessTokenService, AdminService, AuthService, …); Crashpad assumes the injector constructs PrismaService itself; its adapter's schema comes from runtime configuration (parsed.schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema"
+    ]
+  },
+  "data": {
+    "rows": 92,
+    "failedTables": []
+  }
+}

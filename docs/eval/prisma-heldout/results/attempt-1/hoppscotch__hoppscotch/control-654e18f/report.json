@@ -1,0 +1,692 @@
+{
+  "case": {
+    "id": "hoppscotch__hoppscotch-control-654e18f",
+    "kind": "control",
+    "repository": "hoppscotch/hoppscotch",
+    "baseline": "d80ea5d214ad5089e47bb3ba468c879a7f6b8e8a",
+    "candidate": "654e18fce9394f6c3d303717194d60ea770171ec",
+    "projectDir": "./packages/hoppscotch-backend",
+    "selectedBy": "most recent first-parent commits at or before f690151d3f26 that add a migration.sql"
+  },
+  "crashpad": {
+    "version": "0.5.0-beta.1",
+    "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+    "dirty": false
+  },
+  "postgres": 160014,
+  "ranAt": "2026-12-01T03:42:33.804Z",
+  "durationMs": 338955,
+  "exitCode": 0,
+  "headline": "No application query could be compared",
+  "discoveryFacts": [
+    "Node.js project (package.json) using npm without a lockfile",
+    "build script: nest build",
+    "start script: nest start",
+    "test script: jest",
+    "PostgreSQL client dependency: @prisma/client",
+    "Prisma migrations (prisma/migrations, 16 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source"
+  ],
+  "report": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-12-01T03:42:33.801Z",
+    "durationMs": 1427,
+    "project": "./packages/hoppscotch-backend",
+    "base": {
+      "ref": "d80ea5d214ad5089e47bb3ba468c879a7f6b8e8a",
+      "commit": "d80ea5d214ad5089e47bb3ba468c879a7f6b8e8a"
+    },
+    "candidate": {
+      "label": "654e18fce939",
+      "commit": "654e18fce9394f6c3d303717194d60ea770171ec"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 0,
+    "status": "pass",
+    "headline": "No application query could be compared",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "packages/hoppscotch-backend/prisma/migrations/20230406064219_init/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20231106120154_embeds_addition/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20231124104640_infra_config/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20231130082054_collection_headers/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20240226053141_full_text_search_additions/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20240519093155_add_last_logged_on_to_user/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20240520091033_personal_access_tokens/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20240621062554_user_last_active_on/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20240725043411_infra_config_encryption/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20240726121956_infra_token/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20241118054346_infra_config_sync_with_env_file/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20250306054346_team_access_role_enum/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20250725154928_timestamp_with_timezone/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20250818154928_fix_order_index/migration.sql",
+        "packages/hoppscotch-backend/prisma/migrations/20250822044741_order_index_unique_constraint/migration.sql"
+      ],
+      "new": [
+        {
+          "file": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "status": "applied",
+          "durationMs": 24
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 0,
+        "tested": 0,
+        "compared": 0,
+        "same": 0,
+        "runsOnMigrated": 0,
+        "regressions": 0,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 0,
+        "candidateQueries": 0,
+        "excludedFiles": 50,
+        "stoppedEarly": null,
+        "clients": []
+      },
+      "findings": [],
+      "unsupported": [],
+      "excluded": [
+        {
+          "path": ".devcontainer/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".github/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".husky/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "packages/hoppscotch-agent/src-tauri/.cargo/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "packages/hoppscotch-backend/prisma/migrations/",
+          "reason": "migrations (applied as migrations, not application queries)"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/access-token/access-token.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/admin/admin.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/auth/auth.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/infra-config/infra-config.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/mock-server/mock-server.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/orchestration/sort/sort.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/shortcode/shortcode.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/team/team.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/team-collection/team-collection.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/team-environments/team-environments.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/team-request/team-request.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/user/user.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/user-collection/user-collection.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/user-environment/user-environments.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/user-history/user-history.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/user-request/user-request.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/user-settings/user-settings.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/hoppscotch-backend/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-cli/src/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-cli/src/options/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/components/http/example/",
+          "reason": "examples"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/components/http/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/helpers/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/helpers/auth/types/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/helpers/curl/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/helpers/kernel/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/helpers/lenses/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/helpers/utils/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/newstore/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/platform/std/inspections/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/context-menu/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/context-menu/menu/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/inspection/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/inspection/inspectors/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/persistence/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/spotlight/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/spotlight/searchers/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/spotlight/searchers/base/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-common/src/services/tab/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-desktop/plugin-workspace/tauri-plugin-appload/examples/",
+          "reason": "examples"
+        },
+        {
+          "path": "packages/hoppscotch-desktop/plugin-workspace/tauri-plugin-appload/src/vendor/",
+          "reason": "vendored code"
+        },
+        {
+          "path": "packages/hoppscotch-js-sandbox/src/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/hoppscotch-selfhost-desktop/.vscode/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "packages/hoppscotch-backend/src/infra-config/dto/onboarding.dto.ts",
+          "reason": "could not be parsed: Unexpected token (18:47)"
+        }
+      ],
+      "limits": [
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries built at runtime and unrecognized clients are listed as not tested.",
+        "Prisma model calls were run through Prisma Client generated at the project's exact Prisma version, from the baseline schema (calls new in the commit: from the candidate schema). Their runtime arguments were chosen by Crashpad: values sampled from the synthetic data, generated values, and fixed defaults for take/skip/sort; each finding lists them. Calls inside an interactive $transaction callback were run on their own.",
+        "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
+        "Performance, query plans and production data volumes are not evaluated."
+      ]
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.InfraConfig",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.InfraToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Team",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.User",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Account",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.InvitedUsers",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.PersonalAccessToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Shortcode",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TeamCollection",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TeamEnvironment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TeamInvitation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TeamMember",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserCollection",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserEnvironment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserHistory",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserSettings",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.VerificationToken",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TeamRequest",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.UserRequest",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 76,
+      "durationMs": 63
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [
+          "public.MockServer",
+          "public.MockServerActivity",
+          "public.MockServerLog"
+        ],
+        "columnsRemoved": [],
+        "columnsAdded": [
+          {
+            "table": "public.TeamRequest",
+            "column": "mockExamples",
+            "type": "jsonb"
+          },
+          {
+            "table": "public.UserRequest",
+            "column": "mockExamples",
+            "type": "jsonb"
+          }
+        ],
+        "typeChanges": [],
+        "rowCountChanges": [],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServer",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServer",
+            "mode": "RowShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServer",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServer",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServer",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerLog",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerLog",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerLog",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerLog",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerActivity",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerActivity",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerActivity",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.MockServerActivity",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.TeamRequest",
+            "mode": "RowExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.TeamRequest",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.TeamRequest",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.TeamRequest",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.UserRequest",
+            "mode": "RowExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.UserRequest",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.UserRequest",
+            "mode": "ShareRowExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.UserRequest",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.User",
+            "mode": "AccessShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.User",
+            "mode": "RowShareLock"
+          },
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "relation": "public.User",
+            "mode": "ShareRowExclusiveLock"
+          }
+        ],
+        "durations": [
+          {
+            "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+            "ms": 24
+          }
+        ]
+      },
+      "static": [
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 60,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 63,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 66,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 69,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 72,
+          "warning": "adds a foreign constraint that is validated against existing rows"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 75,
+          "warning": "adds a foreign constraint that is validated against existing rows"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 78,
+          "warning": "adds a foreign constraint that is validated against existing rows"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 141,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "packages/hoppscotch-backend/prisma/migrations/20251016080714_mock_server/migration.sql",
+          "line": 142,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        }
+      ],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  }
+}

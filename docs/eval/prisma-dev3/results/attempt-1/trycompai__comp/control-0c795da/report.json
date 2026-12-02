@@ -1,0 +1,5011 @@
+{
+  "case": {
+    "id": "trycompai__comp-control-0c795da",
+    "kind": "control",
+    "baseline": "87b9ab706adedbe13f26ae04c22cdddca45a4363",
+    "candidate": "0c795da0b975b702a0097b01f5abf8a2f774f3e7",
+    "repository": "trycompai/comp",
+    "projectDir": "packages/db",
+    "selectedBy": "most recent first-parent commits at or before 5f610275bdaf that add a migration.sql"
+  },
+  "crashpad": {
+    "version": "0.5.0-beta.1",
+    "commit": "57f0db38758dc2e7263fda750b2befb2371c4989",
+    "dirty": false
+  },
+  "postgres": 160014,
+  "ranAt": "2026-12-01T23:24:38.280Z",
+  "durationMs": 378926,
+  "exitCode": 0,
+  "headline": "No application query could be compared; Prisma model calls weren't tested (see coverage)",
+  "discoveryFacts": [
+    "Node.js project (package.json) using npm without a lockfile",
+    "build script: rm -rf dist && node scripts/generate-prisma-client-js.js && tsc && node scripts/build-dist-schema.js",
+    "typecheck script: check-types",
+    "PostgreSQL client dependency: @prisma/client",
+    "Prisma configuration packages/db/prisma.config.ts: schema packages/db/prisma/schema, migrations packages/db/prisma/migrations",
+    "Prisma migrations (prisma/migrations, 292 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source",
+    "environment declared in .env.example (1 variable(s); a dotenv example does not mark variables required, so startup decides)"
+  ],
+  "report": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-12-01T23:24:38.276Z",
+    "durationMs": 29430,
+    "project": "packages/db",
+    "base": {
+      "ref": "87b9ab706adedbe13f26ae04c22cdddca45a4363",
+      "commit": "87b9ab706adedbe13f26ae04c22cdddca45a4363"
+    },
+    "candidate": {
+      "label": "0c795da0b975",
+      "commit": "0c795da0b975b702a0097b01f5abf8a2f774f3e7"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 0,
+    "status": "pass",
+    "headline": "No application query could be compared; Prisma model calls weren't tested (see coverage)",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "packages/db/prisma/migrations/20250403163138_init/migration.sql",
+        "packages/db/prisma/migrations/20250403165218_archived_on_its_own/migration.sql",
+        "packages/db/prisma/migrations/20250403194504_risk_assignee/migration.sql",
+        "packages/db/prisma/migrations/20250403201319_tasks_use_asignee/migration.sql",
+        "packages/db/prisma/migrations/20250403205655_vendor_assignee/migration.sql",
+        "packages/db/prisma/migrations/20250403205840_oops_optional/migration.sql",
+        "packages/db/prisma/migrations/20250403210049_task_assignee_optional_too/migration.sql",
+        "packages/db/prisma/migrations/20250404004853_stripecustomerid/migration.sql",
+        "packages/db/prisma/migrations/20250406004306_added_common_comment_table/migration.sql",
+        "packages/db/prisma/migrations/20250410193847_add_unique_constraint_to_artifact_t_table/migration.sql",
+        "packages/db/prisma/migrations/20250410193857_remove_published_field_from_evidence/migration.sql",
+        "packages/db/prisma/migrations/20250414191353_onboarding_experience/migration.sql",
+        "packages/db/prisma/migrations/20250414203443_added_evidence_to_onboarding/migration.sql",
+        "packages/db/prisma/migrations/20250417205622_add_global_vendors/migration.sql",
+        "packages/db/prisma/migrations/20250417205625_update_task_table_and_comments_and_attachments/migration.sql",
+        "packages/db/prisma/migrations/20250417205627_remove_evidence_table/migration.sql",
+        "packages/db/prisma/migrations/20250417205629_frequency_task_is_optional/migration.sql",
+        "packages/db/prisma/migrations/20250418151856_add_comment_relationship_to_attachment_and_vice_versa/migration.sql",
+        "packages/db/prisma/migrations/20250423154259_make_role_string/migration.sql",
+        "packages/db/prisma/migrations/20250424165055_update_onboarding_to_use_tasks/migration.sql",
+        "packages/db/prisma/migrations/20250424170518_remove_evidence_artifact_type/migration.sql",
+        "packages/db/prisma/migrations/20250428202144_add_website_to_organization/migration.sql",
+        "packages/db/prisma/migrations/20250429155419_add_company_details_to_onboarding/migration.sql",
+        "packages/db/prisma/migrations/20250509160401_added_framework_editor/migration.sql",
+        "packages/db/prisma/migrations/20250509162708_init_framework_editor_tables/migration.sql",
+        "packages/db/prisma/migrations/20250509172401_drop_slug/migration.sql",
+        "packages/db/prisma/migrations/20250509232122_trust_portal/migration.sql",
+        "packages/db/prisma/migrations/20250511040043_add_custom_domain_to_trust_portal/migration.sql",
+        "packages/db/prisma/migrations/20250511042943_trust_portal_domain_verified/migration.sql",
+        "packages/db/prisma/migrations/20250512004633_added_identifier/migration.sql",
+        "packages/db/prisma/migrations/20250512115717_added_framework_status/migration.sql",
+        "packages/db/prisma/migrations/20250512163351_add_contact_details_trust_portal/migration.sql",
+        "packages/db/prisma/migrations/20250514143147_remove_unique_constraint_on_integration_name/migration.sql",
+        "packages/db/prisma/migrations/20250514144228_add_vercel_check/migration.sql",
+        "packages/db/prisma/migrations/20250514150021_add_vercel_verification/migration.sql",
+        "packages/db/prisma/migrations/20250514161440_add_dates_to_framework_editor_tables/migration.sql",
+        "packages/db/prisma/migrations/20250515123635_trust_portal_friendly_url/migration.sql",
+        "packages/db/prisma/migrations/20250515124040_fix_trust_constraints/migration.sql",
+        "packages/db/prisma/migrations/20250516125758_patch_framework_id_in_editor/migration.sql",
+        "packages/db/prisma/migrations/20250516132431_add_many_to_many_support_to_tasks/migration.sql",
+        "packages/db/prisma/migrations/20250516142234_make_entity_optional/migration.sql",
+        "packages/db/prisma/migrations/20250516145149_drop_entity_and_entity_type/migration.sql",
+        "packages/db/prisma/migrations/20250516150558_drop_task_type/migration.sql",
+        "packages/db/prisma/migrations/20250516160714_insert_hardcoded_framework_to_db/migration.sql",
+        "packages/db/prisma/migrations/20250516161852_cast_framework_id_and_requirement_id_to_string/migration.sql",
+        "packages/db/prisma/migrations/20250516162324_convert_ids_to_new_format/migration.sql",
+        "packages/db/prisma/migrations/20250516162730_convert_framework_id/migration.sql",
+        "packages/db/prisma/migrations/20250516163156_added_relation_to_framework_and_requirement_maps/migration.sql",
+        "packages/db/prisma/migrations/20250516164307_drop_enums/migration.sql",
+        "packages/db/prisma/migrations/20250516194123_add_cal_option/migration.sql",
+        "packages/db/prisma/migrations/20250518133218_add_booking_details/migration.sql",
+        "packages/db/prisma/migrations/20250519141733_change_framework_id_to_string/migration.sql",
+        "packages/db/prisma/migrations/20250519141735_drop_enum_on_requirements_map/migration.sql",
+        "packages/db/prisma/migrations/20250519142913_add_template_references_to_instances/migration.sql",
+        "packages/db/prisma/migrations/20250519172353_drop_artifacts/migration.sql",
+        "packages/db/prisma/migrations/20250519204449_drop_relation_between_controls_and_framewrok_instance/migration.sql",
+        "packages/db/prisma/migrations/20250519212347_add_visibility_toggle_to_framework_editor/migration.sql",
+        "packages/db/prisma/migrations/20250520152548_add_approver_to_policy/migration.sql",
+        "packages/db/prisma/migrations/20250520175109_add_description_to_audit_log_for_convenience/migration.sql",
+        "packages/db/prisma/migrations/20250520175523_add_member_id_to_log_table/migration.sql",
+        "packages/db/prisma/migrations/20250521140239_add_entity_type_and_id_for_audit_logs_for_easy_filtering/migration.sql",
+        "packages/db/prisma/migrations/20250603135046_add_v2_onboarding_requirements/migration.sql",
+        "packages/db/prisma/migrations/20250604155610_add_job_id_column_to_onboarding/migration.sql",
+        "packages/db/prisma/migrations/20250605151521_make_framework_visibility_false/migration.sql",
+        "packages/db/prisma/migrations/20250605184738_add_cascade_to_entities_owned_by_org/migration.sql",
+        "packages/db/prisma/migrations/20250605184740_add_device_agent_details_to_org/migration.sql",
+        "packages/db/prisma/migrations/20250609130129_add_not_relevant/migration.sql",
+        "packages/db/prisma/migrations/20250610215328_add_fleet_label_to_employees/migration.sql",
+        "packages/db/prisma/migrations/20250611144654_add_is_fleet_setup_flag/migration.sql",
+        "packages/db/prisma/migrations/20250612160731_remove_unused_cols/migration.sql",
+        "packages/db/prisma/migrations/20250618001304_add_default_slug/migration.sql",
+        "packages/db/prisma/migrations/20250623184529_add_subscription_type/migration.sql",
+        "packages/db/prisma/migrations/20250626021946_add_starter_subscription_type/migration.sql",
+        "packages/db/prisma/migrations/20250626030206_added_new_subscription_type/migration.sql",
+        "packages/db/prisma/migrations/20250627180331_add_onboaridng_field/migration.sql",
+        "packages/db/prisma/migrations/20250627180828_rename_completed_col/migration.sql",
+        "packages/db/prisma/migrations/20250708152414_add_had_call_col/migration.sql",
+        "packages/db/prisma/migrations/20250711201749_update_retool_role_to_edit_had_call_column_in_organization_table/migration.sql",
+        "packages/db/prisma/migrations/20250711204234_add_read_permission_for_where_clause_on_retool_role/migration.sql",
+        "packages/db/prisma/migrations/20250714153009_remove_stripe_and_add_has_access/migration.sql",
+        "packages/db/prisma/migrations/20250715200054_add_perms_for_has_access_for_retool/migration.sql",
+        "packages/db/prisma/migrations/20250804151544_add_hipaa_framework/migration.sql",
+        "packages/db/prisma/migrations/20250805134428_add_jwt/migration.sql",
+        "packages/db/prisma/migrations/20250807142557_all_policies_signed/migration.sql",
+        "packages/db/prisma/migrations/20250827202452_add_policy_pdf_view/migration.sql",
+        "packages/db/prisma/migrations/20250910222020_add_soc2_type_I_II_columns/migration.sql",
+        "packages/db/prisma/migrations/20250910233442_add_pci_dss_columns/migration.sql",
+        "packages/db/prisma/migrations/20250911095434_rename_soc2_type_columns/migration.sql",
+        "packages/db/prisma/migrations/20250911162601_add_advanced_mode_to_organization/migration.sql",
+        "packages/db/prisma/migrations/20250917120000_add_reviewdate_to_task/migration.sql",
+        "packages/db/prisma/migrations/20250919102634_add_iso42001_fields/migration.sql",
+        "packages/db/prisma/migrations/20250922185855_add_secret_table/migration.sql",
+        "packages/db/prisma/migrations/20251006210937_add_nen7510_fields/migration.sql",
+        "packages/db/prisma/migrations/20251007170517_add_fraud_to_risk_category/migration.sql",
+        "packages/db/prisma/migrations/20251008175411_add_automations_tables/migration.sql",
+        "packages/db/prisma/migrations/20251009193556_add_chat_history/migration.sql",
+        "packages/db/prisma/migrations/20251010162752_add_automation_versions/migration.sql",
+        "packages/db/prisma/migrations/20251010174252_add_version_to_automation_runs/migration.sql",
+        "packages/db/prisma/migrations/20251021174901_add_automation_evaluation_fields/migration.sql",
+        "packages/db/prisma/migrations/20251022132716_add_is_enabled_column_to_evidence_automations/migration.sql",
+        "packages/db/prisma/migrations/20251022164236_add_failed_status_to_task/migration.sql",
+        "packages/db/prisma/migrations/20251111231738_add_contractor/migration.sql",
+        "packages/db/prisma/migrations/20251112145246_add_deactivated_to_member/migration.sql",
+        "packages/db/prisma/migrations/20251112150000_/migration.sql",
+        "packages/db/prisma/migrations/20251112151000_add_trust_nda_agreement/migration.sql",
+        "packages/db/prisma/migrations/20251112152000_trust_documents/migration.sql",
+        "packages/db/prisma/migrations/20251112153000_add_access_token_to_grant/migration.sql",
+        "packages/db/prisma/migrations/20251112154000_remove_extra_scopes/migration.sql",
+        "packages/db/prisma/migrations/20251118160603_add_supplement_documents/migration.sql",
+        "packages/db/prisma/migrations/20251118171710_add_trigger_run_id_to_knowledge_base_document/migration.sql",
+        "packages/db/prisma/migrations/20251118183908_add_questionnaire_tables/migration.sql",
+        "packages/db/prisma/migrations/20251118220527_add_security_questionnaire_manual_answers/migration.sql",
+        "packages/db/prisma/migrations/20251120210257_add_iso9001_fields/migration.sql",
+        "packages/db/prisma/migrations/20251125130730_add_soa_tables_with_versioning/migration.sql",
+        "packages/db/prisma/migrations/20251125160539_add_unsubscribe_emails/migration.sql",
+        "packages/db/prisma/migrations/20251125180926_update_existing_users_email_preferences/migration.sql",
+        "packages/db/prisma/migrations/20251125182239_add_prepared_by_approved_by_to_soa_document/migration.sql",
+        "packages/db/prisma/migrations/20251125191143_change_approved_by_to_approver_id/migration.sql",
+        "packages/db/prisma/migrations/20251203000000_add_trust_resources/migration.sql",
+        "packages/db/prisma/migrations/20251203212921_add_employee_sync_provider/migration.sql",
+        "packages/db/prisma/migrations/20251205130019_add_created_at_to_invitation/migration.sql",
+        "packages/db/prisma/migrations/20251206100000_add_integrations_tables/migration.sql",
+        "packages/db/prisma/migrations/20251206101000_add_oauth_table/migration.sql",
+        "packages/db/prisma/migrations/20251206102000_add_platform_credentials/migration.sql",
+        "packages/db/prisma/migrations/20251206103000_add_variables_to_providers/migration.sql",
+        "packages/db/prisma/migrations/20251206104000_add_runs_to_integrations/migration.sql",
+        "packages/db/prisma/migrations/20251206105000_add_custom_settings_to_oauth_app/migration.sql",
+        "packages/db/prisma/migrations/20251206106000_add_custom_settings_to_platform_credential/migration.sql",
+        "packages/db/prisma/migrations/20251208200334_add_organization_primary_color/migration.sql",
+        "packages/db/prisma/migrations/20251211150443_add_questionnaire_source_field/migration.sql",
+        "packages/db/prisma/migrations/20251211172746_add_browserbase_context/migration.sql",
+        "packages/db/prisma/migrations/20251215033455_add_org_id/migration.sql",
+        "packages/db/prisma/migrations/20251218140802_add_task_item_table/migration.sql",
+        "packages/db/prisma/migrations/20251219200734_add_task_item_attachment_type/migration.sql",
+        "packages/db/prisma/migrations/20251226165754_add_trust_portal_faqs_json/migration.sql",
+        "packages/db/prisma/migrations/20251229205657_add_vendor_risk_assessment_fields/migration.sql",
+        "packages/db/prisma/migrations/20251231192605_add_risk_assessment_to_global_vendors_and_remove_from_vendor/migration.sql",
+        "packages/db/prisma/migrations/20260113191630_add_task_automation_status/migration.sql",
+        "packages/db/prisma/migrations/20260113203400_add_task_template_automation_status/migration.sql",
+        "packages/db/prisma/migrations/20260119192847_add_trust_allowed_domains/migration.sql",
+        "packages/db/prisma/migrations/20260121144811_add_fleet_policy_result/migration.sql",
+        "packages/db/prisma/migrations/20260121144812_alter_fleet_policy_result_timestamps/migration.sql",
+        "packages/db/prisma/migrations/20260121144813_rename_member_to_user_in_fleet_policy_result/migration.sql",
+        "packages/db/prisma/migrations/20260126181351_add_findings/migration.sql",
+        "packages/db/prisma/migrations/20260126202751_add_finding_to_audit_log_entity_type/migration.sql",
+        "packages/db/prisma/migrations/20260127223641_allow_multiple_connections_per_provider/migration.sql",
+        "packages/db/prisma/migrations/20260131010939_add_revision_note_to_finding/migration.sql",
+        "packages/db/prisma/migrations/20260131025848_add_policy_versioning/migration.sql",
+        "packages/db/prisma/migrations/20260131051515_add_pending_version_to_policy/migration.sql",
+        "packages/db/prisma/migrations/20260203133026_add_vendor_sub_processor/migration.sql",
+        "packages/db/prisma/migrations/20260203140000_trust_portal_default_published/migration.sql",
+        "packages/db/prisma/migrations/20260204215942_add_trust_center_enhancements/migration.sql",
+        "packages/db/prisma/migrations/20260205000000_add_favicon_to_trust/migration.sql",
+        "packages/db/prisma/migrations/20260206173918_add_evidence_approval/migration.sql",
+        "packages/db/prisma/migrations/20260206184014_add_task_previous_status/migration.sql",
+        "packages/db/prisma/migrations/20260211000000_add_portal_step_settings/migration.sql",
+        "packages/db/prisma/migrations/20260211165134_add_organization_chart/migration.sql",
+        "packages/db/prisma/migrations/20260211170222_add_member_job_title/migration.sql",
+        "packages/db/prisma/migrations/20260212142142_add_evidence_submissions/migration.sql",
+        "packages/db/prisma/migrations/20260212180647_add_evidence_review_fields/migration.sql",
+        "packages/db/prisma/migrations/20260213132000_add_portal_form_visibility_settings/migration.sql",
+        "packages/db/prisma/migrations/20260213141447_add_document_findings_target/migration.sql",
+        "packages/db/prisma/migrations/20260214210154_add_device_models/migration.sql",
+        "packages/db/prisma/migrations/20260217163221_add_evidence_form_type_to_finding/migration.sql",
+        "packages/db/prisma/migrations/20260217190000_convert_evidence_form_types_to_enum/migration.sql",
+        "packages/db/prisma/migrations/20260219155332_add_network_diagram_tabletop_exercise/migration.sql",
+        "packages/db/prisma/migrations/20260302113000_add_security_penetration_test_runs/migration.sql",
+        "packages/db/prisma/migrations/20260303164429_add_organization_billing/migration.sql",
+        "packages/db/prisma/migrations/20260303193747_add_dynamic_integration_tables/migration.sql",
+        "packages/db/prisma/migrations/20260305100001_add_policy_visibility/migration.sql",
+        "packages/db/prisma/migrations/20260305100002_add_organization_role_table_for_dynamic_roles/migration.sql",
+        "packages/db/prisma/migrations/20260305100003_role_based_notifications/migration.sql",
+        "packages/db/prisma/migrations/20260305100004_add_jwks_expires_at/migration.sql",
+        "packages/db/prisma/migrations/20260305100005_change_organization_role_permissions_to_text/migration.sql",
+        "packages/db/prisma/migrations/20260305100006_add_api_key_scopes/migration.sql",
+        "packages/db/prisma/migrations/20260305100007_add_api_key_prefix/migration.sql",
+        "packages/db/prisma/migrations/20260310195831_add_obligations_to_organization_role/migration.sql",
+        "packages/db/prisma/migrations/20260312123601_add_admin_plugin_fields/migration.sql",
+        "packages/db/prisma/migrations/20260312181807_add_admin_finding_attribution/migration.sql",
+        "packages/db/prisma/migrations/20260313180824_add_member_external_user_id/migration.sql",
+        "packages/db/prisma/migrations/20260316000000_migrate_is_platform_admin_to_role/migration.sql",
+        "packages/db/prisma/migrations/20260316143239_isplatform/migration.sql",
+        "packages/db/prisma/migrations/20260316194210_add_integration_sync_log/migration.sql",
+        "packages/db/prisma/migrations/20260316200000_disable_employee_contractor_notifications/migration.sql",
+        "packages/db/prisma/migrations/20260319165900_add_services_to_integrations/migration.sql",
+        "packages/db/prisma/migrations/20260320194531_add_control_document_type/migration.sql",
+        "packages/db/prisma/migrations/20260320200656_add_document_types_to_control_template/migration.sql",
+        "packages/db/prisma/migrations/20260320222111_add_remediation_actions/migration.sql",
+        "packages/db/prisma/migrations/20260320231103_add_acknowledgment_to_remediation/migration.sql",
+        "packages/db/prisma/migrations/20260321151529_control_types/migration.sql",
+        "packages/db/prisma/migrations/20260321151753_framework_editor/migration.sql",
+        "packages/db/prisma/migrations/20260330000000_add_dynamic_sync_definition/migration.sql",
+        "packages/db/prisma/migrations/20260402164157_add_remediation_batch/migration.sql",
+        "packages/db/prisma/migrations/20260410120000_add_finding_scope/migration.sql",
+        "packages/db/prisma/migrations/20260417200000_custom_frameworks_requirements/migration.sql",
+        "packages/db/prisma/migrations/20260417210000_split_custom_frameworks/migration.sql",
+        "packages/db/prisma/migrations/20260417220000_tenant_consistent_custom_fks/migration.sql",
+        "packages/db/prisma/migrations/20260419120000_unified_findings/migration.sql",
+        "packages/db/prisma/migrations/20260419140000_finding_area_add_other/migration.sql",
+        "packages/db/prisma/migrations/20260419150000_finding_area_general_targets/migration.sql",
+        "packages/db/prisma/migrations/20260420000000_timeline_feature/migration.sql",
+        "packages/db/prisma/migrations/20260421000000_add_soc3_to_trust/migration.sql",
+        "packages/db/prisma/migrations/20260422174224_device_agent_session/migration.sql",
+        "packages/db/prisma/migrations/20260422182751_framework_versioning/migration.sql",
+        "packages/db/prisma/migrations/20260422183412_framework_version_publisher_to_user/migration.sql",
+        "packages/db/prisma/migrations/20260423121434_backfill_framework_versions/migration.sql",
+        "packages/db/prisma/migrations/20260423184624_browser_automation_evaluation_criteria/migration.sql",
+        "packages/db/prisma/migrations/20260424134500_add_soa_declined_status_and_timestamp/migration.sql",
+        "packages/db/prisma/migrations/20260424164600_custom_task_schedules/migration.sql",
+        "packages/db/prisma/migrations/20260424171059_vendor_treatment_strategy/migration.sql",
+        "packages/db/prisma/migrations/20260427000000_pentest_credits/migration.sql",
+        "packages/db/prisma/migrations/20260427120000_pentest_run_credit_refund/migration.sql",
+        "packages/db/prisma/migrations/20260429120000_background_checks/migration.sql",
+        "packages/db/prisma/migrations/20260429120000_pentest_credits_balance_check/migration.sql",
+        "packages/db/prisma/migrations/20260429124500_background_check_requester_notes/migration.sql",
+        "packages/db/prisma/migrations/20260429141500_background_check_report_snapshot/migration.sql",
+        "packages/db/prisma/migrations/20260429153000_background_check_attachments/migration.sql",
+        "packages/db/prisma/migrations/20260430180000_billing_rollup/migration.sql",
+        "packages/db/prisma/migrations/20260501143628_add_background_check_step_enabled/migration.sql",
+        "packages/db/prisma/migrations/20260501205142_auto_link_run_persistence/migration.sql",
+        "packages/db/prisma/migrations/20260504110000_evidence_form_settings/migration.sql",
+        "packages/db/prisma/migrations/20260505091858_add_member_background_check_exempt/migration.sql",
+        "packages/db/prisma/migrations/20260505095610_strategy_descriptions_per_strategy/migration.sql",
+        "packages/db/prisma/migrations/20260505140651_embedding_hash_dedup/migration.sql",
+        "packages/db/prisma/migrations/20260506130119_default_treatment_strategy_to_mitigate/migration.sql",
+        "packages/db/prisma/migrations/20260507140900_custom_requirement_framework_instance/migration.sql",
+        "packages/db/prisma/migrations/20260507154000_add_pipeda_ccpa_fields/migration.sql",
+        "packages/db/prisma/migrations/20260507154100_add_pipeda_ccpa_to_trust_framework/migration.sql",
+        "packages/db/prisma/migrations/20260508085655_add_not_relevant_justification/migration.sql",
+        "packages/db/prisma/migrations/20260508100534_add_device_sync_fields/migration.sql",
+        "packages/db/prisma/migrations/20260508142632_add_employment_event_fields/migration.sql",
+        "packages/db/prisma/migrations/20260513143031_add_offboarding_checklist/migration.sql",
+        "packages/db/prisma/migrations/20260513150611_framework_scoped_control_links/migration.sql",
+        "packages/db/prisma/migrations/20260513153000_backfill_framework_scoped_control_links/migration.sql",
+        "packages/db/prisma/migrations/20260513161136_add_access_revocation_tracking/migration.sql",
+        "packages/db/prisma/migrations/20260513213400_cloud_tests_check_definition/migration.sql",
+        "packages/db/prisma/migrations/20260513220233_comment_entity_type_finding/migration.sql",
+        "packages/db/prisma/migrations/20260513221148_cloud_tests_phase5_history/migration.sql",
+        "packages/db/prisma/migrations/20260513231103_finding_exception_unique/migration.sql",
+        "packages/db/prisma/migrations/20260514200000_backfill_missing_framework_control_links/migration.sql",
+        "packages/db/prisma/migrations/20260515214156_finding_regression_resolution_fk/migration.sql",
+        "packages/db/prisma/migrations/20260515221108_add_background_check_exemption_reason_justification/migration.sql",
+        "packages/db/prisma/migrations/20260519143715_integration_check_run_scan_mode/migration.sql",
+        "packages/db/prisma/migrations/20260521215612_add_control_family/migration.sql",
+        "packages/db/prisma/migrations/20260522152845_add_control_family_table/migration.sql",
+        "packages/db/prisma/migrations/20260527000000_add_requirement_family/migration.sql",
+        "packages/db/prisma/migrations/20260527120000_extend_finding_types/migration.sql",
+        "packages/db/prisma/migrations/20260528213310_add_oauth_provider_tables/migration.sql",
+        "packages/db/prisma/migrations/20260528222357_add_mcp_org_binding/migration.sql",
+        "packages/db/prisma/migrations/20260602120000_policy_department_to_string/migration.sql",
+        "packages/db/prisma/migrations/20260602130000_member_risk_task_department_to_string/migration.sql",
+        "packages/db/prisma/migrations/20260602144300_bg_check_rerun_count/migration.sql",
+        "packages/db/prisma/migrations/20260603120000_add_device_external_id_unique/migration.sql",
+        "packages/db/prisma/migrations/20260610120000_trust_custom_frameworks/migration.sql",
+        "packages/db/prisma/migrations/20260610133701_add_account_types_evidence_form_type/migration.sql",
+        "packages/db/prisma/migrations/20260610225432_add_trust_allowed_emails/migration.sql",
+        "packages/db/prisma/migrations/20260611000000_isms_foundational_documents/migration.sql",
+        "packages/db/prisma/migrations/20260611174916_add_pentest_finding_context/migration.sql",
+        "packages/db/prisma/migrations/20260615153000_add_connection_refresh_lease/migration.sql",
+        "packages/db/prisma/migrations/20260617000000_trust_custom_framework_badge/migration.sql",
+        "packages/db/prisma/migrations/20260618120000_browser_auth_profiles/migration.sql",
+        "packages/db/prisma/migrations/20260622000000_add_requirement_sort_order/migration.sql",
+        "packages/db/prisma/migrations/20260622120000_add_framework_families/migration.sql",
+        "packages/db/prisma/migrations/20260623120000_add_integration_oauth_error/migration.sql",
+        "packages/db/prisma/migrations/20260624120000_backfill_email_verified/migration.sql",
+        "packages/db/prisma/migrations/20260625120000_add_dynamic_check_version/migration.sql",
+        "packages/db/prisma/migrations/20260625130000_add_inconclusive_run_status/migration.sql",
+        "packages/db/prisma/migrations/20260701120000_add_two_factor_source/migration.sql",
+        "packages/db/prisma/migrations/20260706120000_add_trust_security_questionnaire_enabled/migration.sql",
+        "packages/db/prisma/migrations/20260707120000_isms_document_versioning/migration.sql",
+        "packages/db/prisma/migrations/20260708120000_add_organization_is_internal/migration.sql",
+        "packages/db/prisma/migrations/20260710015503_add_device_source_compliance/migration.sql",
+        "packages/db/prisma/migrations/20260710142804_isms_roles/migration.sql",
+        "packages/db/prisma/migrations/20260710150000_isms_role_unique_key/migration.sql",
+        "packages/db/prisma/migrations/20260713120000_add_soa_answer_is_applicable/migration.sql",
+        "packages/db/prisma/migrations/20260714001700_pentest_auto_retry_lineage/migration.sql",
+        "packages/db/prisma/migrations/20260714001815_backfill_pentest_lineage_root/migration.sql",
+        "packages/db/prisma/migrations/20260714013723_pentest_retry_blocked_marker/migration.sql",
+        "packages/db/prisma/migrations/20260720193500_backfill_member_email_verified/migration.sql",
+        "packages/db/prisma/migrations/20260720214012_isms_monitoring/migration.sql",
+        "packages/db/prisma/migrations/20260721090000_isms_internal_audit/migration.sql",
+        "packages/db/prisma/migrations/20260721193000_add_api_key_creator/migration.sql",
+        "packages/db/prisma/migrations/20260722090000_isms_management_review/migration.sql",
+        "packages/db/prisma/migrations/20260723024853_browser_automation_steps/migration.sql",
+        "packages/db/prisma/migrations/20260723035457_browser_automation_drafts/migration.sql",
+        "packages/db/prisma/migrations/20260723195431_risk_acceptance_and_risk_doc_types/migration.sql",
+        "packages/db/prisma/migrations/20260723211947_browser_run_focus_screenshot/migration.sql",
+        "packages/db/prisma/migrations/20260724040000_browser_identifier_label/migration.sql",
+        "packages/db/prisma/migrations/20260726040000_browser_last_signin_outcome/migration.sql",
+        "packages/db/prisma/migrations/20261023000000_member_delete_keeps_audit_evidence/migration.sql",
+        "packages/db/prisma/migrations/20261112000000_revoke_unproven_provider_links/migration.sql"
+      ],
+      "new": [
+        {
+          "file": "packages/db/prisma/migrations/20261113000000_blank_builtin_role_override_permissions/migration.sql",
+          "status": "applied",
+          "durationMs": 14
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 0,
+        "tested": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "runsOnMigrated": 0,
+        "regressions": 0,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 0,
+        "candidateQueries": 0,
+        "excludedFiles": 830,
+        "stoppedEarly": "the limit of 4000 files was reached",
+        "clients": []
+      },
+      "findings": [],
+      "unsupported": [],
+      "excluded": [
+        {
+          "path": ".agents/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".claude/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".codeium/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".cursor/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".githooks/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".github/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".husky/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".vscode/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "apps/api/src/app.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/gen-openapi.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/openapi-docs.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-feature-flags/admin-feature-flags.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-feature-flags/admin-feature-flags.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-audit-log-context.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-audit-log.interceptor.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-billing-actions.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-billing.data.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-billing.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-context.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-evidence.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-findings.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-frameworks.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-guard-integration.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-organizations.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-organizations.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-policies.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-security.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-tasks.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/admin-vendors.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/admin-organizations/purge-organization.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/assistant-chat/assistant-chat-context.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/assistant-chat/openai-options.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/attachments/attachments.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/attachments/attachments.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/audit/audit-log.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/audit/audit-log.interceptor.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/audit/audit-log.redaction.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/audit/audit-log.utils.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/account-linking-policy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/acting-user.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/admin-rate-limit.middleware.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/api-key.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/app-access.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/auth-context.decorator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/auth-request-policy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/auth-server-origins.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/auth.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/cors-origin.middleware.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/cors-production-origins.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/hybrid-auth-active-membership.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/hybrid-auth.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/mcp-oauth-hooks.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/mcp-oauth-token-hook.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/membership-route-policy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/microsoft-email.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/microsoft-sign-up-policy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/oauth-consent.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/origin-check.middleware.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/origin-policy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/permission.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/platform-admin.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/provider-sign-in-policy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/service-token-only.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/session-only.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/auth/task-status-access.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-check-billing-customer.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-check-billing-urls.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-check-custom.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-check-identity.client.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-check-payment.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-check-webhook.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-checks.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/background-checks/background-checks.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-credits.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-customer.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-entitlements.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-invoices.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-preferences.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-redirect-urls.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-subscription-plans.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-usage.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing-webhook.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/billing.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/billing/stripe-webhook-records.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-auth-profile.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-auth-totp.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-automation-draft.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-automation-errors.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-automation-execution.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-automation-step-results.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-credential-login.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-credential-signin.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-credential-storage.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-evidence-evaluation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-evidence-page.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-evidence-runner.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-instruction-test.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-login-analysis.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-login-analyzer.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-login-classifier.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-mfa-instructions.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-run-coordinator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browser-totp-secret.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browserbase-org-context.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browserbase-session.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browserbase-upstream-error.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browserbase.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/browserbase.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/onepassword-credential-vault.adapter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/run-error-formatter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/screenshot-overlay.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/select-live-view-url.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/browserbase/validators/url-safety.validator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/ai-description.prompt.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/ai-remediation.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/aws-command-executor.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/aws-partition.utils.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/aws-scan-mode.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/aws-scan-mode.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/check-definition-provider-passthrough.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/check-definition.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/cloud-security-query.legacy.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/cloud-security-query.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/cloud-security.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/cloud-security.service.resolve-session.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/cloud-security.service.scan-gcp.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/evidence-sanitizer.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/exception-expiry.utils.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/exception.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/finding-exceptions.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/gcp-scan-fallback.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/manual-remediation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/metric-filter-loggroup.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/plan-normalizer-aws-edge-cases.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/plan-normalizer.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/reconciliation.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/remediation-batch.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/remediation-batch.races.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/remediation-batch.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/remediation-error.utils.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/remediation.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/remediation.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/azure-security.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/gcp-security.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/aws/cloudwatch.adapter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/aws/config.adapter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/aws/ec2-vpc.adapter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/aws/iam-root-access-keys.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/aws/iam.adapter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/aws/neptune.adapter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/cloud-security/providers/aws/security-hub.adapter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/comments/comments-permission.guard.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/comments/comments.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/comments/dto/create-comment.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/comments/utils/extract-comment-plain-text.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/context/context.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/controls/controls.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/controls/controls.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/controls/sync-custom-framework-links.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/device-agent/device-agent-auth.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/device-agent/device-agent-session.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/device-agent/device-agent.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/device-agent/device-agent.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/device-agent/device-registration.helpers.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/devices/devices.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/devices/devices.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/email/trigger-email.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/email/templates/access-granted.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/evidence-forms/evidence-forms-csv.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/evidence-forms/evidence-forms-notifier.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/evidence-forms/evidence-forms.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/evidence-forms/evidence-forms.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/findings/finding-notifier.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/findings/findings.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/findings/findings.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/control-template/control-template.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/framework/framework.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/framework/normalize-tiptap-doc.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/framework/dto/import-framework.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/framework-family/framework-family.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/framework-family/dto/update-framework-family.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/isms-document-template/isms-document-template.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/isms-document-template/isms-document-template.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/policy-template/policy-template.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/requirement/requirement.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/requirement/dto/batch-update-requirements.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/requirement/dto/create-requirement.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/requirement/dto/update-requirement.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor/task-template/task-template.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor-versions/framework-manifest-builder.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor-versions/framework-versions.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/framework-editor-versions/framework-versions.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/frameworks-people-score.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/frameworks-scores.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/frameworks-source-loader.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/frameworks-timeline.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/frameworks.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/frameworks.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/dto/update-custom-framework.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/framework-versioning/cross-framework-refs.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/framework-versioning/framework-diff.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/framework-versioning/framework-drift.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/framework-versioning/framework-rollback.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/framework-versioning/framework-sync-apply.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/framework-versioning/framework-sync.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/frameworks/framework-versioning/framework-update-preview.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/admin-integrations.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/connections.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/connections.ensure-valid-credentials.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/dynamic-integrations.versioning.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/internal-checks.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/oauth-errors.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/oauth.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/sync-available-providers.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/sync-dynamic-employees.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/sync-gws.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/sync-ou-filter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/task-integrations.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/two-factor-source.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/controllers/variables.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/repositories/check-run.repository.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/basic-auth-credential-fields.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/check-results.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/connection-check-runner.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/connection.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/credential-vault.api-domain.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/credential-vault.google-refresh.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/credential-vault.google-token-storage.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/credential-vault.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/generic-device-sync.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/generic-employee-sync.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/internal-integration-debug.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/sync-employee-filter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/services/task-integration-checks.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/utils/connection-label.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/utils/disabled-task-checks.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/utils/redact-secrets.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/utils/run-history-limits.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/utils/task-check-evaluation.runstatus.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/integration-platform/utils/task-check-evaluation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-audit-control.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-audit-finding.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-audit.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-context-issue.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-context.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-document-control.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-interested-party.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-management-review.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-measurement.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-metric.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-narrative.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-objective.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-registers.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-requirement.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-review-action.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-review-input.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-role-assignment.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-role.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-version.service.export.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms-version.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms.controller.permissions.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms.service.approve.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms.service.ensure-setup-fallback.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms.service.lifecycle.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/isms.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/context.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/data-source.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/generate.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/interested-parties.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/internal-audit-export-data.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/internal-audit.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/management-review-export-data.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/management-review.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/monitoring-export-data.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/monitoring-export.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/monitoring.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/narrative.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/objectives.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/org-profile.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/requirements.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/risk-methodology.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/risk-treatment-export-data.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/risk-treatment-plan.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/roles-export.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/roles.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/documents/snapshot.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/registers/register-registry.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/approval.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/context-derivation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/document-types.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/docx-renderer.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/draft-snapshot.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/export-generator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/export-payload.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/metric-periods.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/utils/parse-optional-date.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/wizard/isms-profile.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/wizard/isms-profile.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/wizard/merge-answers.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/wizard/wizard-defaults.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/isms/wizard/wizard-schema.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/knowledge-base/knowledge-base.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/knowledge-base/knowledge-base.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/mcp/mcp.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/mcp-download/mcp-download.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/notifications/check-unsubscribe.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/offboarding-checklist/offboarding-checklist.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/offboarding-checklist/offboarding-export.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/org-chart/org-chart.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/organization/organization.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/organization/organization.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/organization-access/organization-access.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/people-access.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/people-create-security.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/people-invite.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/people.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/people.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/utils/login-email-change.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/utils/member-queries.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/utils/member-validator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/people/utils/role-assignment.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/policies/policies.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/policies/policies.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/policies/dto/create-policy.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/questionnaire/questionnaire-security.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/questionnaire/questionnaire.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/questionnaire/questionnaire.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/questionnaire/utils/content-extractor.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/questionnaire/utils/export-generator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/questionnaire/utils/question-parser.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/risks/risk-acceptances.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/risks/risk-acceptances.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/risks/risks.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/risks/strategy-descriptions.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/roles/roles.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/roles/roles.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/roles/dto/role-obligations-validation.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/secrets/secrets-permissions.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/secrets/secrets.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/finding-context.util.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/pentest-credits.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/pentest-credits.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/pentest-finding-contexts.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/pentest-finding-contexts.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/pentest-lineage.util.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/pentest-run-error.util.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/report-appendix.util.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/security-penetration-tests.billing.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/security-penetration-tests.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/security-penetration-tests/security-penetration-tests.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/soa/soa.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/soa/soa.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/soa/utils/constants.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/soa/utils/soa-answer-parser.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/soa/utils/soa-storage.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/stripe/domain.utils.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/task-management/task-item-audit.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/task-management/task-management.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/description-framework-filter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/task-notifier.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/tasks.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/tasks.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/automations/automations.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/automations/dto/create-version.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/evidence-export/evidence-export.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/evidence-export/evidence-export.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/evidence-export/evidence-normalizer.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/tasks/evidence-export/evidence-pdf-generator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/timelines/default-templates.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/timelines/timelines-date.helper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/timelines/timelines-lifecycle.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/timelines/timelines-phases.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/timelines/timelines-template-resolver.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/timelines/timelines-templates.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/timelines/timelines.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/training/permissions-regression.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/training/portal-access.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/training/training-certificate-pdf.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/training/training-hipaa.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/training/training.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/background-checks/reconcile-background-checks-schedule.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/browser-automation/run-browser-automation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/browser-automation/run-browser-automations-schedule.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/browser-automation/run-org-browser-automations.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/evidence-export/export-organization-evidence.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/integration-platform/dynamic-provider.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/integration-platform/ensure-valid-credentials.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/integration-platform/refresh-expiring-tokens-schedule.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/integration-platform/run-checks-on-server.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/integration-platform/run-device-sync.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/integration-platform/run-integration-checks-schedule.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/integration-platform/run-org-integration-checks.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/policies/update-policy-helpers.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/questionnaire/retired-questionnaire-tasks.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/shared/is-due-today.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/trust-portal/process-access-submission.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/vector-store/helpers/extract-content-from-file.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trigger/vendor/",
+          "reason": "vendored code"
+        },
+        {
+          "path": "apps/api/src/trust-portal/cert-badge-mapper.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/domain-verification.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/email-idempotency.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/is-trust-portal-configured.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/policy-pdf-renderer.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-access-submission.processor.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-access-submission.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-access-url.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-access.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-access.security-questionnaire.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-access.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-custom-framework-badge.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-custom-framework.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-portal.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-portal.openapi.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-portal.security-questionnaire.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/trust-portal.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/trust-portal/dto/trust-custom-framework.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/uploads/upload-limits.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/uploads/uploads.service.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/assignment-filter.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/department-visibility.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/file-type-validation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/load-xlsx.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/mime-type.validator.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/org-participation-rule.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/org-participation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/utils/sanitize-xlsx.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/vector-store/lib/core/find-similar.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/vendors/vendor-acceptances.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/vendors/vendors.controller.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/src/vendors/dto/update-vendor.dto.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/api/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/app/e2e/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/app/src/middleware.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/actions/organization/accept-invitation.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/actions/organization/lib/grant-initial-pentest-credit.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/actions/organization/lib/initialize-organization.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/actions/organization/lib/load-framework-sources.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/actions/trigger/heal-access-token.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/page.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/layout.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/layout.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/AdminBillingTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/AdminOrgTabs.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/ContextTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/EvidenceTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/FindingsTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/FrameworksTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/MembersTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/OrganizationDetail.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/PoliciesTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/PolicyForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/TaskForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/TasksTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/VendorForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/admin/organizations/[adminOrgId]/components/VendorsTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/auditor/(overview)/components/ExportEvidenceButton.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/actions/batch-fix.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/CheckDefinitionPanel.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/CheckGroupBlock.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/CloudSettingsModal.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/EmptyState.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/EvidenceJsonViewer.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/GcpSetupGuide.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/HistoryTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/TestsLayout.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/check-groups.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/extract-json-segments.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/finding-filters.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/cloud-tests/components/remediation-parser.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/components/ShellRailNavItem.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/controls/[controlId]/components/ControlDeleteDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/controls/[controlId]/components/ControlHeaderActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/controls/components/controls-table.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/components/CompanyFormPageClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/components/CompanySubmissionDetailPageClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/components/CompanySubmissionWizard.account-types.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/components/CompanySubmissionWizard.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/components/account-types-form.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/components/isms/IsmsOverview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/layout.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/AuditRoutePicker.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/ContextOfOrganizationClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/InterestedPartiesClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/InterestedPartiesRow.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/InternalAuditClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/IsmsApprovalSection.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/IsmsControlMappings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/IsmsVersionHistory.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/IssueRow.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/LeadershipClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/ManagementReviewClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/MonitoringClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/ObjectivesClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/ObjectivesRow.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/RequirementsClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/RequirementsRow.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/RiskTreatmentTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/RoleAssignmentRow.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/ScopeClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/audit-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/interested-party-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/internal-audit-constants.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/issue-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/leadership-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/management-review-constants.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/management-review-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/monitoring-constants.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/monitoring-csv.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/objective-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/requirement-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/roles-constants.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/shared/IsmsRowActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/components/shared/IsmsSourceBadge.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/hooks/exportIsmsDocument.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/hooks/useIsmsDocument.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/hooks/useIsmsDocumentVersions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/wizard/WizardClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/isms/wizard/WizardObjectivesEditor.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/statement-of-applicability/components/CreateSOADocument.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/statement-of-applicability/components/EditableSOAFields.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/statement-of-applicability/components/SOATableRow.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/documents/statement-of-applicability/components/soa-display.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/EditCustomFrameworkSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/ExpandableDescription.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/FrameworkDeleteDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/FrameworkOverview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/family-expansion-state.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/framework-controls-shared.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/requirements-table-layout.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/components/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/frameworks/[frameworkInstanceId]/review-update/components/ReviewUpdateContent.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/actions/batch-fix.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/components/AwsScanModeStep.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/components/EmptyStateOnboarding.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/components/IntegrationEvidenceTasks.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/components/ProviderDetailView.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/components/ServiceCard.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/components/connection-display.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/components/services-grid.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/[slug]/services/[serviceId]/components/ServiceDetailView.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/components/PlatformIntegrations.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/integrations/components/integration-search.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/components/AddFrameworkModal.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/components/FindingsTab.framework-filter.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/components/FindingsTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/components/FrameworksOverview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/components/OverviewTabs.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/components/ToDoOverview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/components/overview-quick-actions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/overview/nudges/OverviewNudges.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/BackgroundCheckAdminActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/BackgroundCheckAttachForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/BackgroundCheckStatusView.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/EmployeeAccess.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/EmployeeBackgroundCheck.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/EmployeeDetails.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/EmployeePageHeader.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/EmployeeTasks.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/isAuditorOnly.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/[employeeId]/components/useEmployeeBackgroundCheckData.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/InviteMembersModal.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/MemberRow.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/MemberRowBackgroundCheck.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/MultiRoleCombobox.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/PeopleFilters.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/TwoFactorSourceSelector.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/compute-device-status-map.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/filter-members.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/components/two-factor-status-map.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/all/hooks/useEmployeeSync.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/components/DeviceAgentDevicesList.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/components/DeviceComplianceChart.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/components/DeviceDetails.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/components/DeviceDropdownMenu.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/components/DeviceSyncProviderSelector.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/components/RevokeAgentAccessDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/hooks/useDeviceSync.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/hooks/useRevokeAgentAccess.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/devices/lib/devices-csv.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/people/settings/components/PeopleSettings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/PolicyAlerts.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/PolicyArchiveSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/PolicyDeleteDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/PolicyHeaderActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/PolicyPageTabs.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/PolicyVersionsTab.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/PublishVersionDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/components/UpdatePolicyOverview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/editor/components/PolicyDetails.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/editor/components/ai/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/editor/hooks/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/[policyId]/editor/lib/__tests__/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/all/components/BulkUploadPoliciesSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/all/components/FullPolicyHeaderActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/all/components/PolicyDownloadSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/all/components/PolicyPageActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/all/components/policy-name-sort.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/policies/lib/policy-archive-state.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/questionnaire/hooks/useQuestionnaireParse.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/questionnaire/knowledge-base/additional-documents/components/AdditionalDocumentsSection.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/risk/(overview)/RisksTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/risk/[riskId]/components/RiskActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/risk/[riskId]/components/RiskPageClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/security/penetration-tests/page.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/security/penetration-tests/[reportId]/page.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/security/penetration-tests/[reportId]/penetration-test-page-client.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/security/penetration-tests/_components/CreateRunPanel.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/security/penetration-tests/_components/FindingContextSection.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/security/penetration-tests/_components/pentest-allowance.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/security/penetration-tests/hooks/use-penetration-tests.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/api-keys/components/table/ApiKeysTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/api-keys/components/table/CreateApiKeySheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/billing/BillingAddOns.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/billing/BillingSettingsClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/billing/BillingSettingsDetails.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/billing/billingPreferencesFormSchema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/browser-connection/components/BrowserConnectionClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/browser-connection/components/ConnectionsTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/browser-connection/components/MakePermanentSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/browser-connection/components/ManageConnectionSheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/components/SettingsSidebar.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/components/SettingsTabs.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/context-hub/ContextTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/context-hub/components/context-form.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/context-hub/components/context-list.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/notifications/components/RoleNotificationSettings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/portal/portal-settings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/roles/components/PermissionMatrix.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/roles/components/RoleForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/roles/components/RolesTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/secrets/components/AddSecretDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/secrets/components/EditSecretDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/secrets/components/table/SecretsTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/settings/user/components/LoginEmailSettings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/page.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/automation/[automationId]/actions/automation-chat-history.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/automation/[automationId]/actions/enterprise-api.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/automation/[automationId]/actions/generate-suggestions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/automation/[automationId]/actions/task-automation-actions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/automation/[automationId]/hooks/use-task-automation-execution.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/automations/[automationId]/overview/components/MetricsSection.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/SingleTask.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/TaskBody.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/TaskPolicies.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/TaskPropertiesSidebar.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/check-run-grouping.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/check-run-history.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/AutomationItem.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/AutomationMetaLine.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/BrowserAutomationsList.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/BrowserEvidenceHeader.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/BrowserLiveView.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/ConnectCaptureForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/ConnectLiveSignin.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/ConnectMethodChooser.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/DraftsStrip.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/InstructionComposer.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/InstructionTestPanel.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/LiveActivityBorder.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/MfaSetupHelp.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/ResumeConnectStrip.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/RunHistory.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/RunStepLedger.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/connect-capture-fields.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/connect-flow-storage.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/components/browser-automations/connect-url.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/hooks/useBrowserContext.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/hooks/useBrowserProfiles.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/[taskId]/hooks/useIntegrationChecks.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/components/ModernSingleStatusTaskList.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/components/TaskAssigneeDisplay.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/components/TaskList.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/tasks/components/TasksPageClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/components/TrustPortalGettingStarted.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/components/approve-dialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/components/deny-dialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/components/revoke-dialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/AllowedDomainsManager.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/AllowedEmailsManager.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/BrandSettings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/ComplianceFramework.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/CustomFrameworksSection.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalAdditionalDocumentsSection.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalBrandingSettings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalCustomLinks.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalDomain.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalFaqBuilder.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalOverview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalQuestionnaire.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalSwitch.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/TrustPortalVendors.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/portal-settings/components/UpdateTrustFavicon.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/trust/settings/components/TrustSettingsClient.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/(overview)/components/VendorsTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/[vendorId]/components/VendorActions.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/[vendorId]/components/VendorInherentRiskChart.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/[vendorId]/components/VendorResidualRiskChart.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/[vendorId]/components/tasks/create-vendor-task-form.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/[vendorId]/forms/risks/InherentRiskForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/[vendorId]/forms/risks/ResidualRiskForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/[orgId]/vendors/components/create-vendor-sheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/admin/layout.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(app)/setup/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(public)/auth/page.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(public)/oauth/consent/page.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/(public)/oauth/consent/components/ConsentForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/api/invitations/[id]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/api/people/agent-devices/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/api/people/invite/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/api/questionnaire/trigger-token/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/app/api/tasks/[taskId]/status/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/RecentAuditLogs.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/schedule-picker.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/schedule-summary.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/comments/CommentContentView.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/comments/CommentItem.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/organization/delete-organization.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/organization/transfer-ownership.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/organization/update-organization-advanced-mode.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/organization/update-organization-evidence-approval.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/organization/update-organization-logo.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/organization/update-organization-name.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/organization/update-organization-website.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/policies/create-new-policy.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/policies/policy-overview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/policies/update-policy-form.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/risks/create-risk-form.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/risks/risk-overview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/risks/update-risk-form.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/forms/risks/task/update-task-form.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/integrations/ConnectIntegrationDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/integrations/ConnectionVariablesForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/integrations/MarkExceptionModal.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/policies/PolicyAcknowledgmentInvalidationDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/risk-overview.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/acceptance/ResidualAcceptanceCard.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/charts/InherentRiskChart.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/charts/ResidualRiskChart.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/charts/RiskMatrixChart.spec.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/treatment-plan/AutoLinkButton.spec.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/treatment-plan/AutoLinkSuggestions.spec.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/treatment-plan/LinkedWork.spec.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/treatment-plan/RelinkButton.spec.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/risks/treatment-plan/TreatmentPlanTab.spec.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/sheets/create-risk-sheet.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/task-items/TaskItemCreateDialog.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/task-items/TaskItemFocusView.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/task-items/TaskItemItem.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/task-items/TaskItemsHeader.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/task-items/TaskSmartForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/components/tests/",
+          "reason": "tests"
+        },
+        {
+          "path": "apps/app/src/hooks/use-api-swr.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/hooks/use-findings-api.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/hooks/use-offset-audit-logs.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/hooks/use-people-api.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/cloud-reconnect-policy.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/connection-services-display-order.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/control-compliance.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/encryption.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/image-security.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/link-suggestions.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/no-active-org-redirect.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/org-participation-rule.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/permissions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/policies-bulk-upload.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/rerank-suggestions.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/risk-score.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/suggested-residual.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/embedding/embedding.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/lib/embedding/run-linkage.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/auditor/generate-auditor-content-prompts.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/cloud-security/api-response.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/cloud-security/execute-result.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/cloud-security/remediate-batch-helpers.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/cloud-security/remediate-batch.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/cloud-security/retry-preview.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/device/flag-stale-devices.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/onboarding/build-citations-heading.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/onboarding/generate-risk-mitigation.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/onboarding/link-risks-and-vendors-to-work.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/onboarding/process-policy-template.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/onboarding/select-mitigation-citations.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/onboarding/prompts/risk-mitigation.spec.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/task/policy-acknowledgment-digest-helpers.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/task/policy-acknowledgment-digest.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/trigger/tasks/task/task-schedule-helpers.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/utils/auth.permissions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/utils/auth.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/app/src/utils/filter-members-by-role.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/entrypoints/sidepanel/surface-ui.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/answers-clipboard.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/async-pool.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/queue-approval.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/queue.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/sheet-mapping.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/sheets-paste-plan.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/background/batch-generation.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/background/content-script-injection.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/background/google-sheets-api.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/background/google-sheets-target-resolution.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/background/queue-scope.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/csv.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/field-actions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/field-detection.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/page-surface.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/sheets-detection.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/sheets-dom.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/sheets-insert.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/sheets-mapping-detection.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/browser-extension/security-questionnaire-ext/src/lib/dom/sheets-question-header.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/(pages)/controls/ControlsClientPage.sort.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/(pages)/controls/hooks/useChangeTracking.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/(pages)/frameworks/[frameworkId]/FrameworkRequirementsClientPage.expandable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/(pages)/frameworks/[frameworkId]/hooks/useRequirementChangeTracking.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/(pages)/frameworks/[frameworkId]/versions/components/VersionDiffView.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/(pages)/frameworks/components/family-status.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/(pages)/frameworks/components/frameworks-tree.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/ControlRequirementSelect.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/add-existing-item-helpers.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/theme-toggle.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/table/EditableCell.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/table/RelationalCell.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/table/column-widths-cookie.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/table/editor-size-storage.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/components/table/resizable-columns.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/framework-editor/app/lib/unsaved-changes.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "apps/mcp-server/.speakeasy/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "apps/mcp-server/tests/",
+          "reason": "tests"
+        },
+        {
+          "path": "docs/",
+          "reason": "documentation"
+        }
+      ],
+      "limits": [
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries it found but couldn't resolve, such as SQL built at runtime, are listed as not tested; queries made through a client Crashpad doesn't recognize aren't found at all, so they appear in no count.",
+        "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
+        "Performance, query plans and production data volumes are not evaluated."
+      ],
+      "prismaNotice": "The project depends on @prisma/client, but no Prisma model call was recognized in source. Crashpad follows clients created with new PrismaClient() and passed on through imports, returned by a project function, held in an exported object (db.client.user.findMany()), or injected as a class that extends PrismaClient (typed constructor parameters, as in NestJS). It doesn't follow a client kept only in a runtime cache (globalThis) with no visible initializer, a custom dependency-injection provider, or other indirection. Model calls may exist that weren't tested."
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.DynamicIntegration",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FindingTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorControlTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": [
+            "documentTypes (\"EvidenceFormType\"[])"
+          ]
+        },
+        {
+          "table": "public.FrameworkEditorFrameworkFamily",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorIsmsDocumentTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorPolicyTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorTaskTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorVideo",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.GlobalVendors",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationOAuthError",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationOAuthState",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationPlatformCredential",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationProvider",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Organization",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.User",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Verification",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.jwks",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.stripe_webhook_events",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Account",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BrowserAuthProfile",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BrowserbaseContext",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CheckDefinition",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Context",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Control",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CustomFramework",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.DynamicCheck",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EvidenceFormSetting",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EvidenceSubmission",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FleetPolicyResult",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorFramework",
+          "existing": 1,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Integration",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationConnection",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationOAuthApp",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Invitation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.KnowledgeBaseDocument",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Member",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OffboardingChecklistTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Onboarding",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OrganizationChart",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Questionnaire",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Session",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Trust",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TrustCustomLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TrustDocument",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._FrameworkEditorControlTemplateToFrameworkEditorPolicyTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._FrameworkEditorControlTemplateToFrameworkEditorTaskTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.billing_audit_events",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.billing_credit_balances",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.billing_usage_events",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.mcp_org_binding",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.oauth_application",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.organization_billing",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.organization_billing_subscriptions",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.organization_role",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.pentest_credits",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.role_notification_setting",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.secrets",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.security_penetration_test_finding_contexts",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.security_penetration_test_runs",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.ApiKey",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.AuditLog",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Comment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.ControlDocumentType",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Device",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.DynamicCheckVersion",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EmployeeTrainingVideoCompletion",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FindingException",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FindingResolution",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorControlDocumentTypeLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorControlIsmsDocumentLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorControlPolicyTemplateLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorControlTaskTemplateLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorRequirement",
+          "existing": 13,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkVersion",
+          "existing": 1,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationCredentialVersion",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationResult",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationRun",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationSyncLog",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsProfile",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OffboardingChecklistCompletion",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.QuestionnaireQuestionAnswer",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RemediationBatch",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Risk",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SOAFrameworkConfiguration",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SecurityQuestionnaireManualAnswer",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Task",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TaskItem",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TimelineTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TrustAccessRequest",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TrustCustomFramework",
+          "existing": 0,
+          "inserted": 1,
+          "attempted": 4,
+          "failures": [
+            "23503 insert or update on table \"TrustCustomFramework\" violates foreign key constraint \"TrustCustomFramework_customFrameworkId_organizationId_fkey\"",
+            "23505 duplicate key value violates unique constraint \"TrustCustomFramework_organizationId_customFrameworkId_key\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TrustResource",
+          "existing": 0,
+          "inserted": 1,
+          "attempted": 4,
+          "failures": [
+            "23505 duplicate key value violates unique constraint \"TrustResource_organizationId_customFrameworkId_key\"",
+            "23503 insert or update on table \"TrustResource\" violates foreign key constraint \"TrustResource_customFrameworkId_organizationId_fkey\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Vendor",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.background_check_requests",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.billing_credit_events",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.oauth_access_token",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.oauth_consent",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Attachment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BrowserAutomation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BrowserAutomationDraft",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EvidenceAutomation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FindingRegression",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkEditorIsmsDocumentRequirementLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkInstance",
+          "existing": 0,
+          "inserted": 1,
+          "attempted": 4,
+          "failures": [
+            "23505 duplicate key value violates unique constraint \"FrameworkInstance_organizationId_customFrameworkId_key\"",
+            "23503 insert or update on table \"FrameworkInstance\" violates foreign key constraint \"FrameworkInstance_customFrameworkId_organizationId_fkey\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationCheckRun",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationPlatformFinding",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.OffboardingAccessRevocation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RiskAcceptance",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SOADocument",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TimelinePhaseTemplate",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TrustAccessGrant",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.VendorContact",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._ControlToTask",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._FrameworkEditorControlTemplateToFrameworkEditorRequirement",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._RiskToTask",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._TaskToVendor",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.background_check_webhook_events",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BrowserAutomationRun",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BrowserAutomationStep",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CustomRequirement",
+          "existing": 0,
+          "inserted": 0,
+          "attempted": 4,
+          "failures": [
+            "23514 new row for relation \"CustomRequirement\" violates check constraint \"CustomRequirement_one_parent_check\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EvidenceAutomationRun",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.EvidenceAutomationVersion",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkControlDocumentTypeLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkControlFamily",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkControlTaskLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkSyncOperation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [
+            "couldn't link rows through rolledBackByOperationId: duplicate key value violates unique constraint \"FrameworkSyncOperation_rolledBackByOperationId_key\""
+          ],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IntegrationCheckResult",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.SOAAnswer",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TimelineInstance",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TrustNDAAgreement",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.BrowserAutomationStepRun",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RemediationAction",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.RequirementMap",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.TimelinePhase",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Finding",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsDocument",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsAudit",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsContextIssue",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsDocumentControlLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsDocumentVersion",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsInterestedParty",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsManagementReview",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsObjective",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsRole",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsAuditControl",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsInterestedPartyRequirement",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsMetric",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsReviewAction",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsReviewInput",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsRoleAssignment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsAuditFinding",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.IsmsMeasurement",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Policy",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.FrameworkControlPolicyLink",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.PolicyVersion",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public._ControlToPolicy",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 607,
+      "durationMs": 549
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [],
+        "columnsRemoved": [],
+        "columnsAdded": [],
+        "typeChanges": [],
+        "rowCountChanges": [],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [],
+        "durations": [
+          {
+            "migration": "packages/db/prisma/migrations/20261113000000_blank_builtin_role_override_permissions/migration.sql",
+            "ms": 14
+          }
+        ]
+      },
+      "static": [],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "exitCode": 0,
+  "headline": "155 of 155 compared application queries behave the same after the migration; 17 of 172 found weren't tested (see coverage)",
+  "newMigrations": [],
+  "problems": [],
+  "queries": {
+    "found": 172,
+    "tested": 157,
+    "compared": 155,
+    "same": 155,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 2,
+    "inconclusive": 0,
+    "unsupported": 15,
+    "candidateQueries": 0,
+    "excludedFiles": 105,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (lib/db.ts:7)",
+      "Prisma Client (lib/testing/pglite.ts:24)",
+      "Prisma Client (scripts/encrypt-google-tokens.ts:28)",
+      "Prisma Client (scripts/fix-gsc-dates.ts:26)",
+      "Prisma Client (scripts/seed-demo.ts:18)"
+    ]
+  },
+  "data": {
+    "rows": 92,
+    "failedTables": []
+  }
+}

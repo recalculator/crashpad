@@ -1,0 +1,35 @@
+{
+  "exitCode": 0,
+  "headline": "83 of 83 compared application queries behave the same after the migration; 1 new query runs on the migrated database; 75 of 159 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/20261107000000_added_comment_to_account_balance/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 159,
+    "tested": 87,
+    "compared": 83,
+    "same": 83,
+    "resultOnly": 0,
+    "runsOnMigrated": 1,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 3,
+    "inconclusive": 0,
+    "unsupported": 72,
+    "candidateQueries": 1,
+    "excludedFiles": 135,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (prisma/seed.mts:8)",
+      "Prisma Client PrismaService (apps/api/src/services/prisma/prisma.service.ts:12, extends PrismaClient) injected into 27 class(es) (AccessService, AccountBalanceService, AccountService, …); Crashpad assumes the injector constructs PrismaService itself"
+    ]
+  },
+  "data": {
+    "rows": 84,
+    "failedTables": []
+  }
+}

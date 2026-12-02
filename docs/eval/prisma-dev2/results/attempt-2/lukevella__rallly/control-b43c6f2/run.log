@@ -1,0 +1,13 @@
+exit 0 after 75 s
+
+[0.0s] discovering the database configuration
+[0.3s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.3s] discovering application queries (baseline and candidate)
+[56.0s] queries: 9 resolved, 26 not resolvable, 1075 files scanned at baseline
+[64.3s] building baseline database crashpad_base_mx4gfv2f_019e2a37
+[64.8s] generating synthetic data (4 row(s) per table)
+[64.9s] applying packages/database/prisma/migrations/20261124120000_drop_api_usage/migration.sql
+[65.0s] running 9 discovered application quer(ies) on both databases
+[65.0s] installing Prisma 7.8.0 (prisma and @prisma/client only, lifecycle scripts disabled)
+[73.6s] generating Prisma Client 7.8.0 from packages/database/prisma (baseline d0fc19ee9884)
+[74.8s] running 363 Prisma model call(s) with the baseline client (packages/database/prisma) on both databases

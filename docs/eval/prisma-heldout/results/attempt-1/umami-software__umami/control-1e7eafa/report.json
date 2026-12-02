@@ -1,0 +1,1267 @@
+{
+  "case": {
+    "id": "umami-software__umami-control-1e7eafa",
+    "kind": "control",
+    "repository": "umami-software/umami",
+    "baseline": "559e3c607c23d2c72d9bd4f6481bda428255323c",
+    "candidate": "1e7eafa59e22b8d1c45af01c8a771dd5d6dc5c2e",
+    "projectDir": ".",
+    "selectedBy": "most recent first-parent commits at or before dbb8d606fbd4 that add a migration.sql"
+  },
+  "crashpad": {
+    "version": "0.5.0-beta.1",
+    "commit": "2f9b31934828885b1919772ced709e7efd809a68",
+    "dirty": false
+  },
+  "postgres": 160014,
+  "ranAt": "2026-12-01T05:53:41.327Z",
+  "durationMs": 115667,
+  "exitCode": 0,
+  "headline": "1 of 1 compared application query behaves the same after the migration",
+  "discoveryFacts": [
+    "Node.js project (package.json) using pnpm with pnpm-lock.yaml",
+    "build script: npm-run-all check:env build:db check:db build:tracker build:recorder build:geo build:openapi build:packages build:app",
+    "start script: next start",
+    "test script: vitest run",
+    "PostgreSQL client dependency: @prisma/client",
+    "Prisma migrations (prisma/migrations, 27 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source",
+    "port variable: PORT (`next start` reads it)"
+  ],
+  "report": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-12-01T05:53:41.319Z",
+    "durationMs": 2221,
+    "project": ".",
+    "base": {
+      "ref": "559e3c607c23d2c72d9bd4f6481bda428255323c",
+      "commit": "559e3c607c23d2c72d9bd4f6481bda428255323c"
+    },
+    "candidate": {
+      "label": "1e7eafa59e22",
+      "commit": "1e7eafa59e22b8d1c45af01c8a771dd5d6dc5c2e"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 0,
+    "status": "pass",
+    "headline": "1 of 1 compared application query behaves the same after the migration",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "prisma/migrations/01_init/migration.sql",
+        "prisma/migrations/02_report_schema_session_data/migration.sql",
+        "prisma/migrations/03_metric_performance_index/migration.sql",
+        "prisma/migrations/04_team_redesign/migration.sql",
+        "prisma/migrations/05_add_visit_id/migration.sql",
+        "prisma/migrations/06_session_data/migration.sql",
+        "prisma/migrations/07_add_tag/migration.sql",
+        "prisma/migrations/08_add_utm_clid/migration.sql",
+        "prisma/migrations/09_update_hostname_region/migration.sql",
+        "prisma/migrations/10_add_distinct_id/migration.sql",
+        "prisma/migrations/11_add_segment/migration.sql",
+        "prisma/migrations/12_update_report_parameter/migration.sql",
+        "prisma/migrations/13_add_revenue/migration.sql",
+        "prisma/migrations/14_add_link_and_pixel/migration.sql",
+        "prisma/migrations/15_add_share/migration.sql",
+        "prisma/migrations/16_boards/migration.sql",
+        "prisma/migrations/17_remove_duplicate_key/migration.sql",
+        "prisma/migrations/18_add_performance/migration.sql",
+        "prisma/migrations/19_add_session_replay/migration.sql",
+        "prisma/migrations/20_add_heatmap/migration.sql",
+        "prisma/migrations/21_add_session_link/migration.sql",
+        "prisma/migrations/22_add_2fa/migration.sql",
+        "prisma/migrations/23_update_session_data/migration.sql",
+        "prisma/migrations/24_lowercase_username/migration.sql",
+        "prisma/migrations/25_add_annotation/migration.sql",
+        "prisma/migrations/26_add_api_key/migration.sql"
+      ],
+      "new": [
+        {
+          "file": "prisma/migrations/27_add_error_tracking/migration.sql",
+          "status": "applied",
+          "durationMs": 19
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 1,
+        "tested": 1,
+        "compared": 1,
+        "same": 1,
+        "runsOnMigrated": 0,
+        "regressions": 0,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 0,
+        "candidateQueries": 0,
+        "excludedFiles": 197,
+        "stoppedEarly": null,
+        "clients": [
+          "Prisma Client (scripts/check-db.js:23)",
+          "Prisma Client (src/lib/prisma.ts:872)",
+          "Prisma Client (src/lib/prisma.ts:890)",
+          "Prisma Client (src/lib/prisma.ts:893)",
+          "Prisma Client (src/lib/prisma.ts:911)"
+        ]
+      },
+      "findings": [
+        {
+          "id": "prisma-raw:scripts/check-db.js:56:23",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-raw",
+          "origin": {
+            "path": "scripts/check-db.js",
+            "line": 56,
+            "column": 23
+          },
+          "category": "read",
+          "sql": "select current_setting('server_version_num') as version_num",
+          "params": [],
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "columns": [
+              {
+                "name": "version_num",
+                "type": "text"
+              }
+            ],
+            "rowCount": 1,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "ok",
+            "columns": [
+              {
+                "name": "version_num",
+                "type": "text"
+              }
+            ],
+            "rowCount": 1,
+            "durationMs": 1
+          },
+          "notes": []
+        }
+      ],
+      "unsupported": [],
+      "excluded": [
+        {
+          "path": ".eloqnt/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".github/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "db/clickhouse/migrations/",
+          "reason": "migrations (applied as migrations, not application queries)"
+        },
+        {
+          "path": "packages/api-client/src/client.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/api-client/src/http.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/api-client/src/generated/types.ts",
+          "reason": "larger than 512 KiB"
+        },
+        {
+          "path": "packages/mcp/src/server.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/mcp/src/stdio.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "prisma/migrations/",
+          "reason": "migrations (applied as migrations, not application queries)"
+        },
+        {
+          "path": "src/app/page.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(collect)/q/[slug]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/MobileNav.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/TopNav.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/admin/teams/AdminTeamsTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/settings/profile/ProfileSettings.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/settings/security/PasswordEditForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/settings/security/UserSecurityPage.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/WebsiteChart.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/(reports)/attribution/AttributionPage.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/(reports)/journeys/Journey.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/(reports)/journeys/JourneysPage.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/(reports)/retention/Retention.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/annotations/AnnotationsModal.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/compare/CompareTables.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/google-ads/GoogleAdsPage.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/segments/SegmentEditForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/sessions/SessionProfile.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/(main)/websites/[websiteId]/settings/SharesTable.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/.well-known/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "src/app/api/2fa/disable/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/2fa/setup/confirm/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/2fa/setup/initiate/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/2fa/status/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/2fa/verify/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/admin/users/[userId]/2fa/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/auth/login/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/auth/logout/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/auth/verify/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/links/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/links/[linkId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/me/api-keys/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/me/api-keys/[keyId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/me/password/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/pixels/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/realtime/[websiteId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/record/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/send/request-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/send/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/share/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/share/[slug]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/share/id/[shareId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/teams/[teamId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/teams/[teamId]/users/[userId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/users/[userId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/annotations/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/event-data/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/event-data/fields/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/event-data/values/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/recorder/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/segments/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/segments/[segmentId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/sessions/[sessionId]/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/api/websites/[websiteId]/sessions/[sessionId]/activity/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/login/two-factor/LoginTwoFactorPage.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/mcp/route.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/app/share/[slug]/[[...path]]/SharePage.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/charts/BarChart.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/common/DataGrid.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/common/DateDisplay.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/common/Empty.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/common/FilterRecord.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/common/OtpInput.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/common/TypeIcon.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useApi.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useBarDrillDown.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useDateParameters.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useDateRange.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useFields.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useFilterParameters.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useFilters.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useFormat.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useLocale.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useReducedMotion.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/useSubscription.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/queries/useAnalyticsQuery.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/hooks/queries/usePropertyEventParams.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/input/FieldFilters.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/input/FilterEditForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/input/LookupField.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/input/MenuButton.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/input/UserButton.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/input/WebsiteSelect.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/input/WebsiteValueComboBox.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/metrics/DatePickerForm.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/metrics/MetricLabel.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/metrics/reducedMotion.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/components/modals/PasswordChangeRequiredModal.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/analytics-query.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/analytics-routes.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/analytics-schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/api-key.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/api-url.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/auth.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/boardComponentCompatibility.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/boards.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/charts.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/clickhouse.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/collection-session.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/colors.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/crypto.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/data.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/date.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/db.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/detect.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/entity.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/filters.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/flags.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/format.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/generate.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/get-base-url.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/ip.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/jwt.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/lang.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/load.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/match-configured-path.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/params.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/password.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/prisma.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/recorder.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/replay.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/request.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/response.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/saved-analytics-routes.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/schema.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/search.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/session.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/share.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/sort.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/subscription.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/url.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/utils.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/errors/collect.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/mcp/auth.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/mcp/dispatch.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/two-factor/backup-codes.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/two-factor/crypto.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/two-factor/rate-limit.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/two-factor/replay-prevention.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/lib/two-factor/totp.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/openapi/compatibility-routing.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/openapi/field-descriptions.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/board.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/entity.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/link.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/pixel.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/report.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/share.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/team.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/permissions/website.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/prisma/link.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/prisma/pixel.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/prisma/team.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/prisma/user.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/prisma/website.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/getChannelExpandedMetrics.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/getChannelMetrics.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/getValues.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/getWebsiteListCharts.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/getWebsiteStats.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/attribution/getAttribution.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/events/getWebsiteEventStats.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/events/getWebsiteEvents.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/events/saveEvent.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/events/saveRevenue.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/funnels/getFunnel.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/goals/getGoal.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/heatmap/getHeatmap.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/pageviews/getPageviewExpandedMetrics.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/performance/getPerformance.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/replays/getReplayDistinctIds.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/revenue/revenueFilters.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/sessions/getSessionMetrics.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/sessions/saveSessionData.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/queries/sql/sessions/tryClaimAnonymousSession.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/store/app.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/store/cache.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/store/dashboard.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/store/replays.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/store/version.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/store/websites.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "src/test/",
+          "reason": "tests"
+        },
+        {
+          "path": "src/tracker/index.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "tests/",
+          "reason": "tests"
+        },
+        {
+          "path": "db/clickhouse/schema.sql",
+          "reason": "a schema or seed script (sets the database up rather than querying it)"
+        },
+        {
+          "path": "db/postgresql/data-migrations/convert-utm-clid-columns.sql",
+          "reason": "doesn't parse as PostgreSQL: syntax error at or near \"`\""
+        },
+        {
+          "path": "db/postgresql/data-migrations/populate-revenue-table.sql",
+          "reason": "doesn't parse as PostgreSQL: syntax error at or near \"`\""
+        }
+      ],
+      "limits": [
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries built at runtime and unrecognized clients are listed as not tested.",
+        "Prisma model calls were run through Prisma Client generated at the project's exact Prisma version, from the baseline schema (calls new in the commit: from the candidate schema). Their runtime arguments were chosen by Crashpad: values sampled from the synthetic data, generated values, and fixed defaults for take/skip/sort; each finding lists them. Calls inside an interactive $transaction callback were run on their own.",
+        "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
+        "Performance, query plans and production data volumes are not evaluated."
+      ]
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.annotation",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.app_setting",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.board",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.event_data",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.heatmap_event",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.link",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.pixel",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.report",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.revenue",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.segment",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.session",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.session_data",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.session_link",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.session_replay",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.session_replay_saved",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.share",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.team",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.team_user",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.two_factor_auth",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.two_factor_backup_code",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.two_factor_otp_used",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.two_factor_rate_limit",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.user",
+          "existing": 1,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.website",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.website_event",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.api_key",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 104,
+      "durationMs": 97
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [
+          "public.error_event",
+          "public.error_issue",
+          "public.error_rate_limit"
+        ],
+        "columnsRemoved": [],
+        "columnsAdded": [],
+        "typeChanges": [],
+        "rowCountChanges": [],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [
+          {
+            "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+            "relation": "public.error_event",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+            "relation": "public.error_event",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+            "relation": "public.error_rate_limit",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+            "relation": "public.error_rate_limit",
+            "mode": "AccessExclusiveLock"
+          },
+          {
+            "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+            "relation": "public.error_issue",
+            "mode": "ShareLock"
+          },
+          {
+            "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+            "relation": "public.error_issue",
+            "mode": "AccessExclusiveLock"
+          }
+        ],
+        "durations": [
+          {
+            "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+            "ms": 19
+          }
+        ]
+      },
+      "static": [
+        {
+          "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+          "line": 11,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+          "line": 13,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+          "line": 37,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        },
+        {
+          "migration": "prisma/migrations/27_add_error_tracking/migration.sql",
+          "line": 38,
+          "warning": "creates an index without CONCURRENTLY, which blocks writes to the table while it builds"
+        }
+      ],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  }
+}

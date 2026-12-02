@@ -29,7 +29,7 @@ export const SUPPORT_HTML = `<!doctype html>
   <h1>Support and coverage</h1>
   <p class="lede">What Crashpad ${esc(VERSION)} checks, for which projects, and how that was tested. This page is about compatibility. It is not a service-status page: the hosted setup service has no public uptime monitoring, so nothing here says whether it is up.</p>
 
-  <p class="lede"><strong>Prisma projects:</strong> only Prisma's raw queries are tested. Prisma model calls (findMany, update, …) are found and listed but not tested, and they're usually nearly all of a Prisma project's queries: on the pinned Documenso revisions in the backtests, 2 or 3 of about 700 query sites could be tested.</p>
+  <p class="lede"><strong>Prisma projects (narrow beta):</strong> Prisma model calls are run through Prisma's own engine for @prisma/client 4.7 through 7.x on PostgreSQL, for the supported clients, options, extensions and arguments. In a release evaluation on six mechanically selected projects, three compared calls (153, 540 and 6), and the evaluation didn't meet its coverage criterion. Results use synthetic data and inputs, and don't show coverage of Prisma projects in general or production safety.</p>
 
   <h2>What a check does</h2>
   ${li([
@@ -58,7 +58,8 @@ export const SUPPORT_HTML = `<!doctype html>
   ${li([
     `node-postgres (${code("pg")}): ${code("pool.query(text, values)")}, clients from ${code("pool.connect()")}, ${code("{ text, values }")} objects, and functions that pass their arguments straight to ${code("query")}.`,
     `postgres.js: tagged templates and ${code("sql.unsafe(text, values)")}.`,
-    `Prisma Client raw queries only: ${code("$queryRaw`…`")}, ${code("$executeRaw`…`")} and their ${code("Unsafe")} forms. Not Prisma model calls (see below).`,
+    `Prisma Client raw queries: ${code("$queryRaw`…`")}, ${code("$executeRaw`…`")} and their ${code("Unsafe")} forms.`,
+    "Prisma Client model calls (beta), @prisma/client 4.7 to 7.x: run through Prisma's own engine, with Prisma Client generated at your exact version from the baseline schema (project generators never run), in a rolled-back transaction on both databases; Prisma 7 and the query compiler through @prisma/adapter-pg. Recognized clients: new PrismaClient() through imports and tsconfig aliases, clients returned by project functions or held in exported objects, injected classes that extend PrismaClient. Runtime values are synthetic inputs listed in each finding. A write whose stored rows couldn't be captured completely is inconclusive.",
     "Drizzle query builder chains, relational queries and sql templates, compiled with drizzle-orm against tables rebuilt from your schema module's pgTable declarations.",
     `Kysely query builder chains, expression-builder callbacks and sql templates, compiled with kysely (CamelCasePlugin and other SQL-neutral plugins supported), including ${code("$kysely")} chains from prisma-extension-kysely.`,
     "Builder chains are compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when your lockfile (or, without one, package.json) names the same release line: the same major version, and the same minor for 0.x. A Drizzle casing option or Kysely configuration known only at runtime isn't assumed; those queries are listed as not tested.",
@@ -69,7 +70,8 @@ export const SUPPORT_HTML = `<!doctype html>
   <h2>Found but not tested</h2>
   <p>Listed in every report with the file, line and reason; never counted as passing.</p>
   ${li([
-    "Prisma Client model calls (findMany, update, …): Prisma's query engine writes that SQL at runtime.",
+    "Prisma model calls outside the supported configurations: Prisma before 4.7 or 8 and later; extensions whose scope is built at runtime, $use middleware or client options Crashpad can't read; arguments only known at runtime that no direct caller fixes, this.<field> arguments, spreads of runtime objects; repositories past the 4,000-file discovery limit; migrations generated at deploy time or needing a database extension the test PostgreSQL lacks.",
+    "Not recognized at all, so in no count: Prisma clients kept only in a runtime cache with no visible initializer, custom dependency-injection providers, or other indirection. When a project depends on @prisma/client and no model call was recognized, the report says so.",
     "Builder chains compiled with a library version incompatible with yours, or whose configuration is only known at runtime.",
     "SQL built at runtime: string concatenation with variables, table or column names from variables, Prisma.sql/Prisma.join fragments, postgres.js fragments and helpers.",
     "Builder queries built over several statements (a let variable extended conditionally), and chains that call your own helper functions.",

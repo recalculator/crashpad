@@ -1,0 +1,15 @@
+{
+  "id": "prod-forge__backend-breaking-rename",
+  "kind": "breaking-rename",
+  "baseline": "4017f5a1f399bb73ee3e652962f6fbdc8df45f34",
+  "candidate": "682919e4ee6b367c20e6f33b05e5680dd8955b33",
+  "repository": "prod-forge/backend",
+  "projectDir": ".",
+  "synthetic": {
+    "table": "Todo",
+    "column": "userId",
+    "affectedCalls": 4,
+    "sql": "ALTER TABLE \"public\".\"Todo\" RENAME COLUMN \"userId\" TO \"userId_crashpad_renamed\";",
+    "expect": "the 4 compared calls that use \"Todo\".\"userId\" fail with the baseline client after the migration; no other call is flagged"
+  }
+}

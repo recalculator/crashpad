@@ -1,0 +1,10 @@
+exit 0 after 94 s
+
+[0.0s] discovering the database configuration
+[0.6s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.6s] discovering application queries (baseline and candidate)
+[80.4s] queries: 0 resolved, 0 not resolvable, 863 files scanned at baseline
+[92.9s] building baseline database crashpad_base_mx568g4x_c60f4bba
+[93.1s] generating synthetic data (4 row(s) per table)
+[93.5s] applying prisma/migrations/20261017000000_added_account_update_scope_to_mcp_access/migration.sql
+[93.5s] running 0 discovered application quer(ies) on both databases

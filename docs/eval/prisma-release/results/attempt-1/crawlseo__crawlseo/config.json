@@ -1,0 +1,39 @@
+{
+  "repository": "crawlseo/crawlseo",
+  "revision": "4d8d7ea2b9e7789078e1d415d50aea38eab7bf9b",
+  "projectDir": ".",
+  "schema": "prisma/schema.prisma",
+  "target": {
+    "schema": "prisma/schema.prisma",
+    "packageDir": ".",
+    "why": "the repository's only Prisma schema"
+  },
+  "targetProblem": null,
+  "candidates": [
+    {
+      "schema": "prisma/schema.prisma",
+      "packageDir": ".",
+      "migrations": "prisma/migrations",
+      "migrationCount": 17,
+      "calls": 160,
+      "gaps": []
+    }
+  ],
+  "prismaVersions": [
+    {
+      "version": "6.19.3",
+      "from": "package-lock.json",
+      "resolved": true
+    }
+  ],
+  "discovered": {
+    "migrations": "prisma/migrations",
+    "migrationFormat": "prisma"
+  },
+  "discoveryGaps": [],
+  "explicit": null,
+  "used": {
+    "migrations": "prisma/migrations",
+    "migrationFormat": "prisma"
+  }
+}

@@ -1,0 +1,10 @@
+exit 0 after 60 s
+
+[0.0s] discovering the database configuration
+[0.5s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.5s] discovering application queries (baseline and candidate)
+[58.8s] queries: 2 resolved, 7 not resolvable, 587 files scanned at baseline
+[59.2s] building baseline database crashpad_base_mx5b8tba_bd61f5c2
+[59.3s] generating synthetic data (4 row(s) per table)
+[59.6s] applying prisma/migrations/20250708214116_add_rating_to_wkt_sessions/migration.sql
+[59.8s] running 2 discovered application quer(ies) on both databases

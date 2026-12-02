@@ -1,0 +1,16 @@
+exit 0 after 37 s
+
+[0.0s] discovering the database configuration
+[0.3s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.3s] discovering application queries (baseline and candidate)
+[34.2s] queries: 1 resolved, 5 not resolvable, 820 files scanned at baseline
+[35.2s] building baseline database crashpad_base_mx4j3wwd_e0dcf8bc
+[35.3s] generating synthetic data (4 row(s) per table)
+[35.4s] applying prisma/migrations/20_add_heatmap/migration.sql
+[35.5s] running 1 discovered application quer(ies) on both databases
+[35.5s] installing Prisma 7.6.0 (prisma and @prisma/client only, lifecycle scripts disabled)
+[35.5s] generating Prisma Client 7.6.0 from prisma/schema.prisma (baseline c0ea3aefbee7)
+[35.5s] running 65 Prisma model call(s) with the baseline client (prisma/schema.prisma) on both databases
+[36.1s] installing Prisma 7.8.0 (prisma and @prisma/client only, lifecycle scripts disabled)
+[36.1s] generating Prisma Client 7.8.0 from prisma/schema.prisma (candidate af1b6c6efcad)
+[36.1s] running 13 new Prisma model call(s) with the candidate client (prisma/schema.prisma) on the migrated database

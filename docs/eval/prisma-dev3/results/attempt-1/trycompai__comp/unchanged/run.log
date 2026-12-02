@@ -1,0 +1,6 @@
+exit null after 5447 s
+
+[0.0s] discovering the database configuration
+[0.7s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.7s] discovering application queries (baseline and candidate)
+[5447.0s] queries: 0 resolved, 0 not resolvable, 4000 files scanned at baseline

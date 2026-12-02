@@ -1,0 +1,50 @@
+{
+  "exitCode": 0,
+  "headline": "107 of 107 compared application queries behave the same after the migration; 12 new queries run on the migrated database; 15 of 134 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/27_add_error_tracking/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 134,
+    "tested": 119,
+    "compared": 107,
+    "same": 107,
+    "resultOnly": 0,
+    "runsOnMigrated": 12,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 0,
+    "inconclusive": 0,
+    "unsupported": 15,
+    "candidateQueries": 12,
+    "excludedFiles": 197,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (scripts/check-db.js:23)",
+      "Prisma Client (scripts/check-db.js:23): its adapter's schema comes from runtime configuration (url.searchParams.get('schema')); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client (scripts/seed/index.ts:296)",
+      "Prisma Client (scripts/seed/index.ts:296): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client (src/lib/prisma.ts:872)",
+      "Prisma Client (src/lib/prisma.ts:872): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client (src/lib/prisma.ts:890)",
+      "Prisma Client (src/lib/prisma.ts:890): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client extended with @prisma/extension-read-replicas (src/lib/prisma.ts:900): reads may go to a replica in production; Crashpad runs every call on one database, so replication lag isn't modeled",
+      "Prisma Client returned by createPrismaClient() (scripts/seed/index.ts:272)",
+      "Prisma Client returned by getClient() (src/lib/prisma.ts:859)",
+      "Prisma Client (src/lib/prisma.ts:893)",
+      "Prisma Client (src/lib/prisma.ts:893): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client (src/lib/prisma.ts:911)",
+      "Prisma Client (src/lib/prisma.ts:911): its adapter's schema comes from runtime configuration (schema); like the database URL, that's a deployment setting, and Crashpad runs against its own test database, where the migrations created the tables in the default schema",
+      "Prisma Client extended with @prisma/extension-read-replicas (src/lib/prisma.ts:921): reads may go to a replica in production; Crashpad runs every call on one database, so replication lag isn't modeled",
+      "Prisma Client returned by getClient() (src/lib/prisma.ts:880)"
+    ]
+  },
+  "data": {
+    "rows": 104,
+    "failedTables": []
+  }
+}

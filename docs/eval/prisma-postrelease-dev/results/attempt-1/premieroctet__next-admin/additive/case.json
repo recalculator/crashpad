@@ -1,0 +1,13 @@
+{
+  "id": "premieroctet__next-admin-additive",
+  "kind": "additive",
+  "baseline": "831bd29d6e3197465536dc4e43cc8d317b3693a9",
+  "candidate": "405ed9672c1b4f3c3cbbeee9c117aa4c58567c15",
+  "repository": "premieroctet/next-admin",
+  "projectDir": "packages/database",
+  "synthetic": {
+    "table": "Post",
+    "sql": "ALTER TABLE \"public\".\"Post\" ADD COLUMN \"crashpad_probe\" TEXT;",
+    "expect": "no regression or changed result from the migration"
+  }
+}

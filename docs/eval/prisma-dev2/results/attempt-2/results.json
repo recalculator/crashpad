@@ -1,0 +1,1236 @@
+{
+  "formbricks/formbricks": {
+    "config": {
+      "repository": "formbricks/formbricks",
+      "revision": "aa4a0a55b26fc7a9fcb745f4d453bca141c270b9",
+      "projectDir": "packages/database",
+      "schema": "packages/database/schema",
+      "prismaVersions": [
+        {
+          "version": "7.10.0",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": null,
+      "discoveryGaps": [
+        "packages/database/prisma.config.ts sets migrations.path to packages/database/.prisma-migrations, which has no migrations in the repository (it may be generated at deploy time); set database.migrations to the directory of committed migrations"
+      ],
+      "explicit": {
+        "database": {
+          "migrations": "migration",
+          "migrationFormat": "prisma"
+        },
+        "why": "prisma.config.ts names packages/database/.prisma-migrations, a folder formbricks' own runner generates at deploy time from the committed packages/database/migration (which interleaves migration.sql folders with TypeScript data migrations). Crashpad is pointed at the committed folder, as a user would configure it; it runs only the migration.sql folders and reports the others as not run."
+      },
+      "used": {
+        "migrations": "migration",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 1080,
+      "reconstructed": 967
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "additive": {
+        "kind": "additive",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "0 of 0 calls using \"Survey\".\"hiddenFields\" flagged",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "no insert into Survey was run: nothing tested",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-0c486a8": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-54af09a": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-870151f": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-f49283b": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-ffb63f1": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in packages/database/migration/20241017124431_add_documents_and_insights/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "hoppscotch/hoppscotch": {
+    "config": {
+      "repository": "hoppscotch/hoppscotch",
+      "revision": "f690151d3f262c97305f87ddf141c6c39699b21e",
+      "projectDir": "packages/hoppscotch-backend",
+      "schema": "packages/hoppscotch-backend/prisma/schema.prisma",
+      "prismaVersions": [
+        {
+          "version": "7.10.1",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 303,
+      "reconstructed": 272
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "260 of 260 compared application queries behave the same after the migration; 47 of 307 found weren't tested (see coverage)",
+        "reachedRunner": 272,
+        "inputsNotChoosable": 11,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 6,
+          "inputs: other runtime value Crashpad can't type": 4,
+          "inputs: whole filter only known at runtime": 1
+        },
+        "ranOnBaseline": 260,
+        "failedAtBaseline": 1,
+        "compared": 260,
+        "same": 260,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 30,
+          "compared": 0,
+          "matches": 0,
+          "mismatches": [],
+          "notComparable": "the project's generator isn't prisma-client-js, whose output Crashpad can load for comparison"
+        }
+      },
+      "additive": {
+        "kind": "additive",
+        "exitCode": 0,
+        "headline": "260 of 260 compared application queries behave the same after the migration; 47 of 307 found weren't tested (see coverage)",
+        "reachedRunner": 272,
+        "inputsNotChoosable": 11,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 6,
+          "inputs: other runtime value Crashpad can't type": 4,
+          "inputs: whole filter only known at runtime": 1
+        },
+        "ranOnBaseline": 260,
+        "failedAtBaseline": 1,
+        "compared": 260,
+        "same": 260,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "21 application queries behave differently after the migration",
+        "reachedRunner": 272,
+        "inputsNotChoosable": 11,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 6,
+          "inputs: other runtime value Crashpad can't type": 4,
+          "inputs: whole filter only known at runtime": 1
+        },
+        "ranOnBaseline": 260,
+        "failedAtBaseline": 1,
+        "compared": 260,
+        "same": 239,
+        "resultOnly": 0,
+        "regression": 21,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "21 of 21 calls using \"TeamCollection\".\"title\" flagged",
+        "flagged": [
+          {
+            "at": "packages/hoppscotch-backend/src/mock-server/mock-server.service.ts:268",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUnique()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/mock-server/mock-server.service.ts:321",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUnique()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/mock-server/mock-server.service.ts:1075",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUnique()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/published-docs/published-docs.service.ts:197",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUnique()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/published-docs/published-docs.service.ts:281",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUnique()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:121",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findMany()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:175",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findMany()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:308",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUnique()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:330",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUnique()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:356",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findMany()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:356",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findMany()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:388",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findMany()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:388",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findMany()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:484",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.create()` invocation: The column `title of relation TeamCollection` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:523",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.update()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:564",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.delete()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1021",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.update()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1100",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.update()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1434",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findMany()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1466",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.findUniqueOrThrow()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1559",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.teamCollection.update()` invocation: The column `TeamCollection.title` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 1,
+        "headline": "1 application query behaves differently after the migration",
+        "reachedRunner": 272,
+        "inputsNotChoosable": 11,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 6,
+          "inputs: other runtime value Crashpad can't type": 4,
+          "inputs: whole filter only known at runtime": 1
+        },
+        "ranOnBaseline": 260,
+        "failedAtBaseline": 1,
+        "compared": 260,
+        "same": 259,
+        "resultOnly": 0,
+        "regression": 1,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "1 of 1 inserts into TeamCollection flagged",
+        "flagged": [
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:484",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.teamCollection.create()` invocation: Null constraint violation on the (not available)"
+          }
+        ],
+        "fidelity": null
+      },
+      "control-1824990": {
+        "kind": "control",
+        "exitCode": 1,
+        "headline": "40 application queries behave differently after the migration",
+        "reachedRunner": 288,
+        "inputsNotChoosable": 9,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 5,
+          "inputs: other runtime value Crashpad can't type": 4
+        },
+        "ranOnBaseline": 269,
+        "failedAtBaseline": 3,
+        "compared": 269,
+        "same": 229,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 40,
+        "candidateOnlyRan": 7,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:122",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:225",
+            "status": "changed-result",
+            "message": "The result changed after the migration: orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:345",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1; [1].orderIndex was -3, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:478",
+            "status": "changed-result",
+            "message": "The result changed after the migration: orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:485",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (5 before, 5 after; compared on 5 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:524",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (4 before, 4 after; compared on 7 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:560",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (3 before, 1 after; compared on 8 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:565",
+            "status": "changed-result",
+            "message": "The result changed after the migration: count was 1, now 0"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:608",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1; [1].orderIndex was -3, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:677",
+            "status": "changed-result",
+            "message": "The result changed after the migration: orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:683",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (4 before, 4 after; compared on 7 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:695",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (4 before, 4 after; compared on 7 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:894",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (4 before, 4 after; compared on 7 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:975",
+            "status": "changed-result",
+            "message": "The result changed after the migration: count was 1, now 0"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:975",
+            "status": "changed-result",
+            "message": "The result changed after the migration: count was 1, now 0"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:986",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (4 before, 4 after; compared on 7 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1064",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (4 before, 4 after; compared on 7 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1398",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1; [1].orderIndex was -3, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/team-collection/team-collection.service.ts:1519",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"TeamCollection\" holds different rows (4 before, 4 after; compared on 7 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:152",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:237",
+            "status": "changed-result",
+            "message": "The result changed after the migration: orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:244",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"UserCollection\" holds different rows (5 before, 5 after; compared on 6 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:244",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"UserCollection\" holds different rows (5 before, 5 after; compared on 6 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:327",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:327",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:367",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"UserCollection\" holds different rows (4 before, 4 after; compared on 8 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:391",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1; [1].orderIndex was -3, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:467",
+            "status": "changed-result",
+            "message": "The result changed after the migration: orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:473",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"UserCollection\" holds different rows (4 before, 4 after; compared on 8 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:486",
+            "status": "changed-result",
+            "message": "The result changed after the migration: count was 1, now 2"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:567",
+            "status": "changed-result",
+            "message": "The result changed after the migration: count was 1, now 0"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:828",
+            "status": "changed-result",
+            "message": "The result changed after the migration: count was 1, now 0"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:828",
+            "status": "changed-result",
+            "message": "The result changed after the migration: count was 1, now 0"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:839",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"UserCollection\" holds different rows (4 before, 4 after; compared on 8 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:886",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:950",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:1125",
+            "status": "changed-result",
+            "message": "The result changed after the migration: orderIndex was 2147483646, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:1222",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"UserCollection\" holds different rows (4 before, 4 after; compared on 8 shared column(s))"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:1301",
+            "status": "changed-result",
+            "message": "The result changed after the migration: [0].orderIndex was 2147483646, now 1; [1].orderIndex was -3, now 1"
+          },
+          {
+            "at": "packages/hoppscotch-backend/src/user-collection/user-collection.service.ts:1374",
+            "status": "changed-result",
+            "message": "The database holds different data after the call: \"public\".\"UserCollection\" holds different rows (4 before, 4 after; compared on 8 shared column(s))"
+          }
+        ],
+        "fidelity": null
+      },
+      "control-4789a0f": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "260 of 260 compared application queries behave the same after the migration; 5 new queries run on the migrated database; 47 of 312 found weren't tested (see coverage)",
+        "reachedRunner": 277,
+        "inputsNotChoosable": 11,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 6,
+          "inputs: other runtime value Crashpad can't type": 4,
+          "inputs: whole filter only known at runtime": 1
+        },
+        "ranOnBaseline": 260,
+        "failedAtBaseline": 1,
+        "compared": 260,
+        "same": 260,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 5,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-654e18f": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "226 of 226 compared application queries behave the same after the migration; 23 new queries run on the migrated database; 46 of 295 found weren't tested (see coverage)",
+        "reachedRunner": 267,
+        "inputsNotChoosable": 10,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 6,
+          "inputs: other runtime value Crashpad can't type": 4
+        },
+        "ranOnBaseline": 226,
+        "failedAtBaseline": 3,
+        "compared": 226,
+        "same": 226,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 23,
+        "inconclusive": 5,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-803e463": {
+        "kind": "control",
+        "exitCode": 1,
+        "headline": "1 application query behaves differently after the migration",
+        "reachedRunner": 272,
+        "inputsNotChoosable": 9,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 5,
+          "inputs: other runtime value Crashpad can't type": 4
+        },
+        "ranOnBaseline": 257,
+        "failedAtBaseline": 1,
+        "compared": 257,
+        "same": 256,
+        "resultOnly": 0,
+        "regression": 1,
+        "changed": 0,
+        "candidateOnlyRan": 5,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [
+          {
+            "at": "packages/hoppscotch-backend/src/published-docs/published-docs.service.ts:412",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.publishedDocs.create()` invocation: Null constraint violation on the (not available)"
+          }
+        ],
+        "fidelity": null
+      },
+      "control-e63bfe3": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "253 of 253 compared application queries behave the same after the migration; 10 new queries run on the migrated database; 44 of 307 found weren't tested (see coverage)",
+        "reachedRunner": 277,
+        "inputsNotChoosable": 9,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 5,
+          "inputs: other runtime value Crashpad can't type": 4
+        },
+        "ranOnBaseline": 253,
+        "failedAtBaseline": 3,
+        "compared": 253,
+        "same": 253,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 10,
+        "inconclusive": 2,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "lukevella/rallly": {
+    "config": {
+      "repository": "lukevella/rallly",
+      "revision": "3e8acf989b3ded4673bcb61032cf1b87735f6202",
+      "projectDir": "packages/database",
+      "schema": "packages/database/prisma",
+      "prismaVersions": [
+        {
+          "version": "7.8.0",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 390,
+      "reconstructed": 366
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 397 of 400 found weren't tested (see coverage)",
+        "reachedRunner": 366,
+        "inputsNotChoosable": 366,
+        "inputsNotChoosableByReason": {
+          "client property isn't a model in the schema": 366
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 0,
+          "compared": 0,
+          "matches": 0,
+          "mismatches": [],
+          "notComparable": "the project's generator isn't prisma-client-js, whose output Crashpad can load for comparison"
+        }
+      },
+      "control-b43c6f2": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 395 of 398 found weren't tested (see coverage)",
+        "reachedRunner": 363,
+        "inputsNotChoosable": 363,
+        "inputsNotChoosableByReason": {
+          "client property isn't a model in the schema": 363
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-ddfc944": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 390 of 393 found weren't tested (see coverage)",
+        "reachedRunner": 358,
+        "inputsNotChoosable": 358,
+        "inputsNotChoosableByReason": {
+          "client property isn't a model in the schema": 358
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-e444def": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Migration history was rewritten",
+        "reachedRunner": 359,
+        "inputsNotChoosable": 359,
+        "inputsNotChoosableByReason": {
+          "client property isn't a model in the schema": 359
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-e8c7cc0": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "2 of 2 compared application queries behave the same after the migration; 387 of 389 found weren't tested (see coverage)",
+        "reachedRunner": 358,
+        "inputsNotChoosable": 358,
+        "inputsNotChoosableByReason": {
+          "client property isn't a model in the schema": 358
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-fc7c0d7": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "3 of 3 compared application queries behave the same after the migration; 1 new query runs on the migrated database; 404 of 408 found weren't tested (see coverage)",
+        "reachedRunner": 371,
+        "inputsNotChoosable": 371,
+        "inputsNotChoosableByReason": {
+          "client property isn't a model in the schema": 371
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "umami-software/umami": {
+    "config": {
+      "repository": "umami-software/umami",
+      "revision": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "prismaVersions": [
+        {
+          "version": "7.10.0",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 109,
+      "reconstructed": 97
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "76 of 76 compared application queries behave the same after the migration; 34 of 110 found weren't tested (see coverage)",
+        "reachedRunner": 97,
+        "inputsNotChoosable": 22,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 22
+        },
+        "ranOnBaseline": 75,
+        "failedAtBaseline": 0,
+        "compared": 75,
+        "same": 75,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 30,
+          "compared": 0,
+          "matches": 0,
+          "mismatches": [],
+          "notComparable": "the project's generator isn't prisma-client-js, whose output Crashpad can load for comparison"
+        }
+      },
+      "additive": {
+        "kind": "additive",
+        "exitCode": 0,
+        "headline": "76 of 76 compared application queries behave the same after the migration; 34 of 110 found weren't tested (see coverage)",
+        "reachedRunner": 97,
+        "inputsNotChoosable": 22,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 22
+        },
+        "ranOnBaseline": 75,
+        "failedAtBaseline": 0,
+        "compared": 75,
+        "same": 75,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "9 application queries behave differently after the migration",
+        "reachedRunner": 97,
+        "inputsNotChoosable": 22,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 22
+        },
+        "ranOnBaseline": 75,
+        "failedAtBaseline": 0,
+        "compared": 75,
+        "same": 66,
+        "resultOnly": 0,
+        "regression": 9,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "9 of 9 calls using \"two_factor_auth\".\"secret\" flagged",
+        "flagged": [
+          {
+            "at": "src/app/api/2fa/disable/route.ts:80",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/2fa/setup/confirm/route.ts:35",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/2fa/setup/initiate/route.ts:39",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/2fa/setup/initiate/route.ts:53",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.upsert()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/2fa/status/route.ts:26",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/2fa/verify/route.ts:59",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/admin/users/[userId]/2fa/route.ts:26",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/auth/login/route.ts:37",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          },
+          {
+            "at": "src/lib/auth.ts:134",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.twoFactorAuth.findUnique()` invocation: The column `two_factor_auth.secret` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 0,
+        "headline": "76 of 76 compared application queries behave the same after the migration; 34 of 110 found weren't tested (see coverage)",
+        "reachedRunner": 97,
+        "inputsNotChoosable": 22,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 22
+        },
+        "ranOnBaseline": 75,
+        "failedAtBaseline": 0,
+        "compared": 75,
+        "same": 75,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "no insert into two_factor_auth was run: nothing tested",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-1e7eafa": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "71 of 71 compared application queries behave the same after the migration; 12 new queries run on the migrated database; 34 of 117 found weren't tested (see coverage)",
+        "reachedRunner": 104,
+        "inputsNotChoosable": 22,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 22
+        },
+        "ranOnBaseline": 70,
+        "failedAtBaseline": 0,
+        "compared": 70,
+        "same": 70,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 12,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-4a01463": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "64 of 64 compared application queries behave the same after the migration; 31 of 95 found weren't tested (see coverage)",
+        "reachedRunner": 82,
+        "inputsNotChoosable": 19,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 19
+        },
+        "ranOnBaseline": 63,
+        "failedAtBaseline": 0,
+        "compared": 63,
+        "same": 63,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-af1b6c6": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "29 of 29 compared application queries behave the same after the migration; 5 new queries run on the migrated database; 34 of 68 found weren't tested (see coverage)",
+        "reachedRunner": 52,
+        "inputsNotChoosable": 20,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 20
+        },
+        "ranOnBaseline": 28,
+        "failedAtBaseline": 0,
+        "compared": 28,
+        "same": 28,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 4,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-ba2aa48": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "31 of 31 compared application queries behave the same after the migration; 32 new queries run on the migrated database; 34 of 97 found weren't tested (see coverage)",
+        "reachedRunner": 82,
+        "inputsNotChoosable": 19,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 19
+        },
+        "ranOnBaseline": 30,
+        "failedAtBaseline": 0,
+        "compared": 30,
+        "same": 30,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 32,
+        "inconclusive": 1,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-ec0ff50": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "64 of 64 compared application queries behave the same after the migration; 7 new queries run on the migrated database; 36 of 107 found weren't tested (see coverage)",
+        "reachedRunner": 94,
+        "inputsNotChoosable": 22,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 22
+        },
+        "ranOnBaseline": 63,
+        "failedAtBaseline": 0,
+        "compared": 63,
+        "same": 63,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 7,
+        "inconclusive": 2,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  }
+}

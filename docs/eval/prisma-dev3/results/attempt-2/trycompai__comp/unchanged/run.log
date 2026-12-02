@@ -1,0 +1,9 @@
+exit 0 after 440 s
+
+[0.0s] discovering the database configuration
+[0.9s] database configuration: {"migrations":"prisma/migrations","migrationFormat":"prisma"}
+[0.9s] discovering application queries (baseline and candidate)
+[404.8s] queries: 0 resolved, 0 not resolvable, 4000 files scanned at baseline
+[436.8s] building baseline database crashpad_base_mx5fvfu8_71f540a4
+[438.0s] generating synthetic data (4 row(s) per table)
+[439.1s] running 0 discovered application quer(ies) on both databases

@@ -1,0 +1,13 @@
+{
+  "id": "velobase__velobase-harness-additive",
+  "kind": "additive",
+  "baseline": "edeebbe543ccaa254d8796ef72ba93943d6cebfd",
+  "candidate": "8e9bbf0d574e5abec014b96eb6558547229ad143",
+  "repository": "velobase/velobase-harness",
+  "projectDir": ".",
+  "synthetic": {
+    "table": "users",
+    "sql": "ALTER TABLE \"public\".\"users\" ADD COLUMN \"crashpad_probe\" TEXT;",
+    "expect": "no regression or changed result from the migration"
+  }
+}
