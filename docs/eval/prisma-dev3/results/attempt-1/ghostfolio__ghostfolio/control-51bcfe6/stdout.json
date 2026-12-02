@@ -1,0 +1,35 @@
+{
+  "exitCode": 0,
+  "headline": "82 of 82 compared application queries behave the same after the migration; 75 of 157 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/20261029000000_removed_redundant_currency_from_order/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 157,
+    "tested": 85,
+    "compared": 82,
+    "same": 82,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 3,
+    "inconclusive": 0,
+    "unsupported": 72,
+    "candidateQueries": 0,
+    "excludedFiles": 127,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (prisma/seed.mts:8)",
+      "Prisma Client PrismaService (apps/api/src/services/prisma/prisma.service.ts:12, extends PrismaClient) injected into 28 class(es) (AccessService, AccountBalanceService, AccountService, …); Crashpad assumes the injector constructs PrismaService itself"
+    ]
+  },
+  "data": {
+    "rows": 84,
+    "failedTables": []
+  }
+}

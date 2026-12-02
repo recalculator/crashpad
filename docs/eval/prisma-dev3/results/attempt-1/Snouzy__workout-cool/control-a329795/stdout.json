@@ -1,0 +1,11 @@
+{
+  "exitCode": 2,
+  "headline": "Could not complete: Baseline setup failed in prisma/migrations/20250708214116_add_rating_to_wkt_sessions/migration.sql:2: undefined_table (42P01): relation \"workout_sessions\" does not exist",
+  "newMigrations": [],
+  "problems": [
+    {
+      "kind": "baseline",
+      "message": "Baseline setup failed in prisma/migrations/20250708214116_add_rating_to_wkt_sessions/migration.sql:2: undefined_table (42P01): relation \"workout_sessions\" does not exist"
+    }
+  ]
+}

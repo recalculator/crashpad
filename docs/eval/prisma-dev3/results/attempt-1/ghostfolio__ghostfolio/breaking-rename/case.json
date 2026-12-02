@@ -1,0 +1,15 @@
+{
+  "id": "ghostfolio__ghostfolio-breaking-rename",
+  "kind": "breaking-rename",
+  "baseline": "df7b81384cd1affd1330e665aabc7901680f4fae",
+  "candidate": "3ca67a9f5f08b5c3fc3bd69f21143801e7036c49",
+  "repository": "ghostfolio/ghostfolio",
+  "projectDir": ".",
+  "synthetic": {
+    "model": "SymbolProfile",
+    "table": "SymbolProfile",
+    "column": "assetClass",
+    "sql": "ALTER TABLE \"public\".\"SymbolProfile\" RENAME COLUMN \"assetClass\" TO \"assetClass_crashpad_renamed\";",
+    "expect": "calls that read or write SymbolProfile.assetClass with the baseline client fail after the migration"
+  }
+}

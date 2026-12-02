@@ -1,0 +1,9 @@
+{
+  "id": "elie222__inbox-zero-control-bf62210",
+  "kind": "control",
+  "baseline": "2784eff8ac5781480609a27e16d17afd365b88bc",
+  "candidate": "bf622101711fac61cbb3037f28d9f70ee7dd3872",
+  "repository": "elie222/inbox-zero",
+  "projectDir": "apps/web",
+  "selectedBy": "most recent first-parent commits at or before 13c52bb991d1 that add a migration.sql"
+}

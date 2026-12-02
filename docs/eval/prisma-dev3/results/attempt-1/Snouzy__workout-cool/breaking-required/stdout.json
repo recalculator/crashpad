@@ -1,0 +1,40 @@
+{
+  "exitCode": 0,
+  "headline": "159 of 159 compared application queries behave the same after the migration; 57 of 216 found weren't tested (see coverage)",
+  "newMigrations": [
+    {
+      "file": "prisma/migrations/99990101000000_crashpad_breaking_required/migration.sql",
+      "status": "applied"
+    }
+  ],
+  "problems": [],
+  "queries": {
+    "found": 216,
+    "tested": 193,
+    "compared": 159,
+    "same": 159,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 34,
+    "inconclusive": 0,
+    "unsupported": 23,
+    "candidateQueries": 0,
+    "excludedFiles": 45,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (scripts/check-pricing-config.ts:5)",
+      "Prisma Client (scripts/import-exercises-with-attributes.ts:7)",
+      "Prisma Client (scripts/seed-leaderboard-data.ts:4)",
+      "Prisma Client (scripts/seed-multi-region-plans.ts:7)",
+      "Prisma Client (scripts/seed-subscription-plans-simple.ts:7)",
+      "Prisma Client (src/shared/lib/prisma.ts:4)",
+      "Prisma Client returned by prismaClientSingleton() (src/shared/lib/prisma.ts:3)"
+    ]
+  },
+  "data": {
+    "rows": 104,
+    "failedTables": []
+  }
+}
