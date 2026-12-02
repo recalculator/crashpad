@@ -1,9 +1,0 @@
-{
-  "id": "calcom__cal.diy-control-4081d11",
-  "kind": "control",
-  "repository": "calcom/cal.diy",
-  "baseline": "f883dee08496d8857323874316b28c15364225d0",
-  "candidate": "4081d11fbec98a4267f6946877cc138a1a24505b",
-  "projectDir": "packages",
-  "selectedBy": "most recent first-parent commits at or before ae027bb70e69 that add a migration.sql"
-}

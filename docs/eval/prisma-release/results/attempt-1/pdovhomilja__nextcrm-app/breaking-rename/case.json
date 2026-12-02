@@ -1,7 +1,0 @@
-{
-  "id": "pdovhomilja__nextcrm-app-breaking-rename",
-  "kind": "breaking-rename",
-  "repository": "pdovhomilja/nextcrm-app",
-  "projectDir": ".",
-  "untested": "no compared call in the unchanged case references a non-primary-key column"
-}

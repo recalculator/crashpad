@@ -1,7 +1,0 @@
-{
-  "id": "aulianza__aulianza.id-breaking-rename",
-  "kind": "breaking-rename",
-  "repository": "aulianza/aulianza.id",
-  "projectDir": ".",
-  "untested": "no compared call in the unchanged case references a non-primary-key column"
-}

@@ -1,9 +1,0 @@
-{
-  "id": "documenso__documenso-control-9ac7b94",
-  "kind": "control",
-  "repository": "documenso/documenso",
-  "baseline": "374f2c45b47576cbcafaa418eb23095ea0a75431",
-  "candidate": "9ac7b94d9a9a41f916b97c03fc039dea468168fd",
-  "projectDir": "packages",
-  "selectedBy": "most recent first-parent commits at or before ed4dfc9b5543 that add a migration.sql"
-}

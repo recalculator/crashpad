@@ -1,7 +1,0 @@
-{
-  "id": "premieroctet__next-admin-breaking-required",
-  "kind": "breaking-required",
-  "repository": "premieroctet/next-admin",
-  "projectDir": "packages/database",
-  "untested": "no insert was compared in the unchanged case"
-}

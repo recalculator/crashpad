@@ -1,7 +1,0 @@
-{
-  "id": "aulianza__aulianza.id-breaking-required",
-  "kind": "breaking-required",
-  "repository": "aulianza/aulianza.id",
-  "projectDir": ".",
-  "untested": "no insert was compared in the unchanged case"
-}

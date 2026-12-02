@@ -1,7 +1,0 @@
-{
-  "id": "premieroctet__next-admin-breaking-rename",
-  "kind": "breaking-rename",
-  "repository": "premieroctet/next-admin",
-  "projectDir": "packages/database",
-  "untested": "no compared call in the unchanged case references a non-primary-key column"
-}

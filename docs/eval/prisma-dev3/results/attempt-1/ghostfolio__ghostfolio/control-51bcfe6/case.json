@@ -1,9 +1,0 @@
-{
-  "id": "ghostfolio__ghostfolio-control-51bcfe6",
-  "kind": "control",
-  "baseline": "b633b1fd4873f44ffb2cdc58a3660f3627234593",
-  "candidate": "51bcfe65718b4981b961bcfa98ced300c8ee9214",
-  "repository": "ghostfolio/ghostfolio",
-  "projectDir": ".",
-  "selectedBy": "most recent first-parent commits at or before df7b81384cd1 that add a migration.sql"
-}

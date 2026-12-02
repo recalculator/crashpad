@@ -1,8 +1,0 @@
-{
-  "repository": "formbricks/formbricks",
-  "revision": "aa4a0a55b26fc7a9fcb745f4d453bca141c270b9",
-  "schemasFound": [],
-  "eligible": false,
-  "chosen": null,
-  "rule": "a Prisma schema with a PostgreSQL datasource and at least one migrations/<name>/migration.sql; with several, the one with the most migrations"
-}
