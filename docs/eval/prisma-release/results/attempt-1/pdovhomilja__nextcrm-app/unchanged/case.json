@@ -1,0 +1,12 @@
+{
+  "id": "pdovhomilja__nextcrm-app-unchanged",
+  "kind": "unchanged",
+  "baseline": "0d8c0dfac66a842e3de0ab479ca1482ef556fee7",
+  "candidate": "7bdda620d2747238aff1ee360dec9b7175ddc3b8",
+  "repository": "pdovhomilja/nextcrm-app",
+  "projectDir": ".",
+  "synthetic": {
+    "sql": null,
+    "expect": "every compared call the same: nothing changed"
+  }
+}

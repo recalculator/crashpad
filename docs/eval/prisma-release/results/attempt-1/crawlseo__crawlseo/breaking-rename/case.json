@@ -1,0 +1,15 @@
+{
+  "id": "crawlseo__crawlseo-breaking-rename",
+  "kind": "breaking-rename",
+  "baseline": "4d8d7ea2b9e7789078e1d415d50aea38eab7bf9b",
+  "candidate": "a12811447cca9546f2e8c23b66a827643b64b0a7",
+  "repository": "crawlseo/crawlseo",
+  "projectDir": ".",
+  "synthetic": {
+    "table": "Site",
+    "column": "userId",
+    "affectedCalls": 52,
+    "sql": "ALTER TABLE \"public\".\"Site\" RENAME COLUMN \"userId\" TO \"userId_crashpad_renamed\";",
+    "expect": "the 52 compared calls that use \"Site\".\"userId\" fail with the baseline client after the migration; no other call is flagged"
+  }
+}

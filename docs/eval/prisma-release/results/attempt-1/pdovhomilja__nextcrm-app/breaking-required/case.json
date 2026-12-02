@@ -1,0 +1,7 @@
+{
+  "id": "pdovhomilja__nextcrm-app-breaking-required",
+  "kind": "breaking-required",
+  "repository": "pdovhomilja/nextcrm-app",
+  "projectDir": ".",
+  "untested": "no insert was compared in the unchanged case"
+}

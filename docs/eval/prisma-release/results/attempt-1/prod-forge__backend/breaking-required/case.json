@@ -1,0 +1,14 @@
+{
+  "id": "prod-forge__backend-breaking-required",
+  "kind": "breaking-required",
+  "baseline": "4017f5a1f399bb73ee3e652962f6fbdc8df45f34",
+  "candidate": "b408b1c480f7a63428b3b0efd0d2723643dd278a",
+  "repository": "prod-forge/backend",
+  "projectDir": ".",
+  "synthetic": {
+    "table": "Todo",
+    "affectedCalls": 1,
+    "sql": "ALTER TABLE \"public\".\"Todo\" ADD COLUMN \"crashpad_required\" TEXT NOT NULL DEFAULT 'x';\nALTER TABLE \"public\".\"Todo\" ALTER COLUMN \"crashpad_required\" DROP DEFAULT;",
+    "expect": "the 1 compared inserts into Todo fail with the baseline client after the migration"
+  }
+}

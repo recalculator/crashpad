@@ -1,0 +1,41 @@
+{
+  "exitCode": 0,
+  "headline": "555 of 555 compared application queries behave the same after the migration; 90 of 645 found weren't tested (see coverage)",
+  "newMigrations": [],
+  "problems": [],
+  "queries": {
+    "found": 645,
+    "tested": 567,
+    "compared": 555,
+    "same": 555,
+    "resultOnly": 0,
+    "runsOnMigrated": 0,
+    "regressions": 0,
+    "changed": 0,
+    "couldNotRunAtBaseline": 12,
+    "inconclusive": 0,
+    "unsupported": 78,
+    "candidateQueries": 0,
+    "excludedFiles": 31,
+    "stoppedEarly": null,
+    "clients": [
+      "Prisma Client (prisma/install-agents-for-users.ts:11)",
+      "Prisma Client (prisma/seed-agent-apps.ts:12)",
+      "Prisma Client (prisma/seed-default-assistant-agent.ts:10)",
+      "Prisma Client (prisma/seed-password-login-users.ts:8)",
+      "Prisma Client (prisma/seed-products.ts:4)",
+      "Prisma Client (prisma/seed-touch-scenes.ts:11)",
+      "Prisma Client (prisma/seed.ts:17)",
+      "Prisma Client (prisma/set-default-agent.ts:8)",
+      "Prisma Client (src/server/db.ts:6)",
+      "Prisma Client returned by createPrismaClient() (src/server/db.ts:5)",
+      "node-postgres client (packages/ai-chat/src/testing/crash-child.ts:10)"
+    ]
+  },
+  "data": {
+    "rows": 311,
+    "failedTables": [
+      "pi_durable.durable_schema"
+    ]
+  }
+}

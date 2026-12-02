@@ -1,0 +1,7 @@
+{
+  "id": "pdovhomilja__nextcrm-app-additive",
+  "kind": "additive",
+  "repository": "pdovhomilja/nextcrm-app",
+  "projectDir": ".",
+  "untested": "no compared call in the unchanged case, so there is no table a query was seen to use"
+}

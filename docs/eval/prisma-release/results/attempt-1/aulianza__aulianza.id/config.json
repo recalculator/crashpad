@@ -1,0 +1,39 @@
+{
+  "repository": "aulianza/aulianza.id",
+  "revision": "e80405a8f5aeb87b0446ed60955310701044f88f",
+  "projectDir": ".",
+  "schema": "prisma/schema.prisma",
+  "target": {
+    "schema": "prisma/schema.prisma",
+    "packageDir": ".",
+    "why": "the repository's only Prisma schema"
+  },
+  "targetProblem": null,
+  "candidates": [
+    {
+      "schema": "prisma/schema.prisma",
+      "packageDir": ".",
+      "migrations": "prisma/migrations",
+      "migrationCount": 1,
+      "calls": 0,
+      "gaps": []
+    }
+  ],
+  "prismaVersions": [
+    {
+      "version": "4.16.2",
+      "from": "yarn.lock",
+      "resolved": true
+    }
+  ],
+  "discovered": {
+    "migrations": "prisma/migrations",
+    "migrationFormat": "prisma"
+  },
+  "discoveryGaps": [],
+  "explicit": null,
+  "used": {
+    "migrations": "prisma/migrations",
+    "migrationFormat": "prisma"
+  }
+}
