@@ -99,6 +99,7 @@ export interface Run {
   sql: string[];
   params?: string[];
   failedStatement?: string;
+  databaseError?: string;
   state?: Record<string, string[]>;
   stateSkipped?: string;
   captureIncomplete?: string;
@@ -400,9 +401,23 @@ function missingObject(r: Run): { kind: "missing-column" | "missing-table"; obje
   const e = r.error;
   if (!e) return null;
   const col = /column `([^`]+)` does not exist/i.exec(e.message) ?? (e.name === "P2022" || e.code === "42703" ? /column "?([\w.]+)"? (?:of relation "?(\w+)"? )?does not exist/i.exec(e.message) : null);
-  if (col && (e.name === "P2022" || e.code === "42703" || /P2022/.test(e.message))) return { kind: "missing-column", object: col[2] ? `${col[2]}.${col[1]}` : col[1]!.split(".").slice(-2).join(".") };
+  if (col && col[1] !== "(not available)" && (e.name === "P2022" || e.code === "42703" || /P2022/.test(e.message))) return { kind: "missing-column", object: col[2] ? `${col[2]}.${col[1]}` : col[1]!.split(".").slice(-2).join(".") };
   const tab = /table `([^`]+)` does not exist/i.exec(e.message) ?? (e.code === "42P01" ? /relation "?([\w.]+)"? does not exist/i.exec(e.message) : null);
   if (tab && (e.name === "P2021" || e.code === "42P01" || /P2021/.test(e.message))) return { kind: "missing-table", object: tab[1]!.split(".").slice(-1)[0]! };
+  // Older driver adapters don't pass the name on ("The column `(not available)` …"); PostgreSQL's own message does.
+  const db = r.databaseError ?? "";
+  if (e.name === "P2022" || e.name === "P2021" || /^42703|^42P01/.test(db)) {
+    const c = /^42703: column "?([\w]+)"?\.?"?([\w]*)"? (?:of relation "?(\w+)"? )?does not exist/i.exec(db);
+    if (c) {
+      const [, a, b, rel] = c as unknown as [string, string, string, string | undefined];
+      if (rel) return { kind: "missing-column", object: `${rel}.${a}` };
+      if (b) return { kind: "missing-column", object: `${a}.${b}` };
+      const fromSql = r.failedStatement ? new RegExp(`"([^"]+)"\\."${a}"`).exec(r.failedStatement)?.[1] : null;
+      return { kind: "missing-column", object: fromSql ? `${fromSql}.${a}` : a };
+    }
+    const t = /^42P01: relation "?([\w.]+)"? does not exist/i.exec(db);
+    if (t) return { kind: "missing-table", object: t[1]!.split(".").slice(-1)[0]! };
+  }
   return null;
 }
 

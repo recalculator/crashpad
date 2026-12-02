@@ -376,3 +376,48 @@ describe("Prisma 7 (driver adapters, prisma.config.ts, no URL in the schema)", (
     expect(r.report.database!.queries!.findings.filter((f) => f.via === "prisma-model"), dump).toEqual([]);
   }, 300_000);
 });
+
+describe("@prisma/adapter-pg before 6.16 (the query compiler on Prisma 6.12)", () => {
+  it("runs calls and captures the failed statement as evidence with adapter 6.12", async () => {
+    const v = "6.12.0";
+    const dir = tempDir("crashpad-prisma-612-");
+    g(dir, "init", "-q", "-b", "main");
+    const files: Record<string, string> = {
+      ...BASE_FILES,
+      "package.json": JSON.stringify({ name: "blog", private: true, dependencies: { "@prisma/client": v, "@prisma/adapter-pg": v }, devDependencies: { prisma: v } }),
+      "package-lock.json": JSON.stringify({ name: "blog", lockfileVersion: 3, packages: { "": { name: "blog" }, "node_modules/@prisma/client": { version: v }, "node_modules/prisma": { version: v } } }),
+      // A field without a migration: the user calls fail at baseline, which needs the failed statement as evidence.
+      "prisma/schema.prisma": schema()
+        .replace('previewFeatures = []', 'previewFeatures = ["queryCompiler", "driverAdapters"]\n  engineType      = "client"')
+        .replace("posts     Post[]", "posts     Post[]\n  nickname  String?"),
+      "src/db.ts": 'import { PrismaClient } from "@prisma/client";\nimport { PrismaPg } from "@prisma/adapter-pg";\nexport const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });\nexport const audited = prisma;\n',
+    };
+    for (const [f, c] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), c);
+    }
+    g(dir, "add", "-A");
+    g(dir, "commit", "-q", "-m", "baseline");
+    const base = g(dir, "rev-parse", "HEAD");
+    fs.writeFileSync(path.join(dir, "README.md"), "unchanged\n");
+    g(dir, "add", "-A");
+    g(dir, "commit", "-q", "-m", "unchanged");
+    const head = g(dir, "rev-parse", "HEAD");
+    const r = await runSuite({ repoRoot: dir, projectDir: ".", base: { ref: "main", commit: base, source: new GitSource(dir, base, "main") }, candidate: { label: "unchanged", commit: head, source: new GitSource(dir, head, "unchanged"), code: { root: dir, commit: head } }, databaseUrl: DB_URL, discover: discoverer(), deadlineMs: 300_000 });
+    const q = r.report.database!.queries!;
+    const dump = JSON.stringify({ f: q.findings.filter((f) => f.via === "prisma-model").map((f) => [f.origin.line, f.status, f.message.slice(0, 200), f.sql.slice(0, 200), f.notes]), u: q.unsupported.map((u) => [u.origin.line, u.reason.slice(0, 300)]), p: q.prisma }, null, 1);
+    // The runner ran: no call lost to a crash.
+    expect(q.unsupported.filter((u) => /runner exited without results/.test(u.reason)), dump).toEqual([]);
+    expect(q.prisma?.baseline.version, dump).toBe(v);
+    // post.create runs on both databases, with its stored rows compared.
+    const create = at(r, 5);
+    expect(create?.status, dump).toBe("same");
+    expect(create?.notes.join(" "), dump).toMatch(/stored data was compared in the table\(s\) Prisma's SQL wrote to \("public"\."posts"\)/);
+    // The user calls fail at baseline on the missing column, with the failed statement as evidence; none is a regression.
+    const incs = q.prisma?.baselineIncompatibilities ?? [];
+    expect(incs.map((i) => i.object), dump).toEqual(["users.nickname"]);
+    expect(incs[0]!.examples[0]!.sql, dump).toMatch(/"nickname"/);
+    expect(q.findings.filter((f) => f.status === "regression" || f.status === "changed-result"), dump).toEqual([]);
+  }, 600_000);
+});
+

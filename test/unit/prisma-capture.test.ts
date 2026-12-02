@@ -140,4 +140,23 @@ describe("verdicts when the statement log is incomplete", () => {
     expect(f.status).toBe("same");
     expect(f.notes.join(" ")).toMatch(/the SQL shown may be incomplete/);
   });
+
+  it("a baseline failure on a missing column without the failed statement is still not a pass", () => {
+    const err = { status: "error" as const, error: { code: null, name: "P2022", message: "The column `users.nickname` does not exist in the current database." }, sql: [], durationMs: 1 };
+    const f = judge(err, ok(), ok(), "read");
+    expect(f.status).toBe("could-not-run-at-baseline");
+    expect(f.baselineIncompatibility).toEqual({ kind: "missing-column", object: "users.nickname" });
+    expect(f.sql).toBe("");
+  });
+
+  it("names the missing column from the database's message when Prisma's doesn't (older adapters)", () => {
+    const err = (databaseError?: string) => ({ status: "error" as const, error: { code: null, name: "P2022", message: "Invalid `prisma.user.findMany()` invocation: The column `(not available)` does not exist in the current database." }, sql: [], failedStatement: 'SELECT "public"."users"."id", "public"."users"."nickname" FROM "public"."users"', ...(databaseError ? { databaseError } : {}), durationMs: 1 });
+    expect(judge(err("42703: column users.nickname does not exist"), ok(), ok(), "read").baselineIncompatibility).toEqual({ kind: "missing-column", object: "users.nickname" });
+    expect(judge(err('42703: column "nickname" does not exist'), ok(), ok(), "read").baselineIncompatibility).toEqual({ kind: "missing-column", object: "users.nickname" });
+    // No database message: the column isn't guessed; the call is still not a pass.
+    const unknown = judge(err(), ok(), ok(), "read");
+    expect(unknown.baselineIncompatibility).toBeUndefined();
+    expect(unknown.status).toBe("could-not-run-at-baseline");
+  });
 });
+
