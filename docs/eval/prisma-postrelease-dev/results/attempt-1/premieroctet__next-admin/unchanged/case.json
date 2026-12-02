@@ -1,0 +1,12 @@
+{
+  "id": "premieroctet__next-admin-unchanged",
+  "kind": "unchanged",
+  "baseline": "831bd29d6e3197465536dc4e43cc8d317b3693a9",
+  "candidate": "eac79f6c9a9280396ed1c2cebcb1f8d11ec3227b",
+  "repository": "premieroctet/next-admin",
+  "projectDir": "packages/database",
+  "synthetic": {
+    "sql": null,
+    "expect": "every compared call the same: nothing changed"
+  }
+}

@@ -1,0 +1,999 @@
+{
+  "case": {
+    "id": "premieroctet__next-admin-breaking-rename",
+    "kind": "breaking-rename",
+    "baseline": "831bd29d6e3197465536dc4e43cc8d317b3693a9",
+    "candidate": "768946609e886be838be9f24509dc39a69559383",
+    "repository": "premieroctet/next-admin",
+    "projectDir": "packages/database",
+    "synthetic": {
+      "table": "Post",
+      "column": "tags",
+      "affectedCalls": 6,
+      "sql": "ALTER TABLE \"public\".\"Post\" RENAME COLUMN \"tags\" TO \"tags_crashpad_renamed\";",
+      "expect": "the 6 compared calls that use \"Post\".\"tags\" fail with the baseline client after the migration; no other call is flagged"
+    }
+  },
+  "crashpad": {
+    "version": "0.5.0-beta.1",
+    "commit": "c451b1878a06d106b4f836a8f56fd83bf324d803",
+    "dirty": false
+  },
+  "postgres": 160014,
+  "ranAt": "2026-12-02T03:46:57.440Z",
+  "durationMs": 13598,
+  "exitCode": 1,
+  "headline": "6 application queries behave differently after the migration",
+  "discoveryFacts": [
+    "Node.js project (package.json) using npm without a lockfile",
+    "build script: rslib build",
+    "PostgreSQL client dependency: @prisma/client",
+    "Prisma migrations (prisma/migrations, 22 migration(s), provider postgresql)",
+    "no SQL seed file: synthetic rows are generated from the schema in the baseline database",
+    "no crashpad.checks.json (optional): application queries are discovered in source"
+  ],
+  "report": {
+    "schemaVersion": "crashpad.report/v1",
+    "tool": {
+      "name": "crashpad",
+      "version": "0.5.0-beta.1"
+    },
+    "generatedAt": "2026-12-02T03:46:57.439Z",
+    "durationMs": 1715,
+    "project": "packages/database",
+    "base": {
+      "ref": "831bd29d6e3197465536dc4e43cc8d317b3693a9",
+      "commit": "831bd29d6e3197465536dc4e43cc8d317b3693a9"
+    },
+    "candidate": {
+      "label": "768946609e88",
+      "commit": "768946609e886be838be9f24509dc39a69559383"
+    },
+    "database": {
+      "serverVersionNum": 160014
+    },
+    "exitCode": 1,
+    "status": "fail",
+    "headline": "6 application queries behave differently after the migration",
+    "problems": [],
+    "checks": [],
+    "migrations": {
+      "baseline": [
+        "packages/database/prisma/migrations/20230321162159_init/migration.sql",
+        "packages/database/prisma/migrations/20230323123022_/migration.sql",
+        "packages/database/prisma/migrations/20230525160148_add_profile_and_role/migration.sql",
+        "packages/database/prisma/migrations/20230526090011_add_category/migration.sql",
+        "packages/database/prisma/migrations/20230526131813_add_relation_table/migration.sql",
+        "packages/database/prisma/migrations/20230613162346_remove_constraint_on_profile/migration.sql",
+        "packages/database/prisma/migrations/20230614112634_add_implicit_relation/migration.sql",
+        "packages/database/prisma/migrations/20230621133445_add_comment_to_post/migration.sql",
+        "packages/database/prisma/migrations/20230721155618_/migration.sql",
+        "packages/database/prisma/migrations/20230907085437_rename_user_model/migration.sql",
+        "packages/database/prisma/migrations/20231121135427_user_avatar/migration.sql",
+        "packages/database/prisma/migrations/20231208102028_user_metadata/migration.sql",
+        "packages/database/prisma/migrations/20240129110259_add_rate/migration.sql",
+        "packages/database/prisma/migrations/20240513161615_categories_posts/migration.sql",
+        "packages/database/prisma/migrations/20240524121923_order_posts/migration.sql",
+        "packages/database/prisma/migrations/20240806101108_category_and_post_set_null_on_delete/migration.sql",
+        "packages/database/prisma/migrations/20240806113632_category_and_post_set_cascade_on_delete/migration.sql",
+        "packages/database/prisma/migrations/20240902093202_tags_on_post/migration.sql",
+        "packages/database/prisma/migrations/20240907035434_add_hashed_password_field/migration.sql",
+        "packages/database/prisma/migrations/20250205141119_post_images_list/migration.sql",
+        "packages/database/prisma/migrations/20250408131728_add_category_global_order/migration.sql"
+      ],
+      "new": [
+        {
+          "file": "packages/database/prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+          "status": "applied",
+          "durationMs": 10
+        }
+      ]
+    },
+    "history": [],
+    "queries": {
+      "coverage": {
+        "found": 20,
+        "tested": 20,
+        "compared": 20,
+        "same": 14,
+        "resultOnly": 0,
+        "runsOnMigrated": 0,
+        "regressions": 6,
+        "changed": 0,
+        "couldNotRunAtBaseline": 0,
+        "inconclusive": 0,
+        "unsupported": 0,
+        "candidateQueries": 0,
+        "excludedFiles": 13,
+        "stoppedEarly": null,
+        "clients": [
+          "Prisma Client (packages/database/instance.ts:7)"
+        ]
+      },
+      "findings": [
+        {
+          "id": "prisma-model:apps/example-remix/app/routes/admin.custom.tsx:16:28",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-remix/app/routes/admin.custom.tsx",
+            "line": 16,
+            "column": 28
+          },
+          "category": "read",
+          "sql": "SELECT COUNT(*) AS \"_count._all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE 1=1 OFFSET $1) AS \"sub\"",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 36
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 7
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-remix/app/routes/admin.custom.tsx:17:28",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-remix/app/routes/admin.custom.tsx",
+            "line": 17,
+            "column": 28
+          },
+          "category": "read",
+          "sql": "SELECT COUNT(*) AS \"_count._all\" FROM (SELECT \"public\".\"Post\".\"id\" FROM \"public\".\"Post\" WHERE 1=1 OFFSET $1) AS \"sub\"",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 3
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-remix/app/routes/admin.custom.tsx:18:33",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-remix/app/routes/admin.custom.tsx",
+            "line": 18,
+            "column": 33
+          },
+          "category": "read",
+          "sql": "SELECT COUNT(*) AS \"_count._all\" FROM (SELECT \"public\".\"Category\".\"id\" FROM \"public\".\"Category\" WHERE 1=1 OFFSET $1) AS \"sub\"",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 3
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 3
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-remix/app/routes/api.posts.export.ts:9:25",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-remix/app/routes/api.posts.export.ts",
+            "line": 9,
+            "column": 25
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"Post\".\"id\", \"public\".\"Post\".\"title\", \"public\".\"Post\".\"content\", \"public\".\"Post\".\"published\", \"public\".\"Post\".\"authorId\", \"public\".\"Post\".\"rate\", \"public\".\"Post\".\"order\", \"public\".\"Post\".\"tags\", \"public\".\"Post\".\"images\" FROM \"public\".\"Post\" WHERE 1=1 OFFSET $1",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "regression",
+          "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 4
+          },
+          "candidate": {
+            "status": "error",
+            "error": {
+              "code": null,
+              "name": "P2022",
+              "message": "Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr"
+            },
+            "durationMs": 5
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-remix/app/routes/api.posts.export.ts:22:25",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-remix/app/routes/api.posts.export.ts",
+            "line": 22,
+            "column": 25
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"Post\".\"id\", \"public\".\"Post\".\"title\", \"public\".\"Post\".\"content\", \"public\".\"Post\".\"published\", \"public\".\"Post\".\"authorId\", \"public\".\"Post\".\"rate\", \"public\".\"Post\".\"order\", \"public\".\"Post\".\"tags\", \"public\".\"Post\".\"images\" FROM \"public\".\"Post\" WHERE 1=1 OFFSET $1",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "regression",
+          "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "error",
+            "error": {
+              "code": null,
+              "name": "P2022",
+              "message": "Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr"
+            },
+            "durationMs": 2
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-remix/app/routes/api.users.export.ts:17:25",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-remix/app/routes/api.users.export.ts",
+            "line": 17,
+            "column": 25
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"hashedPassword\", \"public\".\"User\".\"name\", \"public\".\"User\".\"birthDate\", \"public\".\"User\".\"createdAt\", \"public\".\"User\".\"updatedAt\", \"public\".\"User\".\"role\"::text, \"public\".\"User\".\"avatar\", \"public\".\"User\".\"metadata\" FROM \"public\".\"User\" WHERE 1=1 ORDER BY \"public\".\"User\".\"id\" ASC LIMIT $1 OFFSET $2",
+          "params": [
+            {
+              "n": 1,
+              "value": "0",
+              "source": "default",
+              "basis": "skip (runtime value; Crashpad uses 0), for skip at skip"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 4
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 3
+          },
+          "notes": [
+            "some runtime values weren't data (take, skip, sort direction, increments); Crashpad used the defaults listed in the inputs"
+          ]
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/functions/nextadmin.ts:39:30",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/functions/nextadmin.ts",
+            "line": 39,
+            "column": 30
+          },
+          "category": "read",
+          "sql": "SELECT COUNT(*) AS \"_count._all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE 1=1 OFFSET $1) AS \"sub\"",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 1
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/functions/nextadmin.ts:40:30",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/functions/nextadmin.ts",
+            "line": 40,
+            "column": 30
+          },
+          "category": "read",
+          "sql": "SELECT COUNT(*) AS \"_count._all\" FROM (SELECT \"public\".\"Post\".\"id\" FROM \"public\".\"Post\" WHERE 1=1 OFFSET $1) AS \"sub\"",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 1
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 1
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/functions/nextadmin.ts:41:35",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/functions/nextadmin.ts",
+            "line": 41,
+            "column": 35
+          },
+          "category": "read",
+          "sql": "SELECT COUNT(*) AS \"_count._all\" FROM (SELECT \"public\".\"Category\".\"id\" FROM \"public\".\"Category\" WHERE 1=1 OFFSET $1) AS \"sub\"",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 4
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/functions/nextadmin.ts:52:10",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/functions/nextadmin.ts",
+            "line": 52,
+            "column": 10
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"Category\".\"id\", \"public\".\"Category\".\"name\" FROM \"public\".\"Category\" WHERE 1=1 ORDER BY \"public\".\"Category\".\"id\" ASC LIMIT $1 OFFSET $2",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 2
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/functions/nextadmin.ts:67:11",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/functions/nextadmin.ts",
+            "line": 67,
+            "column": 11
+          },
+          "category": "write",
+          "sql": "UPDATE \"public\".\"Post\" SET \"published\" = $1 WHERE \"public\".\"Post\".\"id\" IN ($2)",
+          "params": [
+            {
+              "n": 1,
+              "value": "1",
+              "source": "sampled-from-data",
+              "basis": "Post.id, for data.map((id) => Number(id)) at where.id.in"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 7
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 4
+          },
+          "notes": [
+            "\"public\".\"Post\" no longer has tags after the migration; stored data was compared on the remaining columns",
+            "stored data was compared in the table(s) Prisma's SQL wrote to (\"public\".\"Post\"); rows changed elsewhere by cascades or triggers weren't compared"
+          ]
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/functions/nextadmin.ts:84:11",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/functions/nextadmin.ts",
+            "line": 84,
+            "column": 11
+          },
+          "category": "write",
+          "sql": "UPDATE \"public\".\"Post\" SET \"tags\" = \"public\".\"Post\".\"tags\" || $1 WHERE \"public\".\"Post\".\"id\" IN ($2)",
+          "params": [
+            {
+              "n": 1,
+              "value": "1",
+              "source": "sampled-from-data",
+              "basis": "Post.id, for selectedIds at where.id.in"
+            },
+            {
+              "n": 2,
+              "value": "crashpad-1",
+              "source": "generated",
+              "basis": "Post.tags, for tag at data.tags.push"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "regression",
+          "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 4
+          },
+          "candidate": {
+            "status": "error",
+            "error": {
+              "code": null,
+              "name": "P2022",
+              "message": "Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr"
+            },
+            "durationMs": 2
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/routes/api/posts.export.tsx:10:27",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/routes/api/posts.export.tsx",
+            "line": 10,
+            "column": 27
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"Post\".\"id\", \"public\".\"Post\".\"title\", \"public\".\"Post\".\"content\", \"public\".\"Post\".\"published\", \"public\".\"Post\".\"authorId\", \"public\".\"Post\".\"rate\", \"public\".\"Post\".\"order\", \"public\".\"Post\".\"tags\", \"public\".\"Post\".\"images\" FROM \"public\".\"Post\" WHERE 1=1 OFFSET $1",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "regression",
+          "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "error",
+            "error": {
+              "code": null,
+              "name": "P2022",
+              "message": "Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr"
+            },
+            "durationMs": 2
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/routes/api/posts.export.tsx:23:27",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/routes/api/posts.export.tsx",
+            "line": 23,
+            "column": 27
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"Post\".\"id\", \"public\".\"Post\".\"title\", \"public\".\"Post\".\"content\", \"public\".\"Post\".\"published\", \"public\".\"Post\".\"authorId\", \"public\".\"Post\".\"rate\", \"public\".\"Post\".\"order\", \"public\".\"Post\".\"tags\", \"public\".\"Post\".\"images\" FROM \"public\".\"Post\" WHERE 1=1 OFFSET $1",
+          "params": [],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "regression",
+          "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 3
+          },
+          "candidate": {
+            "status": "error",
+            "error": {
+              "code": null,
+              "name": "P2022",
+              "message": "Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr"
+            },
+            "durationMs": 8
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:apps/example-start/src/routes/api/users.export.tsx:19:27",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "apps/example-start/src/routes/api/users.export.tsx",
+            "line": 19,
+            "column": 27
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"hashedPassword\", \"public\".\"User\".\"name\", \"public\".\"User\".\"birthDate\", \"public\".\"User\".\"createdAt\", \"public\".\"User\".\"updatedAt\", \"public\".\"User\".\"role\"::text, \"public\".\"User\".\"avatar\", \"public\".\"User\".\"metadata\" FROM \"public\".\"User\" WHERE 1=1 ORDER BY \"public\".\"User\".\"id\" ASC LIMIT $1 OFFSET $2",
+          "params": [
+            {
+              "n": 1,
+              "value": "0",
+              "source": "default",
+              "basis": "skip (runtime value; Crashpad uses 0), for skip at skip"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 6
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 4,
+            "durationMs": 2
+          },
+          "notes": [
+            "some runtime values weren't data (take, skip, sort direction, increments); Crashpad used the defaults listed in the inputs"
+          ]
+        },
+        {
+          "id": "prisma-model:packages/database/prisma/seed.ts:14:11#v1",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "packages/database/prisma/seed.ts",
+            "line": 14,
+            "column": 11
+          },
+          "category": "write",
+          "sql": "SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"email\" = $1 AND 1=1) OFFSET $2;\nSELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"hashedPassword\", \"public\".\"User\".\"name\", \"public\".\"User\".\"birthDate\", \"public\".\"User\".\"createdAt\", \"public\".\"User\".\"updatedAt\", \"public\".\"User\".\"role\"::text, \"public\".\"User\".\"avatar\", \"public\".\"User\".\"metadata\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"email\" = $1 AND 1=1) LIMIT $2 OFFSET $3;\nSELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"hashedPassword\", \"public\".\"User\".\"name\", \"public\".\"User\".\"birthDate\", \"public\".\"User\".\"createdAt\", \"public\".\"User\".\"updatedAt\", \"public\".\"User\".\"role\"::text, \"public\".\"User\".\"avatar\", \"public\".\"User\".\"metadata\" FROM \"public\".\"User\" WHERE \"public\".\"User\".\"id\" = $1 LIMIT $2 OFFSET $3",
+          "params": [
+            {
+              "n": 1,
+              "value": "user1@example.test",
+              "source": "sampled-from-data",
+              "basis": "User.email, for `user${i}@nextadmin.io` at where.email"
+            },
+            {
+              "n": 2,
+              "value": "crashpad-user-email-7eb2be32",
+              "source": "generated",
+              "basis": "User.email, for `user${i}@nextadmin.io` at create.email"
+            },
+            {
+              "n": 3,
+              "value": "crashpad-2",
+              "source": "generated",
+              "basis": "User.name, for `User ${i}` at create.name"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 5
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 4
+          },
+          "notes": [
+            "Prisma's engine sent 3 SQL statements for this call; all ran in one rolled-back transaction",
+            "argument variant 1 of 2 for this call site, from runtime choices: i === 0 ? … : … → first branch",
+            "stored data was compared in the table(s) Prisma's SQL wrote to (none); rows changed elsewhere by cascades or triggers weren't compared"
+          ]
+        },
+        {
+          "id": "prisma-model:packages/database/prisma/seed.ts:14:11#v2",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "packages/database/prisma/seed.ts",
+            "line": 14,
+            "column": 11
+          },
+          "category": "write",
+          "sql": "SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"email\" = $1 AND 1=1) OFFSET $2;\nSELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"hashedPassword\", \"public\".\"User\".\"name\", \"public\".\"User\".\"birthDate\", \"public\".\"User\".\"createdAt\", \"public\".\"User\".\"updatedAt\", \"public\".\"User\".\"role\"::text, \"public\".\"User\".\"avatar\", \"public\".\"User\".\"metadata\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"email\" = $1 AND 1=1) LIMIT $2 OFFSET $3;\nSELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"hashedPassword\", \"public\".\"User\".\"name\", \"public\".\"User\".\"birthDate\", \"public\".\"User\".\"createdAt\", \"public\".\"User\".\"updatedAt\", \"public\".\"User\".\"role\"::text, \"public\".\"User\".\"avatar\", \"public\".\"User\".\"metadata\" FROM \"public\".\"User\" WHERE \"public\".\"User\".\"id\" = $1 LIMIT $2 OFFSET $3",
+          "params": [
+            {
+              "n": 1,
+              "value": "user1@example.test",
+              "source": "sampled-from-data",
+              "basis": "User.email, for `user${i}@nextadmin.io` at where.email"
+            },
+            {
+              "n": 2,
+              "value": "crashpad-user-email-2d200ea6",
+              "source": "generated",
+              "basis": "User.email, for `user${i}@nextadmin.io` at create.email"
+            },
+            {
+              "n": 3,
+              "value": "crashpad-2",
+              "source": "generated",
+              "basis": "User.name, for `User ${i}` at create.name"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 4
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 3
+          },
+          "notes": [
+            "Prisma's engine sent 3 SQL statements for this call; all ran in one rolled-back transaction",
+            "argument variant 2 of 2 for this call site, from runtime choices: i === 0 ? … : … → second branch",
+            "stored data was compared in the table(s) Prisma's SQL wrote to (none); rows changed elsewhere by cascades or triggers weren't compared"
+          ]
+        },
+        {
+          "id": "prisma-model:packages/database/prisma/seed.ts:27:36",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "packages/database/prisma/seed.ts",
+            "line": 27,
+            "column": 36
+          },
+          "category": "read",
+          "sql": "SELECT \"public\".\"Category\".\"id\", \"public\".\"Category\".\"name\", \"public\".\"Category\".\"createdAt\", \"public\".\"Category\".\"updatedAt\", \"public\".\"Category\".\"order\" FROM \"public\".\"Category\" WHERE \"public\".\"Category\".\"name\" = $1 LIMIT $2 OFFSET $3",
+          "params": [
+            {
+              "n": 1,
+              "value": "category name 1",
+              "source": "sampled-from-data",
+              "basis": "Category.name, for category at where.name"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 1
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 2
+          },
+          "notes": []
+        },
+        {
+          "id": "prisma-model:packages/database/prisma/seed.ts:32:13",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "packages/database/prisma/seed.ts",
+            "line": 32,
+            "column": 13
+          },
+          "category": "write",
+          "sql": "INSERT INTO \"public\".\"Category\" (\"name\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,$3) RETURNING \"public\".\"Category\".\"id\", \"public\".\"Category\".\"name\", \"public\".\"Category\".\"createdAt\", \"public\".\"Category\".\"updatedAt\", \"public\".\"Category\".\"order\"",
+          "params": [
+            {
+              "n": 1,
+              "value": "crashpad-1",
+              "source": "generated",
+              "basis": "Category.name, for category at data.name"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "same",
+          "message": "Same result before and after the migration",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 3
+          },
+          "candidate": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 3
+          },
+          "notes": [
+            "values at id, createdAt, updatedAt, order differ between identical runs (for example now() or generated ids), so they weren't compared",
+            "stored values of \"public\".\"Category\".id, createdAt, updatedAt, order differ between identical runs, so they weren't compared",
+            "stored data was compared in the table(s) Prisma's SQL wrote to (\"public\".\"Category\"); rows changed elsewhere by cascades or triggers weren't compared"
+          ]
+        },
+        {
+          "id": "prisma-model:packages/examples-common/actions/addTag.ts:5:9",
+          "question": "baseline-query-on-migrated-schema",
+          "via": "prisma-model",
+          "origin": {
+            "path": "packages/examples-common/actions/addTag.ts",
+            "line": 5,
+            "column": 9
+          },
+          "category": "write",
+          "sql": "UPDATE \"public\".\"Post\" SET \"tags\" = \"public\".\"Post\".\"tags\" || $1 WHERE \"public\".\"Post\".\"id\" IN ($2)",
+          "params": [
+            {
+              "n": 1,
+              "value": "1",
+              "source": "sampled-from-data",
+              "basis": "Post.id, for selectedIds at where.id.in"
+            },
+            {
+              "n": 2,
+              "value": "crashpad-1",
+              "source": "generated",
+              "basis": "Post.tags, for tag at data.tags.push"
+            }
+          ],
+          "compiledWith": "Prisma 6.12.0 (pnpm-lock.yaml); SQL from Prisma's engine, client generated from the baseline schema; of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client); the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version; the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine; generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)",
+          "status": "regression",
+          "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr",
+          "baseline": {
+            "status": "ok",
+            "rowCount": 1,
+            "durationMs": 2
+          },
+          "candidate": {
+            "status": "error",
+            "error": {
+              "code": null,
+              "name": "P2022",
+              "message": "Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} statements only accept relation fields.`,a})}function Gd(e,t,r){let n=t.arguments.getDeepSubSelectionValue(e.selectionPath)?.asObject();if(n){let i=n.getField(\"omit\")?.value.asObject();if(i){Wd(e,t,i);return}if(n.hasField(\"select\")){Jd(e,t);return}}if(r?.[Ue(e.outputType.name)]){Kd(e,t);return}t.addErrorMessage(()=>`Unknown field at \"${e.selectionPath.join(\".\")} selection\"`)}function Wd(e,t,r){r.removeAllFields();for(let n of e.outputType.fields)r.addSuggestion(new pe(n.name,\"false\"));t.addErrorMessage(n=>`The ${n.red(\"omit\")} statement includes every field of the model ${n.bold(e.outputType.name)}. At least one field must be included in the result`)}function Jd(e,t){let r=e.outputType,n=t.arguments.getDeepSelectionParent(e.selectionPath)?.value,i=n?.isEmpty()??!1;n&&(n.removeAllFields(),pa(n,r)),t.addErrorMessage(o=>i?`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} must not be empty. ${sr(o)}`:`The ${o.red(\"`select`\")} statement for type ${o.bold(r.name)} needs ${o.bold(\"at least one tr"
+            },
+            "durationMs": 2
+          },
+          "notes": []
+        }
+      ],
+      "unsupported": [],
+      "excluded": [
+        {
+          "path": ".changeset/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".github/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": ".vscode/",
+          "reason": "hidden directory"
+        },
+        {
+          "path": "apps/docs/",
+          "reason": "documentation"
+        },
+        {
+          "path": "apps/example/",
+          "reason": "examples"
+        },
+        {
+          "path": "packages/database/prisma/migrations/",
+          "reason": "migrations (applied as migrations, not application queries)"
+        },
+        {
+          "path": "packages/next-admin/src/context/I18nContext.test.tsx",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/next-admin/src/tests/",
+          "reason": "tests"
+        },
+        {
+          "path": "packages/next-admin/src/utils/advancedSearch.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/next-admin/src/utils/file.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/next-admin/src/utils/prisma.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/next-admin/src/utils/server.test.ts",
+          "reason": "test file"
+        },
+        {
+          "path": "packages/next-admin/src/utils/validator.test.ts",
+          "reason": "test file"
+        }
+      ],
+      "limits": [
+        "Results come from synthetic data and synthetic inputs; a passing query is evidence for those inputs, not for every production value.",
+        "Only queries Crashpad could resolve statically were run. Queries it found but couldn't resolve, such as SQL built at runtime, are listed as not tested; queries made through a client Crashpad doesn't recognize aren't found at all, so they appear in no count.",
+        "Builder queries were compiled with Crashpad's bundled kysely and drizzle-orm, and tested only when the project uses the same release line; each query shows the versions found.",
+        "Performance, query plans and production data volumes are not evaluated.",
+        "Prisma model calls were run through Prisma Client generated at the project's exact Prisma version, from the baseline schema (calls new in the commit: from the candidate schema). Their runtime arguments were chosen by Crashpad: values sampled from the synthetic data, generated values, and fixed defaults for take/skip/sort; each finding lists them. Calls inside an interactive $transaction callback were run on their own."
+      ],
+      "prisma": {
+        "found": 19,
+        "extracted": 19,
+        "ran": 20,
+        "withChosenInputs": 9,
+        "inputSources": {
+          "default": 2,
+          "sampled-from-data": 6,
+          "generated": 7
+        },
+        "baseline": {
+          "version": "6.12.0",
+          "versionFrom": "pnpm-lock.yaml",
+          "schemaPath": "packages/database/prisma/schema.prisma",
+          "schemaNotes": [
+            "of the schema's Prisma Client generators, client is the one this client is generated by (it imports PrismaClient from packages/database/generated/prisma/client)",
+            "the schema uses Prisma's query compiler (engineType = \"client\"); Crashpad uses it too, through @prisma/adapter-pg at the same version",
+            "the schema's generator is prisma-client; Crashpad generates prisma-client-js at the same version, which uses the same query engine",
+            "generators not run: libraryScopedClient, legacyClient, nextAdmin (only Prisma Client is generated)"
+          ],
+          "problem": null
+        },
+        "candidate": null,
+        "variants": {
+          "calls": 2,
+          "sites": 1
+        }
+      }
+    },
+    "summary": {
+      "total": 0,
+      "pass": 0,
+      "regression": 0,
+      "changed-result": 0,
+      "failed-assertion": 0,
+      "baseline-failure": 0,
+      "invalid-fixture": 0,
+      "inconclusive": 0,
+      "skipped": 0,
+      "removed": 0,
+      "retired": 0
+    },
+    "data": {
+      "tables": [
+        {
+          "table": "public.Category",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.User",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Post",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.Profile",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        },
+        {
+          "table": "public.CategoriesOnPosts",
+          "existing": 0,
+          "inserted": 4,
+          "attempted": 4,
+          "failures": [],
+          "unsupportedColumns": []
+        }
+      ],
+      "skipped": [],
+      "rowsInserted": 20,
+      "durationMs": 18
+    },
+    "effects": {
+      "observed": {
+        "tablesRemoved": [],
+        "tablesAdded": [],
+        "columnsRemoved": [
+          {
+            "table": "public.Post",
+            "column": "tags",
+            "type": "text[]",
+            "nonNullValuesLost": 3
+          }
+        ],
+        "columnsAdded": [
+          {
+            "table": "public.Post",
+            "column": "tags_crashpad_renamed",
+            "type": "text[]"
+          }
+        ],
+        "typeChanges": [],
+        "rowCountChanges": [],
+        "valuesChanged": [],
+        "tablesRewritten": [],
+        "locks": [
+          {
+            "migration": "packages/database/prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+            "relation": "public.Post",
+            "mode": "AccessExclusiveLock"
+          }
+        ],
+        "durations": [
+          {
+            "migration": "packages/database/prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+            "ms": 10
+          }
+        ]
+      },
+      "static": [
+        {
+          "migration": "packages/database/prisma/migrations/99990101000000_crashpad_breaking_rename/migration.sql",
+          "line": 2,
+          "warning": "renames column tags to tags_crashpad_renamed: queries using the old name fail until the application changes"
+        }
+      ],
+      "notes": [
+        "Measured on a small disposable database with synthetic rows; durations and locks don't predict production timing or downtime.",
+        "Locks are the table locks the migration's transaction held when it finished (PostgreSQL keeps them until COMMIT), plus samples from a second connection for scripts that couldn't run as one transaction. A lock listed here doesn't mean anything waited on it.",
+        "A destructive change can be intentional; these are facts about what happened, not judgements."
+      ]
+    }
+  }
+}
