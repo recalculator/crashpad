@@ -1,0 +1,121 @@
+{
+  "note": "POST-HOC: targeted breaks scored with scripts/eval/sql-match.ts after the evaluation. The predeclared result is acceptance.json.",
+  "attempts": [
+    1
+  ],
+  "criteria": {
+    "C1_coverage": {
+      "pass": false,
+      "detail": "2 of 6 selected targets compared at least 25 calls in the unchanged case (needed: 3)"
+    },
+    "C2_fidelity": {
+      "pass": true,
+      "detail": "every target that compared calls: sampled calls all match the project's own client"
+    },
+    "C3_no_false_positives": {
+      "pass": true,
+      "detail": "0 false positive(s) in unchanged/additive cases; 0 flag(s) not classified"
+    },
+    "C4_detection": {
+      "pass": true,
+      "detail": "6 targeted break(s) tested (needed: 2); every tested break caught exactly its affected calls"
+    },
+    "C5_visibility": {
+      "pass": true,
+      "detail": "pdovhomilja/nextcrm-app: nothing compared; Could not complete: Baseline setup failed in prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available; aulianza/aulianza.id: nothing compared; Could not complete: Baseline setup failed in prisma/migrations/0_init/migration.sql:2: syntax_error (42601): syntax error at or near \"`\"; premieroctet/next-admin: nothing compared; 20 calls listed as not run, each with a reason"
+    }
+  },
+  "pass": false,
+  "perRepo": [
+    {
+      "repository": "pdovhomilja/nextcrm-app",
+      "compared": 0,
+      "unchangedAttempt": 1,
+      "unchangedMarker": null,
+      "fidelity": null,
+      "detection": {
+        "breaking-rename": "untested",
+        "breaking-required": "untested"
+      }
+    },
+    {
+      "repository": "crawlseo/crawlseo",
+      "compared": 153,
+      "unchangedAttempt": 1,
+      "unchangedMarker": null,
+      "fidelity": {
+        "sampled": 40,
+        "compared": 40,
+        "matches": 40,
+        "mismatches": 0,
+        "gaps": 0
+      },
+      "detection": {
+        "breaking-rename": "55 of 55 affected calls flagged, 0 outside",
+        "breaking-required": "5 of 5 affected calls flagged, 0 outside"
+      }
+    },
+    {
+      "repository": "velobase/velobase-harness",
+      "compared": 540,
+      "unchangedAttempt": 1,
+      "unchangedMarker": null,
+      "fidelity": {
+        "sampled": 40,
+        "compared": 40,
+        "matches": 40,
+        "mismatches": 0,
+        "gaps": 0
+      },
+      "detection": {
+        "breaking-rename": "77 of 77 affected calls flagged, 0 outside",
+        "breaking-required": "7 of 7 affected calls flagged, 0 outside"
+      }
+    },
+    {
+      "repository": "aulianza/aulianza.id",
+      "compared": 0,
+      "unchangedAttempt": 1,
+      "unchangedMarker": null,
+      "fidelity": null,
+      "detection": {
+        "breaking-rename": "untested",
+        "breaking-required": "untested"
+      }
+    },
+    {
+      "repository": "premieroctet/next-admin",
+      "compared": 0,
+      "unchangedAttempt": 1,
+      "unchangedMarker": null,
+      "fidelity": {
+        "sampled": 0,
+        "compared": 0,
+        "matches": 0,
+        "mismatches": 0,
+        "gaps": 0
+      },
+      "detection": {
+        "breaking-rename": "untested",
+        "breaking-required": "untested"
+      }
+    },
+    {
+      "repository": "prod-forge/backend",
+      "compared": 6,
+      "unchangedAttempt": 1,
+      "unchangedMarker": null,
+      "fidelity": {
+        "sampled": 6,
+        "compared": 6,
+        "matches": 6,
+        "mismatches": 0,
+        "gaps": 0
+      },
+      "detection": {
+        "breaking-rename": "4 of 4 affected calls flagged, 0 outside",
+        "breaking-required": "1 of 1 affected calls flagged, 0 outside"
+      }
+    }
+  ]
+}

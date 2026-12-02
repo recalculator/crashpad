@@ -64,4 +64,4 @@ jobs:
           node-version: "22.x"
           cache: npm
       - run: npm ci
-      - run: npx vitest run test/integration/generate-data.test.ts test/integration/query-differential.test.ts test/integration/checks.test.ts test/integration/git-baseline.test.ts test/integration/storefront.test.ts test/unit/query-discovery.test.ts
+      - run: npx vitest run test/integration/generate-data.test.ts test/integration/query-differential.test.ts test/integration/checks.test.ts test/integration/git-baseline.test.ts test/integration/storefront.test.ts test/unit/query-discovery.test.ts test/integration/prisma-model.test.ts test/unit/prisma.test.ts

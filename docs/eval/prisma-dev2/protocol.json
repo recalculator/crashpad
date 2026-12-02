@@ -1,0 +1,17 @@
+{
+  "name": "Prisma model calls: development set v2 (the four repositories of held-out attempt 1, now examined)",
+  "out": "docs/eval/prisma-dev2/results",
+  "repositories": [
+    {
+      "repository": "formbricks/formbricks",
+      "revision": "aa4a0a55b26fc7a9fcb745f4d453bca141c270b9",
+      "database": { "migrations": "migration", "migrationFormat": "prisma" },
+      "databaseWhy": "prisma.config.ts names packages/database/.prisma-migrations, a folder formbricks' own runner generates at deploy time from the committed packages/database/migration (which interleaves migration.sql folders with TypeScript data migrations). Crashpad is pointed at the committed folder, as a user would configure it; it runs only the migration.sql folders and reports the others as not run."
+    },
+    { "repository": "hoppscotch/hoppscotch", "revision": "f690151d3f262c97305f87ddf141c6c39699b21e" },
+    { "repository": "lukevella/rallly", "revision": "3e8acf989b3ded4673bcb61032cf1b87735f6202" },
+    { "repository": "umami-software/umami", "revision": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a" }
+  ],
+  "controls": 5,
+  "fidelity": { "sample": 30, "seed": 20261201 }
+}

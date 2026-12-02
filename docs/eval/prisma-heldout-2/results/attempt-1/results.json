@@ -1,0 +1,491 @@
+{
+  "elie222/inbox-zero": {
+    "config": {
+      "repository": "elie222/inbox-zero",
+      "revision": "13c52bb991d180feb06b8e0976c21051bf133fc9",
+      "projectDir": "apps/web",
+      "schema": "apps/web/prisma/schema.prisma",
+      "prismaVersions": [
+        {
+          "version": "7.10.1",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 1392,
+      "reconstructed": 0
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "18 of 18 compared application queries behave the same after the migration; 1460 of 1478 found weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-11ba08c": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "16 of 16 compared application queries behave the same after the migration; 1473 of 1489 found weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-7d552e7": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Migration history was rewritten",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-bf62210": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "16 of 16 compared application queries behave the same after the migration; 1453 of 1469 found weren't tested (see coverage)",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "ghostfolio/ghostfolio": {
+    "config": {
+      "repository": "ghostfolio/ghostfolio",
+      "revision": "df7b81384cd1affd1330e665aabc7901680f4fae",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "prismaVersions": [
+        {
+          "version": "7.10.1",
+          "from": "package-lock.json",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 1,
+      "reconstructed": 1
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+        "reachedRunner": 1,
+        "inputsNotChoosable": 1,
+        "inputsNotChoosableByReason": {
+          "other": 1
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 0,
+        "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+        "reachedRunner": 1,
+        "inputsNotChoosable": 1,
+        "inputsNotChoosableByReason": {
+          "other": 1
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "0 of 0 calls using \"Tag\".\"name\" flagged",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 0,
+        "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+        "reachedRunner": 1,
+        "inputsNotChoosable": 1,
+        "inputsNotChoosableByReason": {
+          "other": 1
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "no insert into Tag was run: nothing tested",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-05a4c22": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+        "reachedRunner": 1,
+        "inputsNotChoosable": 1,
+        "inputsNotChoosableByReason": {
+          "other": 1
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-51bcfe6": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+        "reachedRunner": 1,
+        "inputsNotChoosable": 1,
+        "inputsNotChoosableByReason": {
+          "other": 1
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-bdf122a": {
+        "kind": "control",
+        "exitCode": 0,
+        "headline": "No application query could be compared (1 found, 1 not tested; see coverage)",
+        "reachedRunner": 1,
+        "inputsNotChoosable": 1,
+        "inputsNotChoosableByReason": {
+          "other": 1
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  },
+  "Snouzy/workout-cool": {
+    "config": {
+      "repository": "Snouzy/workout-cool",
+      "revision": "d52f9f62d2a5fcbb78d67a95dc8763f9a34dbf9e",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "prismaVersions": [
+        {
+          "version": "6.10.1",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 214,
+      "reconstructed": 207
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "155 of 155 compared application queries behave the same after the migration; 61 of 216 found weren't tested (see coverage)",
+        "reachedRunner": 207,
+        "inputsNotChoosable": 20,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 7,
+          "inputs: whole data object only known at runtime": 8,
+          "inputs: other runtime value Crashpad can't type": 1,
+          "Prisma rejected the reconstructed arguments": 4
+        },
+        "ranOnBaseline": 155,
+        "failedAtBaseline": 32,
+        "compared": 155,
+        "same": 155,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 40,
+          "compared": 40,
+          "matches": 40,
+          "byDimension": {
+            "sql": 40,
+            "params": 40,
+            "result": 40,
+            "state": {
+              "compared": 17,
+              "matches": 17
+            }
+          },
+          "byCategory": {
+            "transaction": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            },
+            "write": {
+              "sampled": 17,
+              "compared": 17,
+              "matches": 17
+            },
+            "relations": {
+              "sampled": 12,
+              "compared": 12,
+              "matches": 12
+            },
+            "read": {
+              "sampled": 23,
+              "compared": 23,
+              "matches": 23
+            },
+            "variant": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            }
+          },
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own Prisma Client generator block"
+        }
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "1 application query behaves differently after the migration",
+        "reachedRunner": 207,
+        "inputsNotChoosable": 20,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 7,
+          "inputs: whole data object only known at runtime": 8,
+          "inputs: other runtime value Crashpad can't type": 1,
+          "Prisma rejected the reconstructed arguments": 4
+        },
+        "ranOnBaseline": 155,
+        "failedAtBaseline": 32,
+        "compared": 155,
+        "same": 154,
+        "resultOnly": 0,
+        "regression": 1,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "1 of 1 calls using \"user\".\"firstName\" flagged",
+        "flagged": [
+          {
+            "at": "src/features/auth/lib/better-auth.ts:21",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `user.firstName` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 0,
+        "headline": "155 of 155 compared application queries behave the same after the migration; 61 of 216 found weren't tested (see coverage)",
+        "reachedRunner": 207,
+        "inputsNotChoosable": 20,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 7,
+          "inputs: whole data object only known at runtime": 8,
+          "inputs: other runtime value Crashpad can't type": 1,
+          "Prisma rejected the reconstructed arguments": 4
+        },
+        "ranOnBaseline": 155,
+        "failedAtBaseline": 32,
+        "compared": 155,
+        "same": 155,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "no insert into user was run: nothing tested",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-a1bd2b2": {
+        "kind": "control",
+        "exitCode": 1,
+        "headline": "Migration prisma/migrations/20250101000000_baseline/migration.sql failed (also without data): type \"UserRole\" already exists",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-a329795": {
+        "kind": "control",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in prisma/migrations/20250708214116_add_rating_to_wkt_sessions/migration.sql:2: undefined_table (42P01): relation \"workout_sessions\" does not exist",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      },
+      "control-f4be0b7": {
+        "kind": "control",
+        "exitCode": 1,
+        "headline": "Migration prisma/migrations/20250708214116_add_rating_to_wkt_sessions/migration.sql failed (also without data): column \"rating\" of relation \"workout_sessions\" already exists",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "—",
+        "flagged": [],
+        "fidelity": null
+      }
+    }
+  }
+}

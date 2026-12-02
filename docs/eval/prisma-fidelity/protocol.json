@@ -1,0 +1,11 @@
+{
+  "name": "Prisma model calls: fidelity of Crashpad's client against each project's own generated client (development repositories)",
+  "out": "docs/eval/prisma-fidelity/results",
+  "repositories": [
+    { "repository": "hoppscotch/hoppscotch", "revision": "f690151d3f262c97305f87ddf141c6c39699b21e" },
+    { "repository": "lukevella/rallly", "revision": "3e8acf989b3ded4673bcb61032cf1b87735f6202" },
+    { "repository": "umami-software/umami", "revision": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a" }
+  ],
+  "controls": 0,
+  "fidelity": { "sample": 80, "seed": 20261201 }
+}

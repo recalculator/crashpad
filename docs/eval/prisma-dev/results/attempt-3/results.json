@@ -1,0 +1,605 @@
+{
+  "documenso/documenso": {
+    "static": {
+      "revision": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+      "prismaSitesFound": 744,
+      "prismaReconstructed": 688,
+      "prismaNotReconstructed": 56,
+      "sqlResolved": 3,
+      "otherNotTested": 8,
+      "notTestedByReason": {
+        "kysely-builder: builder library version differs": 8,
+        "prisma-model: arguments: spread of a runtime value": 33,
+        "prisma-model: arguments: query parts chosen at runtime (conditional)": 15,
+        "prisma-model: arguments: computed key only known at runtime": 6,
+        "prisma-model: arguments: whole argument only known at runtime": 2
+      },
+      "callsByModel": {
+        "document": 79,
+        "user": 78,
+        "organisation": 60,
+        "recipient": 57,
+        "team": 42,
+        "documentAuditLog": 41,
+        "field": 40,
+        "template": 28,
+        "documentData": 23,
+        "folder": 21,
+        "userSecurityAuditLog": 17,
+        "verificationToken": 16,
+        "organisationMember": 13,
+        "organisationEmail": 13,
+        "organisationMemberInvite": 12,
+        "passkey": 12,
+        "emailDomain": 11,
+        "organisationGroup": 10,
+        "teamEmail": 9,
+        "subscriptionClaim": 9,
+        "webhook": 9,
+        "organisationGroupMember": 9,
+        "teamEmailVerification": 8,
+        "account": 8,
+        "session": 6,
+        "apiToken": 6,
+        "teamGroup": 6,
+        "passwordResetToken": 5,
+        "subscription": 4,
+        "backgroundJob": 4,
+        "backgroundJobTask": 4,
+        "templateDirectLink": 4,
+        "organisationClaim": 3,
+        "documentMeta": 3,
+        "documentShareLink": 3,
+        "signature": 3,
+        "avatarImage": 3,
+        "organisationAuthenticationPortal": 2,
+        "siteSettings": 2,
+        "webhookCall": 1,
+        "anonymousVerificationToken": 1,
+        "organisationGlobalSettings": 1,
+        "teamGlobalSettings": 1,
+        "templateMeta": 1
+      },
+      "prismaSetup": {
+        "schemaPath": "packages/prisma/schema.prisma",
+        "schemas": [
+          "packages/prisma/schema.prisma"
+        ],
+        "owners": {
+          "packages/prisma/schema.prisma": "packages/prisma"
+        },
+        "versions": [
+          {
+            "version": "6.8.2",
+            "from": "package-lock.json",
+            "resolved": true
+          }
+        ]
+      },
+      "clients": [
+        "Prisma Client (packages/prisma/index.ts:13)",
+        "Prisma Client (packages/prisma/index.ts:19)",
+        "Prisma Client (packages/prisma/index.ts:35)",
+        "Prisma Client created through remember() (packages/prisma/index.ts:10); Crashpad assumes remember() returns it",
+        "Prisma Client created through remember() (packages/prisma/index.ts:18); Crashpad assumes remember() returns it",
+        "Prisma middleware ($use) in addPrismaMiddleware() at packages/prisma/prisma-middleware.ts:4 is never called, so it isn't applied"
+      ]
+    },
+    "probe": {
+      "name": "Document",
+      "table": "Document",
+      "schema": "public",
+      "column": "qrToken",
+      "fields": [
+        "id",
+        "qrToken",
+        "externalId",
+        "userId",
+        "user",
+        "teamId",
+        "team",
+        "authOptions",
+        "formValues",
+        "visibility",
+        "title",
+        "status",
+        "recipients",
+        "fields",
+        "shareLinks",
+        "documentDataId",
+        "documentMeta",
+        "createdAt",
+        "updatedAt",
+        "completedAt",
+        "deletedAt",
+        "templateId",
+        "source",
+        "useLegacyFieldInsertion",
+        "documentData",
+        "template",
+        "auditLogs",
+        "folder",
+        "folderId"
+      ]
+    },
+    "cases": {
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "baseline": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+        "candidate": "cc73aea09a096a567946aede278844818c44e1aa",
+        "exitCode": 1,
+        "headline": "42 application queries behave differently after the migration",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "d61728e60f9435b18cb1ec98579d83209ef4f8ec",
+          "dirty": false
+        },
+        "prisma": {
+          "found": 744,
+          "extracted": 688,
+          "ran": 479,
+          "withChosenInputs": 470,
+          "inputSources": {
+            "sampled-from-data": 598,
+            "literal": 112,
+            "generated": 668
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": null
+        },
+        "statuses": {
+          "same": 407,
+          "regression": 42,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 30,
+          "inconclusive": 0
+        },
+        "score": {
+          "expected": 42,
+          "detected": 42,
+          "outside": [],
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 33,
+            "arguments: query parts chosen at runtime (conditional)": 15,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 145,
+            "inputs: whole data object only known at runtime": 61,
+            "inputs: other runtime value Crashpad can't type": 3
+          }
+        }
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "baseline": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+        "candidate": "2d68f845f6666ccb376f51f5cbe7a16202357b16",
+        "exitCode": 0,
+        "headline": "450 of 450 compared application queries behave the same after the migration; 305 of 755 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "d61728e60f9435b18cb1ec98579d83209ef4f8ec",
+          "dirty": false
+        },
+        "prisma": {
+          "found": 744,
+          "extracted": 688,
+          "ran": 479,
+          "withChosenInputs": 470,
+          "inputSources": {
+            "sampled-from-data": 598,
+            "literal": 112,
+            "generated": 668
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": null
+        },
+        "statuses": {
+          "same": 447,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 32,
+          "inconclusive": 0
+        },
+        "score": {
+          "expected": 0,
+          "detected": 0,
+          "insertsNotRunAtBaseline": 4,
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 33,
+            "arguments: query parts chosen at runtime (conditional)": 15,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 145,
+            "inputs: whole data object only known at runtime": 61,
+            "inputs: other runtime value Crashpad can't type": 3
+          }
+        }
+      },
+      "control-32a5d33": {
+        "kind": "control",
+        "baseline": "e5aaa17545af0f236ee0a5b3d7d3917ebdcad147",
+        "candidate": "32a5d33a1696945ed344e73be06af36e021e159c",
+        "exitCode": 0,
+        "headline": "421 of 421 compared application queries behave the same after the migration; 288 of 709 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "d61728e60f9435b18cb1ec98579d83209ef4f8ec",
+          "dirty": false
+        },
+        "prisma": {
+          "found": 698,
+          "extracted": 640,
+          "ran": 446,
+          "withChosenInputs": 437,
+          "inputSources": {
+            "sampled-from-data": 571,
+            "literal": 107,
+            "generated": 549
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          }
+        },
+        "statuses": {
+          "same": 418,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 28,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 35,
+            "arguments: query parts chosen at runtime (conditional)": 15,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 128,
+            "inputs: whole data object only known at runtime": 62,
+            "inputs: other runtime value Crashpad can't type": 4
+          }
+        }
+      },
+      "control-3409aae": {
+        "kind": "control",
+        "baseline": "07119f0e8d898293832e8902f61b47b08b823d62",
+        "candidate": "3409aae411971ea7e20a7195ada7df2671ff2526",
+        "exitCode": 1,
+        "headline": "1 application query behaves differently after the migration",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "d61728e60f9435b18cb1ec98579d83209ef4f8ec",
+          "dirty": false
+        },
+        "prisma": {
+          "found": 726,
+          "extracted": 668,
+          "ran": 462,
+          "withChosenInputs": 453,
+          "inputSources": {
+            "sampled-from-data": 557,
+            "literal": 113,
+            "generated": 725
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          }
+        },
+        "statuses": {
+          "same": 409,
+          "regression": 1,
+          "changed-result": 0,
+          "runs-on-migrated": 16,
+          "could-not-run-at-baseline": 26,
+          "inconclusive": 10
+        },
+        "score": {
+          "flagged": [
+            {
+              "where": "packages/lib/server-only/organisation/create-organisation.ts:34",
+              "via": "prisma-model",
+              "question": "baseline-query-on-migrated-schema",
+              "status": "regression",
+              "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.organisationGlobalSettings.create()` invocation: Null constraint violation on the fields: (`emailDocumentSettings`)"
+            }
+          ],
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 35,
+            "arguments: query parts chosen at runtime (conditional)": 15,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 138,
+            "inputs: whole data object only known at runtime": 65,
+            "inputs: other runtime value Crashpad can't type": 3
+          }
+        }
+      },
+      "control-400d2a2": {
+        "kind": "control",
+        "baseline": "e3ce7f94e67b5068e194d756d0c2496659724c44",
+        "candidate": "400d2a2b1a2691a65f1cd9f4b7f07a9b67b51ce6",
+        "exitCode": 0,
+        "headline": "422 of 422 compared application queries behave the same after the migration; 2 new queries run on the migrated database; 272 of 696 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "d61728e60f9435b18cb1ec98579d83209ef4f8ec",
+          "dirty": false
+        },
+        "prisma": {
+          "found": 686,
+          "extracted": 628,
+          "ran": 449,
+          "withChosenInputs": 440,
+          "inputSources": {
+            "sampled-from-data": 577,
+            "literal": 107,
+            "generated": 542
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          }
+        },
+        "statuses": {
+          "same": 419,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 2,
+          "could-not-run-at-baseline": 28,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 35,
+            "arguments: query parts chosen at runtime (conditional)": 15,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 116,
+            "inputs: whole data object only known at runtime": 59,
+            "inputs: other runtime value Crashpad can't type": 4
+          }
+        }
+      },
+      "control-9ac7b94": {
+        "kind": "control",
+        "baseline": "374f2c45b47576cbcafaa418eb23095ea0a75431",
+        "candidate": "9ac7b94d9a9a41f916b97c03fc039dea468168fd",
+        "exitCode": 0,
+        "headline": "434 of 434 compared application queries behave the same after the migration; 29 new queries run on the migrated database; 304 of 767 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "e63643677b9d72344c1362e1c3aba3a1624c3fa2",
+          "dirty": true
+        },
+        "prisma": {
+          "found": 756,
+          "extracted": 702,
+          "ran": 492,
+          "withChosenInputs": 483,
+          "inputSources": {
+            "sampled-from-data": 613,
+            "literal": 114,
+            "generated": 685
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          }
+        },
+        "statuses": {
+          "same": 431,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 29,
+          "could-not-run-at-baseline": 29,
+          "inconclusive": 3
+        },
+        "score": {
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 32,
+            "arguments: query parts chosen at runtime (conditional)": 14,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 145,
+            "inputs: whole data object only known at runtime": 62,
+            "inputs: other runtime value Crashpad can't type": 3
+          }
+        }
+      },
+      "control-d1eb14a": {
+        "kind": "control",
+        "baseline": "f24b71f5594101eaa51c65ca6bc7676522017e76",
+        "candidate": "d1eb14ac16f6fdff1bc15310e3705542c7353fe6",
+        "exitCode": 0,
+        "headline": "429 of 429 compared application queries behave the same after the migration; 4 new queries run on the migrated database; 296 of 729 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "e63643677b9d72344c1362e1c3aba3a1624c3fa2",
+          "dirty": true
+        },
+        "prisma": {
+          "found": 718,
+          "extracted": 664,
+          "ran": 460,
+          "withChosenInputs": 451,
+          "inputSources": {
+            "sampled-from-data": 575,
+            "literal": 112,
+            "generated": 675
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          }
+        },
+        "statuses": {
+          "same": 426,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 4,
+          "could-not-run-at-baseline": 30,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 32,
+            "arguments: query parts chosen at runtime (conditional)": 14,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 139,
+            "inputs: whole data object only known at runtime": 62,
+            "inputs: other runtime value Crashpad can't type": 3
+          }
+        }
+      },
+      "known-good": {
+        "kind": "known-good",
+        "baseline": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd",
+        "candidate": "1badf96ecd4e71e70fbf3ffd0bfaa736deed1e5c",
+        "exitCode": 0,
+        "headline": "452 of 452 compared application queries behave the same after the migration; 303 of 755 found weren't tested (see coverage)",
+        "crashpad": {
+          "version": "0.5.0-beta.1",
+          "commit": "d61728e60f9435b18cb1ec98579d83209ef4f8ec",
+          "dirty": false
+        },
+        "prisma": {
+          "found": 744,
+          "extracted": 688,
+          "ran": 479,
+          "withChosenInputs": 470,
+          "inputSources": {
+            "sampled-from-data": 598,
+            "literal": 112,
+            "generated": 668
+          },
+          "baseline": {
+            "version": "6.8.2",
+            "versionFrom": "package-lock.json",
+            "schemaPath": "packages/prisma/schema.prisma",
+            "schemaNotes": [
+              "generators not run: kysely, json, zod (only Prisma Client is generated)"
+            ],
+            "problem": null
+          },
+          "candidate": null,
+          "fidelity": {
+            "sampled": 30,
+            "compared": 30,
+            "matches": 30,
+            "mismatches": 0
+          }
+        },
+        "statuses": {
+          "same": 449,
+          "regression": 0,
+          "changed-result": 0,
+          "runs-on-migrated": 0,
+          "could-not-run-at-baseline": 30,
+          "inconclusive": 0
+        },
+        "score": {
+          "notRunByReason": {
+            "arguments: spread of a runtime value": 33,
+            "arguments: query parts chosen at runtime (conditional)": 15,
+            "arguments: computed key only known at runtime": 6,
+            "arguments: whole argument only known at runtime": 2,
+            "inputs: whole filter only known at runtime": 145,
+            "inputs: whole data object only known at runtime": 61,
+            "inputs: other runtime value Crashpad can't type": 3
+          }
+        }
+      }
+    }
+  }
+}

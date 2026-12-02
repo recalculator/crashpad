@@ -1,0 +1,31 @@
+== pdovhomilja/nextcrm-app @ 0d8c0dfac66a
+  pdovhomilja__nextcrm-app-unchanged: running
+  pdovhomilja__nextcrm-app-additive: untested (no compared call in the unchanged case, so there is no table a query was seen to use)
+  pdovhomilja__nextcrm-app-breaking-rename: untested (no compared call in the unchanged case references a non-primary-key column)
+  pdovhomilja__nextcrm-app-breaking-required: untested (no insert was compared in the unchanged case)
+== crawlseo/crawlseo @ 4d8d7ea2b9e7
+  crawlseo__crawlseo-unchanged: running
+  crawlseo__crawlseo-additive: running
+  crawlseo__crawlseo-breaking-rename: running
+  crawlseo__crawlseo-breaking-required: running
+== velobase/velobase-harness @ edeebbe543cc
+  velobase__velobase-harness-unchanged: running
+  velobase__velobase-harness-additive: running
+  velobase__velobase-harness-breaking-rename: running
+  velobase__velobase-harness-breaking-required: running
+== aulianza/aulianza.id @ e80405a8f5ae
+  aulianza__aulianza.id-unchanged: running
+  aulianza__aulianza.id-additive: untested (no compared call in the unchanged case, so there is no table a query was seen to use)
+  aulianza__aulianza.id-breaking-rename: untested (no compared call in the unchanged case references a non-primary-key column)
+  aulianza__aulianza.id-breaking-required: untested (no insert was compared in the unchanged case)
+== premieroctet/next-admin @ 831bd29d6e31
+  premieroctet__next-admin-unchanged: running
+  premieroctet__next-admin-additive: untested (no compared call in the unchanged case, so there is no table a query was seen to use)
+  premieroctet__next-admin-breaking-rename: untested (no compared call in the unchanged case references a non-primary-key column)
+  premieroctet__next-admin-breaking-required: untested (no insert was compared in the unchanged case)
+== prod-forge/backend @ 4017f5a1f399
+  prod-forge__backend-unchanged: running
+  prod-forge__backend-additive: running
+  prod-forge__backend-breaking-rename: running
+  prod-forge__backend-breaking-required: running
+done

@@ -11,7 +11,8 @@ import { VERSION } from "./version.ts";
 import { pgErrorName } from "./db/errors.ts";
 import { generateData, type DataGeneration } from "./data/generate.ts";
 import { compareSnapshots, EFFECT_NOTES, HELD_LOCKS, sampleLocks, snapshot, staticWarnings, type MigrationEffects } from "./effects.ts";
-import { runQueries, type QueryReport } from "./queries/differential.ts";
+import { prismaNotice, runQueries, withPrisma, type QueryReport } from "./queries/differential.ts";
+import { runPrismaCalls } from "./prisma/engine.ts";
 import type { QueryDiscovery } from "./queries/types.ts";
 
 export { pgErrorName };
@@ -269,10 +270,10 @@ function headline(r: Report): string {
   if (r.history.some((h) => h.blocking)) return "Migration history was rewritten";
   if (q) {
     const untested = q.unsupported + q.couldNotRunAtBaseline + q.inconclusive;
-    const checks = `${r.queries?.prismaNotice ? "; Prisma model calls weren't found (see coverage)" : ""}${s.total ? `; ${s.total} configured check(s) passed` : ""}`;
+    const checks = `${r.queries?.prismaNotice ? "; Prisma model calls weren't tested (see coverage)" : ""}${s.total ? `; ${s.total} configured check(s) passed` : ""}`;
     if (!q.compared && !q.runsOnMigrated) return `No application query could be compared${q.found ? ` (${q.found} found, ${untested} not tested; see coverage)` : ""}${checks}`;
     const parts = [
-      ...(q.compared ? [`${q.same} of ${q.compared} compared application quer${q.compared === 1 ? "y behaves" : "ies behave"} the same after the migration${q.resultOnly ? ` (${q.resultOnly} of them write${q.resultOnly === 1 ? "" : "s"} compared on the result only, not on what was stored)` : ""}`] : []),
+      ...(q.compared ? [`${q.same} of ${q.compared} compared application quer${q.compared === 1 ? "y behaves" : "ies behave"} the same after the migration${q.resultOnly ? ` (${q.resultOnly} of them write${q.resultOnly === 1 ? "s" : ""} compared on the result only, not on what was stored)` : ""}`] : []),
       ...(q.runsOnMigrated ? [`${q.runsOnMigrated} new quer${q.runsOnMigrated === 1 ? "y runs" : "ies run"} on the migrated database`] : []),
     ];
     return `${parts.join("; ")}${untested ? `; ${untested} of ${q.found} found weren't tested (see coverage)` : ""}${checks}`;
@@ -608,7 +609,18 @@ export async function runChecks(input: RunInput): Promise<RunResult> {
       // Files that configured checks already use are explicit checks, not discovered queries.
       const checkFiles = new Set([baseProject, candProject].flatMap((p) => p.manifest.checks.map((c) => (c.source ? checkSourcePath(p, c) : null)).filter((x): x is string => !!x)));
       const notChecks = (d: QueryDiscovery): QueryDiscovery => ({ ...d, queries: d.queries.filter((x) => !checkFiles.has(x.origin.path)) });
-      queryReport = await runQueries(baseSession, candSession, { base: notChecks(input.queries.base), candidate: notChecks(input.queries.candidate) }, { maxRows: limits.maxRows, statementTimeoutMs: limits.statementTimeoutMs, deadline, sampleLimit: Math.max(sampleLimit, 3) }, migrationFailed);
+      const discovered = { base: notChecks(input.queries.base), candidate: notChecks(input.queries.candidate) };
+      const diffOptions = { maxRows: limits.maxRows, statementTimeoutMs: limits.statementTimeoutMs, deadline, sampleLimit: Math.max(sampleLimit, 3) };
+      queryReport = await runQueries(baseSession, candSession, discovered, diffOptions, migrationFailed);
+      // Prisma model calls run through Prisma's own engine, in a separate process (src/prisma).
+      if (!migrationFailed && ((discovered.base.prismaCalls?.length ?? 0) || (discovered.candidate.prismaCalls?.length ?? 0))) {
+        const prisma = await runPrismaCalls({ server, baseDb, candDb, base: { source: input.base.source, discovery: discovered.base }, candidate: { source: input.candidate.source, discovery: discovered.candidate }, options: diffOptions, log });
+        queryReport = withPrisma(queryReport, prisma, discovered);
+      }
+      if (!queryReport.prisma) {
+        const notice = prismaNotice(discovered.candidate);
+        if (notice) queryReport = { ...queryReport, prismaNotice: notice };
+      }
     }
   } finally {
     await baseSession?.close();

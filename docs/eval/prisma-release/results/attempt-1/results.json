@@ -1,0 +1,1535 @@
+{
+  "pdovhomilja/nextcrm-app": {
+    "config": {
+      "repository": "pdovhomilja/nextcrm-app",
+      "revision": "0d8c0dfac66a842e3de0ab479ca1482ef556fee7",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "target": {
+        "schema": "prisma/schema.prisma",
+        "packageDir": ".",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "prisma/schema.prisma",
+          "packageDir": ".",
+          "migrations": "prisma/migrations",
+          "migrationCount": 59,
+          "calls": 23,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "7.10.1",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 23,
+      "reconstructed": 23
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in prisma/migrations/20260320000000_add_pgvector_embeddings/migration.sql:2: 0A000 (0A000): extension \"vector\" is not available",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "additive": {
+        "harnessFailure": "no report"
+      },
+      "breaking-rename": {
+        "harnessFailure": "no report"
+      },
+      "breaking-required": {
+        "harnessFailure": "no report"
+      }
+    }
+  },
+  "crawlseo/crawlseo": {
+    "config": {
+      "repository": "crawlseo/crawlseo",
+      "revision": "4d8d7ea2b9e7789078e1d415d50aea38eab7bf9b",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "target": {
+        "schema": "prisma/schema.prisma",
+        "packageDir": ".",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "prisma/schema.prisma",
+          "packageDir": ".",
+          "migrations": "prisma/migrations",
+          "migrationCount": 17,
+          "calls": 160,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "6.19.3",
+          "from": "package-lock.json",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 166,
+      "reconstructed": 160
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "155 of 155 compared application queries behave the same after the migration; 17 of 172 found weren't tested (see coverage)",
+        "reachedRunner": 160,
+        "inputsNotChoosable": 7,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 1,
+          "inputs: whole data object only known at runtime": 6
+        },
+        "ranOnBaseline": 153,
+        "failedAtBaseline": 0,
+        "compared": 153,
+        "same": 153,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 40,
+          "compared": 40,
+          "matches": 40,
+          "byDimension": {
+            "sql": 40,
+            "params": 40,
+            "result": 40,
+            "state": {
+              "compared": 12,
+              "matches": 12
+            }
+          },
+          "byCategory": {
+            "read": {
+              "sampled": 28,
+              "compared": 28,
+              "matches": 28
+            },
+            "relations": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            },
+            "variant": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            },
+            "write": {
+              "sampled": 12,
+              "compared": 12,
+              "matches": 12
+            },
+            "transaction": {
+              "sampled": 3,
+              "compared": 3,
+              "matches": 3
+            }
+          },
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own Prisma Client generator block"
+        }
+      },
+      "additive": {
+        "kind": "additive",
+        "exitCode": 0,
+        "headline": "155 of 155 compared application queries behave the same after the migration; 17 of 172 found weren't tested (see coverage)",
+        "reachedRunner": 160,
+        "inputsNotChoosable": 7,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 1,
+          "inputs: whole data object only known at runtime": 6
+        },
+        "ranOnBaseline": 153,
+        "failedAtBaseline": 0,
+        "compared": 153,
+        "same": 153,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "55 application queries behave differently after the migration",
+        "reachedRunner": 160,
+        "inputsNotChoosable": 7,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 1,
+          "inputs: whole data object only known at runtime": 6
+        },
+        "ranOnBaseline": 153,
+        "failedAtBaseline": 0,
+        "compared": 153,
+        "same": 98,
+        "resultOnly": 0,
+        "regression": 55,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "52 of 52 calls using \"Site\".\"userId\" flagged; **3 flagged outside**",
+        "flagged": [
+          {
+            "at": "app/(dashboard)/layout.tsx:19",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findMany()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/page.tsx:18",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findMany()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/page.tsx:32",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/alerts/page.tsx:21",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/backlinks/page.tsx:15",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/crawl/page.tsx:34",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/domain-overview/page.tsx:15",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/keyword-research/page.tsx:15",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/keywords/page.tsx:19",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/mcp/page.tsx:16",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/opportunities/page.tsx:19",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/pages/page.tsx:19",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/saved-keywords/page.tsx:18",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/settings/page.tsx:18",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/(dashboard)/sites/[siteId]/vitals/page.tsx:17",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/alerts/route.ts:41",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/bing/sync/route.ts:27",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/gsc/sync/route.ts:24",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/jobs/[jobId]/route.ts:18",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.job.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/route.ts:23",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findMany()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/route.ts:89",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/route.ts:111",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.create()` invocation: The column `userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/route.ts:20",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/route.ts:79",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/route.ts:209",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/route.ts:219",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.delete()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/backlinks/route.ts:19",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/crawl/route.ts:22",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/crawl/route.ts:90",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/crawl/[crawlId]/status/route.ts:17",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/domain-overview/route.ts:18",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/export/route.ts:16",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/index-status/route.ts:20",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/jobs/route.ts:20",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/keyword-research/route.ts:17",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/opportunities/route.ts:16",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/rank-history/route.ts:15",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/saved-keywords/route.ts:15",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/saved-keywords/route.ts:75",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/saved-keywords/route.ts:129",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/traffic/route.ts:16",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/vitals/route.ts:27",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/sites/[siteId]/vitals/route.ts:60",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/user/api-keys/route.ts:119",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.updateMany()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/user/api-keys/route.ts:123",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.bingSearchWeekly.deleteMany()` invocation: The column `t0.userId` does not exist in the current database."
+          },
+          {
+            "at": "app/api/user/api-keys/route.ts:124",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.bingDaily.deleteMany()` invocation: The column `t0.userId` does not exist in the current database."
+          },
+          {
+            "at": "lib/api-v1/handlers.ts:26",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findFirst()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "lib/api-v1/handlers.ts:66",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findMany()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "lib/workers/bing-sync.ts:52",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "lib/workers/gsc-sync.ts:25",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "lib/workers/gsc-sync.ts:198",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findMany()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "lib/workers/vitals-sync.ts:14",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findUnique()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "scripts/seed-demo.ts:178",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.findMany()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "scripts/seed-demo.ts:186",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.delete()` invocation: The column `Site.userId` does not exist in the current database."
+          },
+          {
+            "at": "scripts/seed-demo.ts:211",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.site.create()` invocation: The column `userId` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 1,
+        "headline": "5 application queries behave differently after the migration",
+        "reachedRunner": 160,
+        "inputsNotChoosable": 7,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 1,
+          "inputs: whole data object only known at runtime": 6
+        },
+        "ranOnBaseline": 153,
+        "failedAtBaseline": 0,
+        "compared": 153,
+        "same": 148,
+        "resultOnly": 0,
+        "regression": 5,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "5 of 5 inserts into CrawlIssue flagged",
+        "flagged": [
+          {
+            "at": "scripts/seed-demo.ts:348",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.crawlIssue.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "scripts/seed-demo.ts:348",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.crawlIssue.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "scripts/seed-demo.ts:348",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.crawlIssue.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "scripts/seed-demo.ts:371",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.crawlIssue.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "scripts/seed-demo.ts:388",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.crawlIssue.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          }
+        ],
+        "fidelity": null
+      }
+    }
+  },
+  "velobase/velobase-harness": {
+    "config": {
+      "repository": "velobase/velobase-harness",
+      "revision": "edeebbe543ccaa254d8796ef72ba93943d6cebfd",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "target": {
+        "schema": "prisma/schema.prisma",
+        "packageDir": ".",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "prisma/schema.prisma",
+          "packageDir": ".",
+          "migrations": "prisma/migrations",
+          "migrationCount": 62,
+          "calls": 583,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "6.19.0",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 619,
+      "reconstructed": 583
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "555 of 555 compared application queries behave the same after the migration; 90 of 645 found weren't tested (see coverage)",
+        "reachedRunner": 583,
+        "inputsNotChoosable": 33,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 17,
+          "inputs: other runtime value Crashpad can't type": 5,
+          "inputs: whole filter only known at runtime": 11
+        },
+        "ranOnBaseline": 540,
+        "failedAtBaseline": 10,
+        "compared": 540,
+        "same": 540,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 40,
+          "compared": 40,
+          "matches": 40,
+          "byDimension": {
+            "sql": 40,
+            "params": 40,
+            "result": 40,
+            "state": {
+              "compared": 16,
+              "matches": 16
+            }
+          },
+          "byCategory": {
+            "write": {
+              "sampled": 16,
+              "compared": 16,
+              "matches": 16
+            },
+            "transaction": {
+              "sampled": 9,
+              "compared": 9,
+              "matches": 9
+            },
+            "read": {
+              "sampled": 24,
+              "compared": 24,
+              "matches": 24
+            },
+            "variant": {
+              "sampled": 8,
+              "compared": 8,
+              "matches": 8
+            },
+            "relations": {
+              "sampled": 9,
+              "compared": 9,
+              "matches": 9
+            }
+          },
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own Prisma Client generator block"
+        }
+      },
+      "additive": {
+        "kind": "additive",
+        "exitCode": 0,
+        "headline": "555 of 555 compared application queries behave the same after the migration; 90 of 645 found weren't tested (see coverage)",
+        "reachedRunner": 583,
+        "inputsNotChoosable": 33,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 17,
+          "inputs: other runtime value Crashpad can't type": 5,
+          "inputs: whole filter only known at runtime": 11
+        },
+        "ranOnBaseline": 540,
+        "failedAtBaseline": 10,
+        "compared": 540,
+        "same": 540,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "77 application queries behave differently after the migration",
+        "reachedRunner": 583,
+        "inputsNotChoosable": 33,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 17,
+          "inputs: other runtime value Crashpad can't type": 5,
+          "inputs: whole filter only known at runtime": 11
+        },
+        "ranOnBaseline": 540,
+        "failedAtBaseline": 10,
+        "compared": 540,
+        "same": 463,
+        "resultOnly": 0,
+        "regression": 77,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "77 of 77 calls using \"users\".\"email\" flagged",
+        "flagged": [
+          {
+            "at": "prisma/install-agents-for-users.ts:28",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "prisma/seed-password-login-users.ts:33",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.upsert()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "prisma/seed.ts:47",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "prisma/seed.ts:49",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "prisma/set-default-agent.ts:13",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "services/demo/seed.ts:11",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.upsert()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/webhooks/resend/route.ts:138",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.updateMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/app/api/webhooks/resend/route.ts:168",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.updateMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/ads/google-ads/offline-purchase.ts:79",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/ads/google-ads/web-enhancement.ts:101",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/affiliate/program.ts:120",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:116",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:156",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:250",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:272",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.create()` invocation: The column `email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:294",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:520",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:546",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:705",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:738",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:765",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:787",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:846",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/config.ts:980",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/email-abuse.ts:110",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/auth/signup-policy.ts:12",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/features/anti-abuse/email-guard.ts:79",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/features/anti-abuse/signup-guard.ts:99",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/records.ts:25",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.order.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/records.ts:27",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/routers/procedures/quick-purchase.ts:127",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/cancel-order.ts:30",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.order.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/charge-directly.ts:62",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/charge-directly.ts:147",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/confirm-payment.ts:78",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/confirm-payment.ts:177",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/get-default-payment-method.ts:12",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/get-default-payment-method.ts:31",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/get-default-payment-method.ts:65",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/get-order.ts:4",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.order.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/get-payment.ts:8",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/get-payment.ts:114",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/get-payment.ts:147",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findUniqueOrThrow()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/handle-webhooks.ts:228",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.order.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/handle-webhooks.ts:543",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/handle-webhooks.ts:622",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.order.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/handle-webhooks.ts:699",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/handle-webhooks.ts:904",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/send-order-payment-notification.ts:108",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/stripe-customer.ts:13",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/stripe-customer.ts:39",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/stripe-customer.ts:71",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/stripe/charge-saved-card.ts:39",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/stripe/charge-saved-card.ts:62",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/order/services/stripe/charge-saved-card.ts:141",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/risk/services/handle-early-fraud-warning.ts:32",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/risk/services/handle-early-fraud-warning.ts:49",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/risk/services/handle-early-fraud-warning.ts:55",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/risk/services/handle-early-fraud-warning.ts:79",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/risk/services/handle-early-fraud-warning.ts:200",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/sharing/service.ts:24",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.conversation.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/support/ai/tools/add-blur-bypass.ts:27",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/support/services/approve-draft.ts:127",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.supportTicket.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/support/services/find-or-create-ticket.ts:36",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/support/services/get-context.ts:14",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/support/services/get-context.ts:100",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/telegram/bot-handler.ts:60",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findFirst()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/telegram/bot-handler.ts:137",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/telegram/bot-handler.ts:142",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/telegram/bot-handler.ts:193",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/telegram/bot-handler.ts:198",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/telegram/bot-handler.ts:518",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/touch/outreach.ts:242",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/server/touch/services/process-due-schedules.ts:143",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.findUnique()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/workers/processors/google-ads-upload/processor.ts:112",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/workers/processors/google-ads-upload/processor.ts:357",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.payment.findMany()` invocation: The column `users.email` does not exist in the current database."
+          },
+          {
+            "at": "src/workers/processors/order-compensation/processor.ts:457",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.user.update()` invocation: The column `users.email` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 1,
+        "headline": "7 application queries behave differently after the migration",
+        "reachedRunner": 583,
+        "inputsNotChoosable": 33,
+        "inputsNotChoosableByReason": {
+          "inputs: whole data object only known at runtime": 17,
+          "inputs: other runtime value Crashpad can't type": 5,
+          "inputs: whole filter only known at runtime": 11
+        },
+        "ranOnBaseline": 540,
+        "failedAtBaseline": 10,
+        "compared": 540,
+        "same": 533,
+        "resultOnly": 0,
+        "regression": 7,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "7 of 7 inserts into interactions flagged",
+        "flagged": [
+          {
+            "at": "src/server/ai-chat/admission.ts:156",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.interaction.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "src/server/ai-chat/admission.ts:168",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.interaction.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "src/server/lib/interaction-service.ts:17",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.interaction.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "src/server/lib/interaction-service.ts:38",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.interaction.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "src/server/lib/interaction-service.ts:58",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.interaction.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "src/server/support/services/conversation.ts:101",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.interaction.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          },
+          {
+            "at": "src/server/support/services/conversation.ts:127",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.interaction.create()` invocation: Null constraint violation on the fields: (`crashpad_required`)"
+          }
+        ],
+        "fidelity": null
+      }
+    }
+  },
+  "aulianza/aulianza.id": {
+    "config": {
+      "repository": "aulianza/aulianza.id",
+      "revision": "e80405a8f5aeb87b0446ed60955310701044f88f",
+      "projectDir": ".",
+      "schema": "prisma/schema.prisma",
+      "target": {
+        "schema": "prisma/schema.prisma",
+        "packageDir": ".",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "prisma/schema.prisma",
+          "packageDir": ".",
+          "migrations": "prisma/migrations",
+          "migrationCount": 1,
+          "calls": 0,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "4.16.2",
+          "from": "yarn.lock",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 0,
+      "reconstructed": 0
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 2,
+        "headline": "Could not complete: Baseline setup failed in prisma/migrations/0_init/migration.sql:2: syntax_error (42601): syntax error at or near \"`\"",
+        "reachedRunner": 0,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "additive": {
+        "harnessFailure": "no report"
+      },
+      "breaking-rename": {
+        "harnessFailure": "no report"
+      },
+      "breaking-required": {
+        "harnessFailure": "no report"
+      }
+    }
+  },
+  "premieroctet/next-admin": {
+    "config": {
+      "repository": "premieroctet/next-admin",
+      "revision": "831bd29d6e3197465536dc4e43cc8d317b3693a9",
+      "projectDir": "packages/database",
+      "schema": "packages/database/prisma/schema.prisma",
+      "target": {
+        "schema": "packages/database/prisma/schema.prisma",
+        "packageDir": "packages/database",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "packages/database/prisma/schema.prisma",
+          "packageDir": "packages/database",
+          "migrations": "prisma/migrations",
+          "migrationCount": 21,
+          "calls": 20,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "6.12.0",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 20,
+      "reconstructed": 20
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "No application query could be compared (20 found, 20 not tested; see coverage)",
+        "reachedRunner": 20,
+        "inputsNotChoosable": 20,
+        "inputsNotChoosableByReason": {
+          "Prisma toolchain failure": 20
+        },
+        "ranOnBaseline": 0,
+        "failedAtBaseline": 0,
+        "compared": 0,
+        "same": 0,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 0,
+          "compared": 0,
+          "matches": 0,
+          "byDimension": {
+            "sql": 0,
+            "params": 0,
+            "result": 0,
+            "state": {
+              "compared": 0,
+              "matches": 0
+            }
+          },
+          "byCategory": {},
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own prisma-client generator block (ES modules with .ts imports, so Node can load it; query building is unchanged)"
+        }
+      },
+      "additive": {
+        "harnessFailure": "no report"
+      },
+      "breaking-rename": {
+        "harnessFailure": "no report"
+      },
+      "breaking-required": {
+        "harnessFailure": "no report"
+      }
+    }
+  },
+  "prod-forge/backend": {
+    "config": {
+      "repository": "prod-forge/backend",
+      "revision": "4017f5a1f399bb73ee3e652962f6fbdc8df45f34",
+      "projectDir": ".",
+      "schema": "database-manager/schema.prisma",
+      "target": {
+        "schema": "database-manager/schema.prisma",
+        "packageDir": ".",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "database-manager/schema.prisma",
+          "packageDir": ".",
+          "migrations": "database-manager/migrations",
+          "migrationCount": 1,
+          "calls": 10,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "7.10.1",
+          "from": "package-lock.json",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "database-manager/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "database-manager/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 11,
+      "reconstructed": 10
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "7 of 7 compared application queries behave the same after the migration; 6 of 13 found weren't tested (see coverage)",
+        "reachedRunner": 10,
+        "inputsNotChoosable": 3,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 2,
+          "inputs: whole data object only known at runtime": 1
+        },
+        "ranOnBaseline": 6,
+        "failedAtBaseline": 1,
+        "compared": 6,
+        "same": 6,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 6,
+          "compared": 6,
+          "matches": 6,
+          "byDimension": {
+            "sql": 6,
+            "params": 6,
+            "result": 6,
+            "state": {
+              "compared": 4,
+              "matches": 4
+            }
+          },
+          "byCategory": {
+            "write": {
+              "sampled": 4,
+              "compared": 4,
+              "matches": 4
+            },
+            "read": {
+              "sampled": 2,
+              "compared": 2,
+              "matches": 2
+            }
+          },
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own prisma-client generator block (ES modules with .ts imports, so Node can load it; query building is unchanged)"
+        }
+      },
+      "additive": {
+        "kind": "additive",
+        "exitCode": 0,
+        "headline": "7 of 7 compared application queries behave the same after the migration; 6 of 13 found weren't tested (see coverage)",
+        "reachedRunner": 10,
+        "inputsNotChoosable": 3,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 2,
+          "inputs: whole data object only known at runtime": 1
+        },
+        "ranOnBaseline": 6,
+        "failedAtBaseline": 1,
+        "compared": 6,
+        "same": 6,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "4 application queries behave differently after the migration",
+        "reachedRunner": 10,
+        "inputsNotChoosable": 3,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 2,
+          "inputs: whole data object only known at runtime": 1
+        },
+        "ranOnBaseline": 6,
+        "failedAtBaseline": 1,
+        "compared": 6,
+        "same": 2,
+        "resultOnly": 0,
+        "regression": 4,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "4 of 4 calls using \"Todo\".\"userId\" flagged",
+        "flagged": [
+          {
+            "at": "database-manager/seeds/create-todos/create-todos.seed.ts:198",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.todo.deleteMany()` invocation: The column `Todo.userId` does not exist in the current database."
+          },
+          {
+            "at": "src/features/todos/todos.repository.ts:17",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.todo.create()` invocation: The column `userId of relation Todo` does not exist in the current database."
+          },
+          {
+            "at": "src/features/todos/todos.repository.ts:56",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.todo.findUnique()` invocation: The column `Todo.userId` does not exist in the current database."
+          },
+          {
+            "at": "src/features/todos/todos.repository.ts:62",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `prisma.todo.delete()` invocation: The column `Todo.userId` does not exist in the current database."
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 1,
+        "headline": "1 application query behaves differently after the migration",
+        "reachedRunner": 10,
+        "inputsNotChoosable": 3,
+        "inputsNotChoosableByReason": {
+          "inputs: whole filter only known at runtime": 2,
+          "inputs: whole data object only known at runtime": 1
+        },
+        "ranOnBaseline": 6,
+        "failedAtBaseline": 1,
+        "compared": 6,
+        "same": 5,
+        "resultOnly": 0,
+        "regression": 1,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "1 of 1 inserts into Todo flagged",
+        "flagged": [
+          {
+            "at": "src/features/todos/todos.repository.ts:17",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `prisma.todo.create()` invocation: Null constraint violation on the (not available)"
+          }
+        ],
+        "fidelity": null
+      }
+    }
+  }
+}

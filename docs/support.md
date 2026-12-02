@@ -1,8 +1,8 @@
 # Support and coverage
 
-What Crashpad 0.5.0-beta.1 checks, for which projects, and how that was tested. The same information is on the service's `/support` page. This is about compatibility. It isn't a service-status page: the hosted setup service has no public uptime monitoring.
+What Crashpad 0.6.0-beta.1 checks, for which projects, and how that was tested. The same information is on the service's `/support` page. This is about compatibility. It isn't a service-status page: the hosted setup service has no public uptime monitoring.
 
-> **Prisma projects:** only Prisma's raw queries are tested. Prisma model calls (`findMany`, `update`, …) are found and listed but not tested, and they're usually nearly all of a Prisma project's queries. On the pinned Documenso revisions in the [backtests](backtests/README.md#query-coverage), 2 or 3 of about 700 query sites could be tested.
+> **Prisma projects (narrow beta):** Prisma model calls are run through Prisma's own engine for `@prisma/client` 4.7 through 7.x on PostgreSQL, for the clients, options, extensions and arguments listed in [Prisma model calls (beta)](prisma-beta.md). That page also has the per-project results of the release evaluation: three of six projects compared calls, and the evaluation didn't meet its coverage criterion. Results use synthetic data and inputs.
 
 ## What a check does
 
@@ -53,7 +53,8 @@ Discovery is static. Files are parsed with `@babel/parser`, never imported. Buil
 |---|---|
 | node-postgres (`pg`) | `pool.query(text, values)`, clients from `pool.connect()`, `{ text, values }` objects, functions that pass their arguments straight to `query` |
 | postgres.js | tagged templates (interpolations become parameters), `sql.unsafe(text, values)` |
-| Prisma Client raw queries (not model calls) | `$queryRaw\`…\``, `$executeRaw\`…\``, `$queryRawUnsafe`, `$executeRawUnsafe` |
+| Prisma Client raw queries  | `$queryRaw\`…\``, `$executeRaw\`…\``, `$queryRawUnsafe`, `$executeRawUnsafe` |
+| Prisma Client model calls (beta) | `@prisma/client` 4.7–7.x, PostgreSQL; Prisma 7 and the query compiler through `@prisma/adapter-pg`. SQL comes from Prisma's own engine: Crashpad generates Prisma Client at the project's exact version from the baseline schema (no project generator runs) and runs each call in a rolled-back transaction on both databases. Runtime values are synthetic inputs, listed in each finding. Supported clients, options and extensions: [Prisma model calls (beta)](prisma-beta.md#whats-supported) |
 | Drizzle | query-builder chains, relational queries, `db.execute(sql\`…\`)`, compiled against tables rebuilt from the schema module's `pgTable` declarations; `casing` option honoured |
 | Kysely | query-builder chains, expression-builder callbacks, `sql\`…\`.execute(db)`, and `$kysely` chains from prisma-extension-kysely; CamelCasePlugin, DeduplicateJoinsPlugin, WithSchemaPlugin, ParseJSONResultsPlugin, HandleEmptyInListsPlugin |
 | `.sql` files | statements outside migration folders, `$1…$n` parameters; schema and seed scripts are skipped |
@@ -82,7 +83,12 @@ Traversal limits: 4,000 files, 512 KiB per file, 40 MiB in total, 14 directory l
 
 Every report lists these with the file, line and reason. They're never counted as passing.
 
-- **Prisma model calls** (`findMany`, `update`, …): Prisma's query engine writes that SQL at runtime.
+- **Prisma model calls outside the supported configurations** ([full list](prisma-beta.md#not-supported-shown-in-the-report-never-counted-as-passing)):
+  - Prisma before 4.7 or 8 and later; databases other than PostgreSQL;
+  - extensions whose scope is built at runtime, `$use` middleware, and client options Crashpad can't read;
+  - arguments only known at runtime that no direct caller fixes, `this.<field>` arguments, and spreads of runtime objects;
+  - repositories past the 4,000-file discovery limit;
+  - migrations generated at deploy time, and migrations that need a database extension the test PostgreSQL lacks.
 - **SQL built at runtime:**
   - concatenation with variables;
   - table or column names from variables;

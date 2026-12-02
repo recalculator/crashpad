@@ -1,0 +1,10 @@
+{
+  "name": "Prisma model calls: development set (used while building; not evidence for claims)",
+  "out": "docs/eval/prisma-dev/results",
+  "repositories": [
+    { "repository": "documenso/documenso", "revision": "ed4dfc9b554305e429f38e3bb19a409f1fe031fd" },
+    { "repository": "calcom/cal.diy", "revision": "ae027bb70e694e2d2c44569f398d6cbcee0389b1" }
+  ],
+  "controls": 5,
+  "fidelity": { "sample": 30, "seed": 20261130 }
+}

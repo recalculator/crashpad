@@ -1,0 +1,199 @@
+{
+  "premieroctet/next-admin": {
+    "config": {
+      "repository": "premieroctet/next-admin",
+      "revision": "831bd29d6e3197465536dc4e43cc8d317b3693a9",
+      "projectDir": "packages/database",
+      "schema": "packages/database/prisma/schema.prisma",
+      "target": {
+        "schema": "packages/database/prisma/schema.prisma",
+        "packageDir": "packages/database",
+        "why": "the repository's only Prisma schema"
+      },
+      "targetProblem": null,
+      "candidates": [
+        {
+          "schema": "packages/database/prisma/schema.prisma",
+          "packageDir": "packages/database",
+          "migrations": "prisma/migrations",
+          "migrationCount": 21,
+          "calls": 20,
+          "gaps": []
+        }
+      ],
+      "prismaVersions": [
+        {
+          "version": "6.12.0",
+          "from": "pnpm-lock.yaml",
+          "resolved": true
+        }
+      ],
+      "discovered": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      },
+      "discoveryGaps": [],
+      "explicit": null,
+      "used": {
+        "migrations": "prisma/migrations",
+        "migrationFormat": "prisma"
+      }
+    },
+    "static": {
+      "found": 20,
+      "reconstructed": 20
+    },
+    "cases": {
+      "unchanged": {
+        "kind": "unchanged",
+        "exitCode": 0,
+        "headline": "20 of 20 compared application queries behave the same after the migration",
+        "reachedRunner": 20,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 20,
+        "failedAtBaseline": 0,
+        "compared": 20,
+        "same": 20,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": {
+          "sampled": 20,
+          "compared": 20,
+          "matches": 20,
+          "byDimension": {
+            "sql": 20,
+            "params": 20,
+            "result": 20,
+            "state": {
+              "compared": 6,
+              "matches": 6
+            }
+          },
+          "byCategory": {
+            "read": {
+              "sampled": 14,
+              "compared": 14,
+              "matches": 14
+            },
+            "write": {
+              "sampled": 6,
+              "compared": 6,
+              "matches": 6
+            },
+            "variant": {
+              "sampled": 2,
+              "compared": 2,
+              "matches": 2
+            }
+          },
+          "mismatches": [],
+          "gaps": [],
+          "reference": "the project's own prisma-client generator block (ES modules with .ts imports, so Node can load it; query building is unchanged)"
+        }
+      },
+      "additive": {
+        "kind": "additive",
+        "exitCode": 0,
+        "headline": "20 of 20 compared application queries behave the same after the migration",
+        "reachedRunner": 20,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 20,
+        "failedAtBaseline": 0,
+        "compared": 20,
+        "same": 20,
+        "resultOnly": 0,
+        "regression": 0,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "none flagged ✓",
+        "flagged": [],
+        "fidelity": null
+      },
+      "breaking-rename": {
+        "kind": "breaking-rename",
+        "exitCode": 1,
+        "headline": "6 application queries behave differently after the migration",
+        "reachedRunner": 20,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 20,
+        "failedAtBaseline": 0,
+        "compared": 20,
+        "same": 14,
+        "resultOnly": 0,
+        "regression": 6,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "6 of 6 calls using \"Post\".\"tags\" flagged",
+        "flagged": [
+          {
+            "at": "apps/example-remix/app/routes/api.posts.export.ts:9",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} sta"
+          },
+          {
+            "at": "apps/example-remix/app/routes/api.posts.export.ts:22",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} sta"
+          },
+          {
+            "at": "apps/example-start/src/functions/nextadmin.ts:84",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} sta"
+          },
+          {
+            "at": "apps/example-start/src/routes/api/posts.export.tsx:10",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} sta"
+          },
+          {
+            "at": "apps/example-start/src/routes/api/posts.export.tsx:23",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} sta"
+          },
+          {
+            "at": "packages/examples-common/actions/addTag.ts:5",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2022: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} sta"
+          }
+        ],
+        "fidelity": null
+      },
+      "breaking-required": {
+        "kind": "breaking-required",
+        "exitCode": 1,
+        "headline": "1 application query behaves differently after the migration",
+        "reachedRunner": 20,
+        "inputsNotChoosable": 0,
+        "inputsNotChoosableByReason": {},
+        "ranOnBaseline": 20,
+        "failedAtBaseline": 0,
+        "compared": 20,
+        "same": 19,
+        "resultOnly": 0,
+        "regression": 1,
+        "changed": 0,
+        "candidateOnlyRan": 0,
+        "inconclusive": 0,
+        "expected": "1 of 1 inserts into Category flagged",
+        "flagged": [
+          {
+            "at": "packages/database/prisma/seed.ts:32",
+            "status": "regression",
+            "message": "Works on the baseline schema, fails after the migration (baseline Prisma Client on the migrated database): P2011: Invalid `t=Object.create()` invocation in ~/.cache/crashpad/prisma/6.12.0/clients/a3a0b2a0cb482c44/client/runtime/client.js:26:2556 23 Note that ${s.bold(\"include\")} sta"
+          }
+        ],
+        "fidelity": null
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Prisma model calls: held-out evaluation (repositories pinned 2026-11-30, before implementation)",
+  "out": "docs/eval/prisma-heldout/results",
+  "repositories": [
+    { "repository": "formbricks/formbricks", "revision": "aa4a0a55b26fc7a9fcb745f4d453bca141c270b9" },
+    { "repository": "hoppscotch/hoppscotch", "revision": "f690151d3f262c97305f87ddf141c6c39699b21e" },
+    { "repository": "lukevella/rallly", "revision": "3e8acf989b3ded4673bcb61032cf1b87735f6202" },
+    { "repository": "umami-software/umami", "revision": "dbb8d606fbd4e99220fb83bcb4abad3e0f97f42a" }
+  ],
+  "controls": 5,
+  "fidelity": { "sample": 30, "seed": 20261130 }
+}
