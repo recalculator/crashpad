@@ -11,11 +11,15 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { insertsInto, usesColumn } from "./sql-match.ts";
 
 const args = process.argv.slice(2);
 const protoPath = path.resolve(args[0]!);
 const proto = JSON.parse(fs.readFileSync(protoPath, "utf8")) as { out: string; repositories: { repository: string }[]; acceptance: { coverageMinCompared: number; coverageMinShare: number; fidelityMinSample: number; detectionMinTested: number } };
 const attempts = args.flatMap((a, i) => (a === "--attempt" ? [Number(args[i + 1])] : []));
+// --matcher v2: score targeted breaks with scripts/eval/sql-match.ts (aliases, unqualified INSERT/UPDATE columns).
+// Post-hoc, written to acceptance-matcher-v2.json; the default output (acceptance.json) is the predeclared check.
+const matcherV2 = args.includes("--matcher") && args[args.indexOf("--matcher") + 1] === "v2";
 const root = path.resolve(path.dirname(protoPath), "../../..", proto.out);
 const read = (p: string) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null);
 const classification = (read(path.join(root, "classification.json")) ?? {}) as Record<string, string>;
@@ -113,7 +117,9 @@ for (const { repository } of proto.repositories) {
     const def = read(path.join(root, `attempt-${rc.attempt}`, slug, kind, "case.json"));
     const fs2: Finding[] = (rc.report?.report?.queries?.findings ?? []).filter((f: Finding) => f.via === "prisma-model" && f.question === "baseline-query-on-migrated-schema");
     const target = def?.synthetic ?? {};
-    const affectedOf = (f: Finding) => (kind === "breaking-rename" ? new RegExp(`"[^"]+"\\."${target.table}"\\."${target.column}"`).test(f.sql) : new RegExp(`INSERT INTO "[^"]+"\\."${target.table}"`).test(f.sql));
+    const affectedOf = matcherV2
+      ? (f: Finding) => (kind === "breaking-rename" ? usesColumn(f.sql, target.table, target.column) : insertsInto(f.sql, target.table))
+      : (f: Finding) => (kind === "breaking-rename" ? new RegExp(`"[^"]+"\\."${target.table}"\\."${target.column}"`).test(f.sql) : new RegExp(`INSERT INTO "[^"]+"\\."${target.table}"`).test(f.sql));
     const affected = fs2.filter((f) => affectedOf(f) && f.status !== "could-not-run-at-baseline" && !(f.status === "inconclusive"));
     const flagged = fs2.filter((f) => f.status === "regression" || f.status === "changed-result");
     const caught = affected.filter((f) => f.status === "regression" || f.status === "changed-result").length;
@@ -141,6 +147,6 @@ const criteria = {
   C4_detection: { pass: detectionOk && testedBreaks >= A.detectionMinTested, detail: `${testedBreaks} targeted break(s) tested (needed: ${A.detectionMinTested})${detectionNotes.length ? `; ${detectionNotes.join("; ")}` : "; every tested break caught exactly its affected calls"}` },
   C5_visibility: { pass: visibilityOk, detail: visibilityNotes.join("; ") || "every target compared calls" },
 };
-const out = { attempts: attempts.length ? attempts : [1], criteria, pass: Object.values(criteria).every((c) => c.pass), perRepo };
-fs.writeFileSync(path.join(root, "acceptance.json"), `${JSON.stringify(out, null, 2)}\n`);
+const out = { ...(matcherV2 ? { note: "POST-HOC: targeted breaks scored with scripts/eval/sql-match.ts after the evaluation. The predeclared result is acceptance.json." } : {}), attempts: attempts.length ? attempts : [1], criteria, pass: Object.values(criteria).every((c) => c.pass), perRepo };
+fs.writeFileSync(path.join(root, matcherV2 ? "acceptance-matcher-v2.json" : "acceptance.json"), `${JSON.stringify(out, null, 2)}\n`);
 console.log(JSON.stringify(out, null, 2));
