@@ -73,12 +73,18 @@ API contracts, permissions and workflow scenarios are optional extras, documente
 2. Sign in with GitHub and install the [Crashpad GitHub App](https://github.com/apps/crashpad-checks) on your repositories.
 3. Add the workflow file: Crashpad opens a setup pull request, or you add the file yourself on GitHub. Each permission the App asks for is explained in [docs/permissions.md](docs/permissions.md).
 
-**Run it locally.** You need Node.js 22.18 or later, Git, and a PostgreSQL 13+ server where Crashpad may create and drop `crashpad_*` databases. Never point it at production. Crashpad isn't published to npm yet, so build the package from source:
+**Run it locally.** You need Node.js 22.18 or later, Git, and a PostgreSQL 13+ server where Crashpad may create and drop `crashpad_*` databases. Never point it at production. Install the beta from npm (the package is `@ayaanc07/crashpad`; the command is `crashpad`):
+
+```sh
+npm install -g @ayaanc07/crashpad@beta
+```
+
+Or build it from source:
 
 ```sh
 git clone https://github.com/recalculator/crashpad.git && cd crashpad
-npm ci && npm pack                       # → crashpad-0.6.0-beta.1.tgz
-npm install -g ./crashpad-0.6.0-beta.1.tgz
+npm ci && npm pack                       # → ayaanc07-crashpad-0.6.0-beta.1.tgz
+npm install -g ./ayaanc07-crashpad-0.6.0-beta.1.tgz
 
 cd /path/to/your/project
 crashpad check --base main               # compares your branch with main

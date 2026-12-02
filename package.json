@@ -1,5 +1,5 @@
 {
-  "name": "crashpad",
+  "name": "@ayaanc07/crashpad",
   "version": "0.6.0-beta.1",
   "description": "Differential testing of database changes: runs your application's queries against the baseline and migrated PostgreSQL schemas with generated data, and reports compatibility failures and observed migration effects.",
   "keywords": [
