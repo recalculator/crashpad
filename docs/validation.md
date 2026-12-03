@@ -12,6 +12,25 @@ This is what has been validated, how, and what has not. Dates are 2026-11-26 and
 
 Not tested: PostgreSQL 13–15 and 17+, and Windows. Crashpad needs PostgreSQL 13+ for `DROP DATABASE … WITH (FORCE)`. npm 11 prints harmless `allow-scripts` warnings (for `fsevents`, and for Crashpad's own build script when it is installed from Git or an archive).
 
+## Released 0.6.0-beta.1, 2026-12-03
+
+Released from `7fe3af0` (the merge of #20). The release evaluation's result is unchanged: **not passed** (C1 coverage; see `docs/eval/prisma-release/`). This is a narrow beta, scoped in [docs/prisma-beta.md](prisma-beta.md).
+
+| What | How | Result |
+|---|---|---|
+| Required CI on the final head | PR #20 at `240bce7`, before the merge | ✅ all 8 checks (Node 22.x, Node 24.x, PostgreSQL 13–18, Crashpad database checks) |
+| Package build | Clean worktree at `7fe3af0`: `npm ci`, `npm run build`, `npm pack` | `ayaanc07-crashpad-0.6.0-beta.1.tgz`: 190 files, 445 KiB, no tests, sources or evaluation records |
+| Packaged CLI, before publishing | The archive installed into an empty project; `crashpad check` on a small Prisma 7.10.1 repository with a column rename | Version and help correct; Prisma calls ran from the compiled package; the rename was flagged on the 2 calls that use the column; the users-only call was the same |
+| Published | `@ayaanc07/crashpad@0.6.0-beta.1` (npm scope `@ayaanc07`, owned by the publishing account; the command is `crashpad`) | Registry `dist.shasum` `eaa3b3b79fa754aa8e48fc878767c947590e1ca1`, identical to the verified archive. dist-tags `beta` and `latest` both point to `0.6.0-beta.1` (npm sets `latest` on a package's first publish). |
+| Installed from npm | `npm install @ayaanc07/crashpad@beta` into an empty project, with an empty npm cache | `crashpad --version` reports `0.6.0-beta.1`; help works; the same Prisma 7.10.1 check gives the same result as before publishing |
+| Deployed | The existing Render service, Manual Deploy of `main`'s latest commit; no settings changed | `/healthz`: version `0.6.0-beta.1`, commit `7fe3af008c5044ad762f97e46253579bcca489ab`, storage `ok`. `/support` and `/setup` show the narrow-beta wording. |
+| Live acceptance | `recalculator/crashpad-cloud-acceptance`, pinned to `7fe3af0` (its PR #5, merged as `b21bb93`). That pull request was itself correctly reported as "Not checked: this pull request changes the Crashpad workflow". | See below |
+
+Live acceptance, its PR #6 (closed after the test, not merged), with no Claude connection used:
+- **The intentional regression fails.** Commit `63260ef` renames `notes.title`. 5 of 31 checks broke, all from that column: the configured `create-note` check, the queries at `server.js:108` and `server.js:117` (`column "title" does not exist`), and two scenarios whose note creation returns 500. Run: [47221314917](https://github.com/recalculator/crashpad-cloud-acceptance/actions/runs/47221314917).
+- **The correction passes.** Commit `94456d3` makes the migration add `heading` and keep `title`: all 31 checks passed (database 13, API 12, config/startup 2, permissions 3, workflows 1). Check run: [144664896011](https://github.com/recalculator/crashpad-cloud-acceptance/runs/144664896011).
+- **No Claude activity.** Only Crashpad's own check runs: no repair check, no `claude/crashpad-repair-*` branch, no repair offer.
+
 ## Release candidate 0.6.0-beta.1: Prisma model calls (narrow beta), 2026-12-02
 
 **Release evaluation** (`docs/eval/prisma-release`; frozen at `ea2f70d`; selection and criteria predeclared): **didn't pass**.
