@@ -186,7 +186,7 @@ Mixed versions are expected. The runner and the service talk through a small, st
 
 ## Making it available to other GitHub accounts (beta)
 
-- **App visibility.** `crashpad-checks` is currently a **private** GitHub App, so only its owner's account can install it. For testers on other accounts, its owner must change it under the App's settings → **Advanced** → **Make public**. A public App can be installed by **anyone** who has its link. The service has no allowlist of accounts, so anyone who installs it can use the service to coordinate checks in their own repositories, on their own Actions minutes and their own Claude subscription.
+- **App visibility.** `crashpad-checks` is a **public** GitHub App: anyone with its link (https://github.com/apps/crashpad-checks) can install it. (It was private during the 0.4.0 private beta.) The service has no allowlist of accounts, so anyone who installs it can use the service to coordinate checks in their own repositories, on their own Actions minutes and their own Claude subscription.
 - **What each tester needs:**
   - a GitHub account that can install the App on their repositories;
   - a Claude plan that includes Claude Code on the web (Pro, Max, Team or Enterprise) and Claude's GitHub access to those repositories;

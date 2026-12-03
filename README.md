@@ -8,7 +8,7 @@
 
 Crashpad tests database changes before they merge. It runs your application's queries against the database before and after a pull request's migrations, using generated data, and reports what breaks and what the migration did to the data. Repairs with Claude are optional.
 
-> **Prisma model calls: narrow beta.** Crashpad runs some Prisma model calls (`findMany`, `update`, …) through Prisma's own engine, at the project's exact version (4.7 through 7.x, PostgreSQL only), and compares them before and after the migrations. Which clients, options, extensions and arguments are supported is listed in [Prisma model calls (beta)](docs/prisma-beta.md). In a release evaluation on six mechanically selected projects, three compared calls (153, 540 and 6). There, the sampled calls matched each project's own Prisma client, the unchanged and additive changes flagged nothing, and the targeted breaks that could be exercised were caught. The other three compared nothing (a since-fixed runner crash, a missing pgvector extension, MySQL migrations under a PostgreSQL schema), and the evaluation didn't meet its coverage criterion. Results use synthetic data and inputs. They don't show coverage of Prisma projects in general, or production safety.
+> **Prisma model calls: narrow beta.** Crashpad runs some Prisma model calls (`findMany`, `update`, …) through Prisma's own engine, at the project's exact version (4.7 through 7.x, PostgreSQL only), and compares them before and after the migrations. Which clients, options, extensions and arguments are supported is listed in [Prisma model calls (beta)](docs/prisma-beta.md). In a release evaluation on six mechanically selected projects, three compared calls (153, 540 and 6). There, the sampled calls matched each project's own Prisma client, the unchanged and additive changes flagged nothing, and the targeted breaks that could be exercised were caught. The other three compared nothing (a since-fixed runner crash, a missing pgvector extension, MySQL migrations under a PostgreSQL schema), and the evaluation didn't meet its coverage criterion (C1: at least 3 of the 6 projects had to compare 25 or more calls; 2 did). Results use synthetic data and inputs. They don't show coverage of Prisma projects in general, or production safety.
 
 ## A real finding
 
@@ -65,18 +65,58 @@ For each pull request, against disposable PostgreSQL databases:
 
 API contracts, permissions and workflow scenarios are optional extras, documented in the [reference](docs/reference.md).
 
-## Install
+## Get started
 
-**Check pull requests on GitHub Actions** (no install on your computer, no Claude account needed):
+Crashpad can be used in two ways. They're independent: you can use either, or both.
 
-1. Open the setup page: https://crashpad-ijgj.onrender.com/setup
-2. Sign in with GitHub and install the [Crashpad GitHub App](https://github.com/apps/crashpad-checks) on your repositories.
-3. Add the workflow file: Crashpad opens a setup pull request, or you add the file yourself on GitHub. Each permission the App asks for is explained in [docs/permissions.md](docs/permissions.md).
+### On GitHub pull requests (hosted setup)
 
-**Run it locally.** You need Node.js 22.18 or later, Git, and a PostgreSQL 13+ server where Crashpad may create and drop `crashpad_*` databases. Never point it at production. Install the beta from npm (the package is `@ayaanc07/crashpad`; the command is `crashpad`):
+Start here: **https://crashpad-ijgj.onrender.com/setup**
+
+**You need:**
+- a GitHub account that can install apps on the repositories you choose;
+- GitHub Actions enabled on those repositories;
+- a Node.js or TypeScript project with PostgreSQL migrations (SQL, Prisma or Drizzle).
+
+No Claude account is needed for checks, and nothing is installed on your computer.
+
+**Setup, once per repository:**
+1. Open the setup page and **sign in with GitHub**.
+2. **Install the [Crashpad Checks](https://github.com/apps/crashpad-checks) GitHub App** and choose the repositories it may check. Each permission it asks for is explained in [docs/permissions.md](docs/permissions.md).
+3. **Choose repositories** on the setup page. Crashpad reads each default branch, without running anything, and shows what it can check, what it can't, and any blockers.
+4. **Add the workflow.** Click **Open setup pull request**, or **Add the workflow file yourself**, which opens GitHub with the file filled in. Each repository needs this once. Merge it.
+5. The first Crashpad run reports back, and the page shows the repository as **Ready for checks**, or **Ready for checks, partial coverage**.
+
+From then on, every pull request gets a **Crashpad** check. It fails when a change breaks something Crashpad tested, and it lists what it couldn't check.
+
+**GitHub Actions usage.** Checks run on your repository's own GitHub Actions runners (`ubuntu-latest`, Node 22, a disposable PostgreSQL 16 container, at most 45 minutes per run). Actions minutes are billed by GitHub as for any workflow: free on public repositories, from your plan's minutes on private ones. Pull requests from forks aren't checked.
+
+**The workflow's Crashpad version is pinned.** The setup pull request writes the service's deployed Crashpad commit into `.github/workflows/crashpad.yml`, and the run log prints it. Crashpad never changes that file for you, so a service update doesn't change your checks. To upgrade, follow [Updating the runner in a repository](docs/cloud.md#the-workflows-pinned-crashpad-version). In short, you put the commit from `https://crashpad-ijgj.onrender.com/healthz` in a pull request. That pull request's own check reports "Not checked: this pull request changes the Crashpad workflow", by design.
+
+### Optional: repairs with Claude
+
+When a check fails, **Repair with Claude** starts a Claude Code cloud task that you create in your own Claude account. Crashpad then verifies the proposed change independently, against the original expectations. Only after that verification passes does it open a draft fix pull request.
+
+- **You need:** a Claude plan that includes Claude Code on the web (Pro, Max, Team or Enterprise), and Claude's GitHub access to the repositories. No API key is needed.
+- **Setup:** steps 5 to 7 on the setup page. You create the task at claude.ai, connect its trigger to Crashpad, and test it once for each repository ([details](docs/cloud.md#setting-it-up-browser-only)).
+- **Usage:** each repair, and each connection test, starts a session that uses your Claude subscription. It's limited by your plan's usage limits.
+- **Automatic repair is off by default.** A repair starts only when someone with write access presses the button, unless you turn on automatic repair for a repository under **Advanced settings**. Each pull request also has a repair limit.
+
+Locally, `crashpad repair` uses your installed Claude Code instead. See the [reference](docs/reference.md#repairs).
+
+### On your computer (CLI)
+
+**You need:**
+- Node.js 22.18 or later, and Git;
+- a PostgreSQL 13+ server where Crashpad may create and drop `crashpad_*` databases. Never point it at production.
+
+Install the beta from npm. The package is `@ayaanc07/crashpad`, and the command is `crashpad`:
 
 ```sh
 npm install -g @ayaanc07/crashpad@beta
+
+cd /path/to/your/project
+crashpad check --base main               # compares your branch with main
 ```
 
 Or build it from source:
@@ -85,12 +125,15 @@ Or build it from source:
 git clone https://github.com/recalculator/crashpad.git && cd crashpad
 npm ci && npm pack                       # → ayaanc07-crashpad-0.6.0-beta.1.tgz
 npm install -g ./ayaanc07-crashpad-0.6.0-beta.1.tgz
-
-cd /path/to/your/project
-crashpad check --base main               # compares your branch with main
 ```
 
 Measured once, on an Apple Silicon Mac with an empty npm cache: installing the archive took 10.3 s, and the example's first check took 2.8 s. Your times will differ ([details](docs/support.md#measured-installation-time)).
+
+### Removing Crashpad, and reporting problems
+
+- **Disconnect Claude:** on the setup page, open **Replace the token, see the instructions again, or disconnect**, then click **Disconnect**. The stored token is deleted. You can also delete the task or its trigger at claude.ai.
+- **Uninstall the App:** on GitHub, go to **Settings → Applications → Installed GitHub Apps → Crashpad Checks → Configure → Uninstall**. Checks stop, and the service deletes its record of that installation. Delete `.github/workflows/crashpad.yml` from each repository too.
+- **Report a problem:** open an issue at https://github.com/recalculator/crashpad/issues. Include the check's link or report. Never paste tokens or trigger URLs.
 
 ## Supported stacks and coverage
 
@@ -117,6 +160,8 @@ Measured once, on an Apple Silicon Mac with an empty npm cache: installing the a
 
   Each is listed with its file, line and reason, and never counted as passing.
 
+**Partial coverage.** Every report has a Coverage table. Each area is marked **complete**, **partial**, **not configured** (or **optional, not set up** for API contracts, permissions and workflows), **unavailable**, or **not applicable**, and the table names what wasn't covered. The headline says "partial coverage" whenever something wasn't fully checked. Skipped and unsupported checks are listed with their reasons, and they're never counted as passing.
+
 The full matrix, with limits and edge cases, is in [docs/support.md](docs/support.md), also served by the setup service at `/support`.
 
 ## Backtests on real projects
@@ -135,10 +180,6 @@ The full matrix, with limits and edge cases, is in [docs/support.md](docs/suppor
 - **Unsupported or not attempted:**
   - Twenty, Medusa and Payload use TypeScript migrations.
   - Cal.com's candidate bugs were outside the supported scope or tied to PostgreSQL 11.
-
-## Optional: repairs with Claude
-
-When a check fails, **Repair with Claude** starts your own Claude Code cloud task, which uses your subscription; no API key is needed. Crashpad verifies the proposed change independently, against the original expectations. Only after that verification passes does it open a draft fix pull request. Repairs are off unless you connect a task, and automatic repair is opt-in per repository. Locally, `crashpad repair` uses your installed Claude Code. See [docs/cloud.md](docs/cloud.md) and the [reference](docs/reference.md#repairs).
 
 ## Limitations
 
