@@ -8,6 +8,10 @@
 
 Crashpad tests database changes before they merge. It runs your application's queries against the database before and after a pull request's migrations, using generated data, and reports what breaks and what the migration did to the data. Repairs with Claude are optional.
 
+![Crashpad on a pull request: a migration renames a column the app still uses, Crashpad's check fails and shows the broken query with its PostgreSQL error, the migration is corrected, and the check passes](docs/images/demo/pull-request-check.gif)
+
+*A real run on GitHub, from Crashpad's live acceptance test of 0.6.0-beta.1, on a small synthetic notes API. Still frames: [1](docs/images/demo/step-1.png) · [2](docs/images/demo/step-2.png) · [3](docs/images/demo/step-3.png) · [4](docs/images/demo/step-4.png) · [5](docs/images/demo/step-5.png).*
+
 > **Prisma model calls: narrow beta.** Crashpad runs some Prisma model calls (`findMany`, `update`, …) through Prisma's own engine, at the project's exact version (4.7 through 7.x, PostgreSQL only), and compares them before and after the migrations. Which clients, options, extensions and arguments are supported is listed in [Prisma model calls (beta)](docs/prisma-beta.md). In a release evaluation on six mechanically selected projects, three compared calls (153, 540 and 6). There, the sampled calls matched each project's own Prisma client, the unchanged and additive changes flagged nothing, and the targeted breaks that could be exercised were caught. The other three compared nothing (a since-fixed runner crash, a missing pgvector extension, MySQL migrations under a PostgreSQL schema), and the evaluation didn't meet its coverage criterion (C1: at least 3 of the 6 projects had to compare 25 or more calls; 2 did). Results use synthetic data and inputs. They don't show coverage of Prisma projects in general, or production safety.
 
 ## A real finding
