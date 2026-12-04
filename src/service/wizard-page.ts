@@ -553,6 +553,18 @@ function advanced(r) {
     h("label", { class: "chk", for: id }, auto, h("span", { text: "Start a repair automatically when a check fails (off by default). This uses your Claude usage without asking each time. Pull requests from forks are never repaired." })),
     h("label", { for: mid, text: "Most repairs per pull request" }), max,
     h("div", { class: "row" }, h("button", { class: "quiet", onclick: () => act(() => api("POST", "/api/onboarding/repos/settings", { repo: r.repo, autoRepair: auto.checked, maxRepairsPerPr: Number(max.value) })), text: "Save settings" }),
-      r.checks.cloudEnabled ? h("button", { class: "danger", onclick: () => act(() => api("POST", "/api/onboarding/repos/settings", { repo: r.repo, cloudEnabled: false })), text: "Turn off cloud checks" }) : null));
+      r.checks.cloudEnabled ? h("button", { class: "danger", onclick: () => act(() => api("POST", "/api/onboarding/repos/settings", { repo: r.repo, cloudEnabled: false })), text: "Turn off cloud checks" }) : null),
+    r.checks.cloudEnabled ? docsSkip(r) : null);
+}
+
+function docsSkip(r) {
+  const did = "docs-" + r.repo.replace(/[^a-z0-9]/gi, "-");
+  const box = h("textarea", { id: did, rows: "3", placeholder: "docs/\\nREADME.md" });
+  box.value = (r.docsOnlyPaths || []).join("\\n");
+  return h("div", { class: "docs-skip" },
+    h("label", { for: did, text: "Skip checks for documentation-only pull requests (off by default; repository admins only)" }),
+    h("p", { class: "hint", text: "List the paths that are only documentation in this repository, one per line: a folder ending in / (docs/) or an exact file (README.md). A pull request that changes nothing outside them completes as neutral, and says nothing was verified. Don't list files your application reads at runtime, such as Markdown content or prompts. Leave empty to check every pull request." }),
+    box,
+    h("div", { class: "row" }, h("button", { class: "quiet", onclick: () => act(() => api("POST", "/api/onboarding/repos/settings", { repo: r.repo, docsOnlyPaths: box.value.split("\\n") })), text: "Save documentation paths" })));
 }
 `;

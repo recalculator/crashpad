@@ -87,16 +87,16 @@ No Claude account is needed for checks, and nothing is installed on your compute
 4. **Add the workflow.** Click **Open setup pull request**, or **Add the workflow file yourself**, which opens GitHub with the file filled in. Each repository needs this once. Merge it.
 5. The first Crashpad run reports back, and the page shows the repository as **Ready for checks**, or **Ready for checks, partial coverage**.
 
-From then on, every pull request gets one result check, **Crashpad — Database compatibility**. It fails when a change breaks something Crashpad tested. Each broken query, migration effect, baseline failure and coverage gap is listed inside that check's report, not as a separate check.
+From then on, every pull request gets one result check, **Crashpad — Compatibility checks**. It fails when a change breaks something Crashpad tested. Each broken query, migration effect, baseline failure and coverage gap is listed inside that check's report, not as a separate check.
 
 **Checks you'll see on a pull request:**
-- **Crashpad — Database compatibility**: the result. Repositories set up before this name was introduced keep the name **Crashpad**, so branch rules that require it keep working.
+- **Crashpad — Compatibility checks**: the result. Repositories set up before this name was introduced keep the name **Crashpad**, so branch rules that require it keep working.
 - **Crashpad runner** (under the *Crashpad* workflow): the GitHub Actions job that runs the check. It passes when Crashpad could run and report. The verdict is the check above.
 - **Crashpad repair**: only after someone presses **Repair with Claude**.
 
 None of Crashpad's own development tests (its Node.js and PostgreSQL version matrix) run in your repository. GitHub may still show more than one row, because the runner job is a separate row.
 
-**Documentation-only pull requests.** When every changed file is Markdown, reStructuredText or AsciiDoc documentation, or a file such as LICENSE or CHANGELOG, the check completes as **neutral**: "No database-relevant changes; compatibility execution skipped." Nothing is built or run, and it isn't a compatibility result. Any other change runs the full check, including migrations, schemas, queries, application code, dependencies, configuration, MDX, images and plain text. So does a change whose file list GitHub can't give in full.
+**Every pull request is checked by default.** Crashpad doesn't guess from file names that a change is harmless: Markdown can be content or prompts your application reads, and files like CODEOWNERS are configuration. A repository admin can opt in to skipping documentation on the setup page, under **Advanced settings**, by listing the exact files and folders that are only documentation. A pull request that changes nothing outside those paths then completes as **neutral**: "No database-relevant changes; compatibility execution skipped." Nothing is built or run, and it isn't a compatibility result. The list is kept on the Crashpad service, so a pull request can't change it ([details](docs/cloud.md#documentation-only-pull-requests)).
 
 **GitHub Actions usage.** Checks run on your repository's own GitHub Actions runners (`ubuntu-latest`, Node 22, a disposable PostgreSQL 16 container, at most 45 minutes per run). Actions minutes are billed by GitHub as for any workflow: free on public repositories, from your plan's minutes on private ones. Pull requests from forks aren't checked.
 

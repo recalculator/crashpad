@@ -209,12 +209,14 @@ export class CloudCoordinator {
       await this.svc.updateCheckRunFor(job, { status: "completed", conclusion: "failure", completed_at: new Date().toISOString(), output: { title: "Not checked: this pull request changes the Crashpad workflow", summary: `${trust.reason}. Nothing was verified. Changes to \`${WORKFLOW_PATH}\` should come from Crashpad's setup pull request.` } }).catch(() => {});
       return { kind: "none", message: trust.reason };
     }
-    // Documentation-only changes complete without running anything, and say so: the
-    // conclusion is neutral, never success, because nothing was verified.
-    const relevance = changeRelevance(changed.files, changed.complete);
+    // Only when the repository's admin opted in: changes entirely inside the configured
+    // documentation paths complete without running anything. Neutral, never success,
+    // because nothing was verified. The paths come from the service's store, never the PR.
+    const docsSkip = this.store.policy(repo)?.cloud?.docsSkip;
+    const relevance = changeRelevance(changed.files, changed.complete, docsSkip?.paths ?? []);
     if (!relevance.relevant) {
       this.store.update(job, { status: "completed", result: { exitCode: 0, headline: SKIPPED_TITLE } });
-      await this.svc.updateCheckRunFor(job, { status: "completed", conclusion: "neutral", completed_at: new Date().toISOString(), details_url: this.runUrl(repo, c.run_id), output: { title: SKIPPED_TITLE, summary: skippedSummary(relevance.files) } });
+      await this.svc.updateCheckRunFor(job, { status: "completed", conclusion: "neutral", completed_at: new Date().toISOString(), details_url: this.runUrl(repo, c.run_id), output: { title: SKIPPED_TITLE, summary: skippedSummary(relevance.files, docsSkip!.paths, docsSkip!.setBy) } });
       return { kind: "none", message: `${SKIPPED_TITLE} (${relevance.reason})` };
     }
     const { secret, hash } = newSecret();
@@ -445,7 +447,7 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     const content = workflowYaml({ serviceUrl: this.o.publicUrl, crashpadCommit: this.o.crashpadCommit, postgres: opts.postgres });
     const info = await this.svc.app.asInstallation<{ default_branch: string }>(installationId, "GET", `/repos/${repo}`);
     const prev = this.store.policy(repo);
-    const cloud = { enabled: true, checkName: this.setupCheckName(prev?.cloud), connectionId: prev?.cloud?.connectionId ?? opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), manualWorkflow: { blobSha: gitBlobSha(content), at: new Date().toISOString(), normalizedSha256: normalizedHash(content) }, ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
+    const cloud = { enabled: true, checkName: this.setupCheckName(prev?.cloud), ...(prev?.cloud?.docsSkip ? { docsSkip: prev.cloud.docsSkip } : {}), connectionId: prev?.cloud?.connectionId ?? opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), manualWorkflow: { blobSha: gitBlobSha(content), at: new Date().toISOString(), normalizedSha256: normalizedHash(content) }, ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
     this.store.setCloud(repo, cloud, this.svc.repoPolicy(repo));
     const newFileUrl = `${opts.webUrl.replace(/\/$/, "")}/${repo}/new/${encodeURIComponent(info.default_branch)}?filename=${encodeURIComponent(WORKFLOW_PATH)}&value=${encodeURIComponent(content)}`;
     this.log(`manual workflow handed to ${by} for ${repo}`);
@@ -457,7 +459,7 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     if (installationId === null) throw new CloudHttpError(403, `${repo} is not in the Crashpad App's selection`);
     if (!this.o.publicUrl || !this.o.crashpadCommit) throw new CloudHttpError(503, "The service does not know its public URL or deployed commit (CRASHPAD_PUBLIC_URL, RENDER_GIT_COMMIT/CRASHPAD_BUILD_COMMIT), so it cannot write a workflow that pins them.");
     const prev = this.store.policy(repo);
-    const cloud = { enabled: true, checkName: this.setupCheckName(prev?.cloud), connectionId: opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
+    const cloud = { enabled: true, checkName: this.setupCheckName(prev?.cloud), ...(prev?.cloud?.docsSkip ? { docsSkip: prev.cloud.docsSkip } : {}), connectionId: opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
     const gh = <T>(m: string, p: string, b?: unknown) => this.svc.app.asInstallation<T>(installationId, m, p, b);
     if (prev?.cloud?.setupPr) {
       const existing = await gh<{ state: string; merged_at: string | null }>("GET", `/repos/${repo}/pulls/${prev.cloud.setupPr.number}`).catch(() => null);

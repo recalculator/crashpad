@@ -13,6 +13,7 @@ import { HttpError, readBody, type CrashpadService, type RouteResult } from "./s
 import { WIZARD_CSS, WIZARD_HTML, WIZARD_JS } from "./wizard-page.ts";
 import { APPLE_TOUCH_PNG, FAVICON_SVG, ICON_64_PNG } from "./brand.ts";
 import { SUPPORT_HTML } from "./support-page.ts";
+import { normalizeDocPaths } from "../cloud/relevance.ts";
 
 /**
  * The browser setup wizard: sign in with GitHub, install the App, see what Crashpad
@@ -294,6 +295,7 @@ export class Onboarding {
       setupPr,
       workflowsPermission,
       policy: this.svc.repoPolicy(r.repo),
+      docsOnlyPaths: cloud?.docsSkip?.paths ?? [],
       firstReport: cloud?.firstReport ?? null,
       errors,
     };
@@ -541,6 +543,17 @@ export class Onboarding {
         const pol = this.store.policy(r.repo);
         if (body.cloudEnabled === false && pol?.cloud) this.store.setCloud(r.repo, { ...pol.cloud, enabled: false }, repair);
         if (body.useMyConnection === true && pol?.cloud) this.store.setCloud(r.repo, { ...pol.cloud, connectionId: this.myConnection(u)?.id ?? null }, repair);
+        if (body.docsOnlyPaths !== undefined) {
+          // Lets checks be skipped, so repository admins only; stored here, never in the repository.
+          if (!(await this.svc.hasAdminAccess(r.installationId, r.repo, u.login))) return json(403, { error: `only an admin of ${r.repo} can change documentation skipping` });
+          const cur = this.store.policy(r.repo)?.cloud;
+          if (!cur) return json(409, { error: "set up cloud checks for this repository first" });
+          const n = normalizeDocPaths(body.docsOnlyPaths);
+          if ("error" in n) return json(400, { error: n.error });
+          const { docsSkip: _old, ...rest } = cur;
+          this.store.setCloud(r.repo, n.paths.length ? { ...rest, docsSkip: { paths: n.paths, setBy: u.login, setAt: new Date().toISOString() } } : rest, repair);
+          this.svc.logLine(`documentation skipping for ${r.repo} ${n.paths.length ? `set to ${n.paths.length} path(s)` : "turned off"} by ${u.login}`);
+        }
         return json(200, { repair, cloud: this.store.policy(r.repo)?.cloud ?? null });
       }
     } catch (err) {

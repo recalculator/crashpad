@@ -5,4 +5,4 @@
  * checks afterwards get the product name. See CloudCoordinator.checkNameFor.
  */
 export const CHECK_NAME = "Crashpad";
-export const PRODUCT_CHECK_NAME = "Crashpad — Database compatibility";
+export const PRODUCT_CHECK_NAME = "Crashpad — Compatibility checks";

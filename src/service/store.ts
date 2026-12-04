@@ -150,6 +150,11 @@ export interface CloudRepo {
    * before this field existed have none and keep the original name ("Crashpad").
    */
   checkName?: string;
+  /**
+   * Documentation skipping, set by a repository admin on the setup page (never read from the
+   * repository, so a pull request can't turn on its own skip). Absent: every PR is checked.
+   */
+  docsSkip?: { paths: string[]; setBy: string; setAt: string };
 }
 
 export interface RepoPolicy {

@@ -345,6 +345,16 @@ export class CrashpadService {
     return this.store.policy(repo)?.repair ?? DEFAULT_REPAIR_POLICY;
   }
 
+  /** Repository admins only: for settings that let checks be skipped. */
+  async hasAdminAccess(installationId: number, repo: string, login: string): Promise<boolean> {
+    try {
+      const r = await this.app.asInstallation<{ permission: string }>(installationId, "GET", `/repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`);
+      return r.permission === "admin";
+    } catch {
+      return false;
+    }
+  }
+
   async hasWriteAccess(installationId: number, repo: string, login: string): Promise<boolean> {
     try {
       const r = await this.app.asInstallation<{ permission: string }>(installationId, "GET", `/repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`);

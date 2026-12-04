@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 // @ts-expect-error: a plain .mjs script with no type declarations
 import { evaluate } from "../../.github/scripts/ci-overall.mjs";
-import { changeRelevance, isDocumentation } from "../../src/cloud/relevance.ts";
+import { changeRelevance, inDocPaths, normalizeDocPaths } from "../../src/cloud/relevance.ts";
 import { workflowYaml } from "../../src/cloud/workflow.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -85,25 +85,48 @@ describe("the workflow installed in a project", () => {
   });
 });
 
-describe("documentation-only relevance", () => {
-  it("recognizes prose documentation and conventional repository files only", () => {
-    for (const p of ["README.md", "docs/guide/setup.markdown", "docs/x.rst", "a/b.adoc", "LICENSE", "CHANGELOG.md", "packages/api/CHANGELOG", ".github/CODEOWNERS"]) expect(isDocumentation(p), p).toBe(true);
-    for (const p of ["schema.prisma", "db/migrations/001.sql", "src/notes.ts", "package.json", "package-lock.json", ".env.example", "docs/openapi.yaml", "pages/about.mdx", "public/logo.png", "notes.txt", "crashpad.checks.json", ".github/workflows/crashpad.yml", "Dockerfile", "vendor/sub"]) expect(isDocumentation(p), p).toBe(false);
+describe("documentation skipping (opt-in, owner-configured paths)", () => {
+  const DOCS = ["docs/", "README.md"];
+
+  it("runs checks by default, even for Markdown the application reads at runtime", () => {
+    for (const files of [[{ filename: "README.md" }], [{ filename: "prompts/system.md" }], [{ filename: "content/posts/hello.md" }], [{ filename: ".github/CODEOWNERS" }]]) {
+      expect(changeRelevance(files, true)).toEqual({ relevant: true, reason: "documentation skipping isn't turned on for this repository" });
+      expect(changeRelevance(files, true, []).relevant).toBe(true);
+    }
   });
 
-  it("skips only when every changed path is documentation", () => {
-    expect(changeRelevance([{ filename: "README.md" }, { filename: "docs/a.md" }], true)).toEqual({ relevant: false, reason: "every changed file is documentation", files: ["README.md", "docs/a.md"] });
-    expect(changeRelevance([{ filename: "README.md" }, { filename: "prisma/schema.prisma" }], true).relevant).toBe(true);
+  it("never infers documentation from an extension: Markdown outside the configured paths runs checks", () => {
+    expect(changeRelevance([{ filename: "prompts/system.md" }], true, DOCS)).toEqual({ relevant: true, reason: "prompts/system.md is outside the repository's documentation paths" });
+    expect(changeRelevance([{ filename: "CODEOWNERS" }], true, DOCS).relevant).toBe(true);
   });
 
-  it("checks a rename whose old or new path isn't documentation", () => {
-    expect(changeRelevance([{ filename: "docs/old-schema.md", previous_filename: "db/schema.sql" }], true).relevant).toBe(true);
-    expect(changeRelevance([{ filename: "src/notes.sql", previous_filename: "notes.md" }], true).relevant).toBe(true);
-    expect(changeRelevance([{ filename: "docs/b.md", previous_filename: "docs/a.md" }], true).relevant).toBe(false);
+  it("skips when every changed path is inside the configured documentation paths", () => {
+    expect(changeRelevance([{ filename: "README.md" }, { filename: "docs/guide/setup.md" }, { filename: "docs/img/x.png" }], true, DOCS)).toEqual({ relevant: false, reason: "every changed file is inside the repository's documentation paths", files: ["README.md", "docs/guide/setup.md", "docs/img/x.png"] });
   });
 
-  it("runs the checks when it can't be sure: an incomplete or empty file list", () => {
-    expect(changeRelevance([{ filename: "README.md" }], false)).toEqual({ relevant: true, reason: "the list of changed files may be incomplete" });
-    expect(changeRelevance([], true).relevant).toBe(true);
+  it("runs checks when any change is outside those paths", () => {
+    expect(changeRelevance([{ filename: "docs/a.md" }, { filename: "prisma/schema.prisma" }], true, DOCS).relevant).toBe(true);
+    expect(changeRelevance([{ filename: "docs-site/a.md" }], true, DOCS).relevant).toBe(true); // a folder prefix needs its slash
+    expect(changeRelevance([{ filename: "packages/api/README.md" }], true, DOCS).relevant).toBe(true); // exact files are exact
+  });
+
+  it("checks a rename whose old or new path is outside the documentation paths", () => {
+    expect(changeRelevance([{ filename: "docs/old-schema.md", previous_filename: "db/schema.sql" }], true, DOCS).relevant).toBe(true);
+    expect(changeRelevance([{ filename: "src/notes.sql", previous_filename: "docs/notes.md" }], true, DOCS).relevant).toBe(true);
+    expect(changeRelevance([{ filename: "docs/b.md", previous_filename: "docs/a.md" }], true, DOCS).relevant).toBe(false);
+  });
+
+  it("runs checks when it can't be sure: an incomplete or empty file list", () => {
+    expect(changeRelevance([{ filename: "README.md" }], false, DOCS)).toEqual({ relevant: true, reason: "the list of changed files may be incomplete" });
+    expect(changeRelevance([], true, DOCS).relevant).toBe(true);
+  });
+
+  it("accepts only plain repository paths from the owner", () => {
+    expect(normalizeDocPaths([" docs/ ", "README.md", "", "docs/"])).toEqual({ paths: ["README.md", "docs/"] });
+    for (const bad of ["/docs/", "../x.md", "docs/*.md", "docs//a.md", "./README.md", ".github/workflows/", ".github/workflows/crashpad.yml", "a\\b"]) expect("error" in normalizeDocPaths([bad]), bad).toBe(true);
+    expect("error" in normalizeDocPaths("docs/")).toBe(true);
+    expect("error" in normalizeDocPaths(Array.from({ length: 51 }, (_, i) => `d${i}/`))).toBe(true);
+    expect(inDocPaths("docs/a.md", ["docs/"])).toBe(true);
+    expect(inDocPaths("Docs/a.md", ["docs/"])).toBe(false);
   });
 });

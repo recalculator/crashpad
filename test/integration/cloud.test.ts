@@ -378,14 +378,15 @@ describe("cloud checks on GitHub Actions (real runner, Git and PostgreSQL)", () 
     expect(svc.store.jobs().filter((j) => j.kind === "repair")).toHaveLength(0); // automatic repair is opt-in
   });
 
-  it("names the check for a repository set up now \"Crashpad — Database compatibility\", and the setup PR says so", async () => {
+  it("names the check for a repository set up now \"Crashpad — Compatibility checks\", and the setup PR says so", async () => {
     expect(svc.store.policy(REPO)?.cloud?.checkName).toBe(PRODUCT_CHECK_NAME);
     expect(gh.pulls.find((p) => p.head === SETUP_BRANCH)!.body).toContain(`**${PRODUCT_CHECK_NAME}** check`);
     // One check for the result; the regression's findings are inside its summary, not separate checks.
     expect(new Set(gh.checkRuns.filter((c) => c.head_sha === headSha).map((c) => c.name))).toEqual(new Set([PRODUCT_CHECK_NAME]));
   });
 
-  it("completes a documentation-only pull request without running anything, and doesn't call it verified", async () => {
+  it("checks a Markdown-only pull request by default: skipping is never inferred from file types", async () => {
+    expect(svc.store.policy(REPO)?.cloud?.docsSkip).toBeUndefined();
     const sha = await sessionPush("docs-only", main, (d) => {
       fs.writeFileSync(path.join(d, "README.md"), "# Notes API\n\nNow with more words.\n");
       fs.mkdirSync(path.join(d, "docs"), { recursive: true });
@@ -393,8 +394,39 @@ describe("cloud checks on GitHub Actions (real runner, Git and PostgreSQL)", () 
     }, "Docs only");
     openPr(5, "docs-only", sha, main);
     await hook("pull_request", prPayload(5, sha, "docs-only"));
-    const before = svc.store.policy(REPO)?.cloud?.firstReport;
     const r = await prRun(5);
+    expect(r.exit).toBe(0);
+    const run = gh.run(PRODUCT_CHECK_NAME, sha)!;
+    expect(run.output?.title).not.toBe(SKIPPED_TITLE);
+    expect(run.conclusion, run.output?.summary).toBe("success"); // a full check ran and passed
+    expect(run.output?.summary).toContain("Coverage");
+  });
+
+  it("lets only a repository admin opt in to documentation paths, stored on the service", async () => {
+    gh.permissions.set("maintainer", "write");
+    try {
+      const denied = await browser.req("POST", "/api/onboarding/repos/settings", { repo: REPO, docsOnlyPaths: ["docs/", "README.md"] });
+      expect(denied.status).toBe(403);
+      expect(denied.json.error).toMatch(/only an admin/);
+    } finally {
+      gh.permissions.set("maintainer", "admin");
+    }
+    expect((await browser.req("POST", "/api/onboarding/repos/settings", { repo: REPO, docsOnlyPaths: ["docs/*.md"] })).status).toBe(400);
+    const ok = await browser.req("POST", "/api/onboarding/repos/settings", { repo: REPO, docsOnlyPaths: ["docs/", "README.md", ""] });
+    expect(ok.status).toBe(200);
+    expect(svc.store.policy(REPO)?.cloud?.docsSkip).toMatchObject({ paths: ["README.md", "docs/"], setBy: "maintainer" });
+    expect((await browser.state()).repos[0].docsOnlyPaths).toEqual(["README.md", "docs/"]);
+  });
+
+  it("skips a pull request entirely inside the opted-in paths, as neutral, and doesn't call it verified", async () => {
+    const sha = await sessionPush("docs-only-2", main, (d) => {
+      fs.mkdirSync(path.join(d, "docs"), { recursive: true });
+      fs.writeFileSync(path.join(d, "docs/usage.md"), "How to use it, again.\n");
+    }, "Docs only, again");
+    openPr(7, "docs-only-2", sha, main);
+    await hook("pull_request", prPayload(7, sha, "docs-only-2"));
+    const before = svc.store.policy(REPO)?.cloud?.firstReport;
+    const r = await prRun(7);
     expect(r.exit).toBe(0);
     expect(r.log.join("\n")).toContain(SKIPPED_TITLE);
     const run = gh.run(PRODUCT_CHECK_NAME, sha)!;
@@ -403,9 +435,25 @@ describe("cloud checks on GitHub Actions (real runner, Git and PostgreSQL)", () 
     expect(run.output?.title).toBe(SKIPPED_TITLE);
     expect(run.output?.summary).toContain("Nothing was verified");
     expect(run.output?.summary).toContain("`docs/usage.md`");
+    expect(run.output?.summary).toContain("by maintainer; a pull request can't change them");
     expect(run.actions ?? []).toEqual([]);
     expect(r.log.join("\n")).not.toMatch(/baseline database|migration/i); // no database was built
-    expect(svc.store.policy(REPO)?.cloud?.firstReport).toEqual(before); // a skip doesn't count as a workflow report
+    expect(svc.store.policy(REPO)?.cloud?.firstReport).toEqual(before);
+  });
+
+  it("checks a pull request that changes anything outside the opted-in paths", async () => {
+    const sha = await sessionPush("docs-and-prompt", main, (d) => {
+      fs.mkdirSync(path.join(d, "docs"), { recursive: true });
+      fs.writeFileSync(path.join(d, "docs/usage.md"), "More words.\n");
+      fs.mkdirSync(path.join(d, "prompts"), { recursive: true });
+      fs.writeFileSync(path.join(d, "prompts/system.md"), "You are a notes assistant.\n"); // runtime Markdown
+    }, "Docs and a runtime prompt");
+    openPr(8, "docs-and-prompt", sha, main);
+    await hook("pull_request", prPayload(8, sha, "docs-and-prompt"));
+    await prRun(8);
+    const run = gh.run(PRODUCT_CHECK_NAME, sha)!;
+    expect(run.output?.title).not.toBe(SKIPPED_TITLE);
+    expect(run.conclusion, run.output?.summary).toBe("success");
   });
 
   it("keeps the original \"Crashpad\" check name for a repository set up before the product name", async () => {
@@ -426,6 +474,7 @@ describe("cloud checks on GitHub Actions (real runner, Git and PostgreSQL)", () 
       gh.installationPermissions = { ...gh.installationPermissions, workflows: "write" };
       await browser.req("POST", "/api/onboarding/repos/setup", { repo: REPO });
       expect(svc.store.policy(REPO)?.cloud?.checkName).toBe(CHECK_NAME);
+      expect(svc.store.policy(REPO)?.cloud?.docsSkip?.paths).toEqual(["README.md", "docs/"]); // the owner's setting survives re-setup
     } finally {
       svc.store.setCloud(REPO, { ...svc.store.policy(REPO)!.cloud!, checkName }, pol.repair);
     }
