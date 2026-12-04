@@ -62,7 +62,7 @@ These sources were read on 2026-11-28:
 ```
 pull request ──▶ GitHub Actions (.github/workflows/crashpad.yml in your repository)
                    crashpad cloud run ──OIDC──▶ Crashpad service: "what should I run?"
-                   runs the check (real app, disposable PostgreSQL) ──▶ report ──▶ "Crashpad" check run
+                   runs the check (real app, disposable PostgreSQL) ──▶ report ──▶ "Crashpad — Database compatibility" check run
 
 "Repair with Claude" ──▶ Crashpad service ──fire──▶ your Claude cloud task (your subscription)
                                                      pushes claude/crashpad-repair-<job>
@@ -78,7 +78,7 @@ The steps:
    - It takes the repository from the token, and the PR head and base from GitHub's API. Nothing is taken from the runner's own claims.
    - It answers with a plan and a one-time run secret.
    - The runner then removes the token-request credentials from its environment, **before** any repository code runs.
-3. **Report.** The runner reports with the run secret, which works once. The service publishes the **Crashpad** check run, with the same report, annotations and **Repair with Claude** button as the companion path. Ordinary checks never call Claude.
+3. **Report.** The runner reports with the run secret, which works once. The service publishes the **Crashpad — Database compatibility** check run (named **Crashpad** for repositories set up before that name was introduced; see [Check names](#check-names)), with the same report, annotations and **Repair with Claude** button as the companion path. Ordinary checks never call Claude.
 4. **Repair request.** A user with write access presses the button (or the repository opted in to automatic repair). The service fires the connected task. The input contains:
    - the exact failing commit;
    - the baseline commit;
@@ -171,6 +171,29 @@ A repository shows **Ready for checks, partial coverage** when some of its queri
 - An expired or replaced token shows "regenerated, deleted, or copied incompletely … replace it here".
 - Rate limits show the retry time.
 - A paused task, a deleted task or trigger, an outage, and a missing proposal each get their own message.
+
+## Check names
+
+A check run's name is what GitHub's required checks match. So Crashpad records the name when a repository is set up, and never changes it afterwards.
+
+| Repository set up | Result check | Runner job (Actions) | After **Repair with Claude** |
+|---|---|---|---|
+| after the product name was introduced (service after 0.6.0-beta.1) | **Crashpad — Database compatibility** | **Crashpad runner** | **Crashpad repair** |
+| before it (0.6.0-beta.1 and earlier) | **Crashpad** (unchanged) | **crashpad** (in the workflow you merged) | **Crashpad repair** |
+
+- **Where findings go.** The result check carries every finding in its report: broken queries, migration effects, failures already present at the baseline, and coverage gaps. No check is published per finding.
+- **The runner job.** It shows whether Crashpad could run and report, not the verdict. Require the result check, not the runner job.
+- **Older repositories.** They keep **Crashpad**, and opening the setup pull request again doesn't rename it.
+
+## Documentation-only pull requests
+
+When every file a pull request changes is documentation, the result check completes as **neutral** with the title "No database-relevant changes; compatibility execution skipped." Nothing is built or run, and the summary says nothing was verified. A renamed file counts by both its old and new paths.
+
+- **Counts as documentation:** `.md`, `.markdown`, `.rst` and `.adoc` files, and files such as `LICENSE`, `CHANGELOG`, `CODEOWNERS` or `SECURITY.md`.
+- **Runs the full check:** everything else, including MDX, images, plain text, OpenAPI documents under `docs/`, migrations, schemas, SQL, application code, dependencies and configuration.
+- **Uncertain cases also run the full check:** an empty file list, or one GitHub cuts off at 3,000 files.
+
+The decision uses GitHub's list of the pull request's changed files, inside the same workflow run, so the check never stays pending. GitHub treats a neutral check as passing for required checks.
 
 ## The workflow's pinned Crashpad version
 

@@ -65,7 +65,7 @@ export interface ServiceConfig {
   fetchImpl?: typeof fetch;
 }
 
-export const CHECK_NAME = "Crashpad";
+export { CHECK_NAME, PRODUCT_CHECK_NAME } from "./check-names.ts";
 export const REPAIR_CHECK_NAME = "Crashpad repair";
 const MAX_SUMMARY = 65_000;
 
@@ -296,15 +296,15 @@ export class CrashpadService {
     this.store.addJob(job);
     if (!decision.trusted && cloud) {
       // The cloud path runs only what GitHub Actions runs with an OIDC token: never forks.
-      job.checkRunId = await this.createCheckRun(job, CHECK_NAME, { status: "completed", conclusion: "neutral", output: { title: "Not checked: cloud checks do not run this pull request", summary: `Crashpad's cloud checks run only same-repository pull requests by collaborators (${decision.reason}). Nothing was verified.` } });
+      job.checkRunId = await this.createCheckRun(job, this.cloud.checkNameFor(job.repo), { status: "completed", conclusion: "neutral", output: { title: "Not checked: cloud checks do not run this pull request", summary: `Crashpad's cloud checks run only same-repository pull requests by collaborators (${decision.reason}). Nothing was verified.` } });
       this.store.update(job, { result: { exitCode: 2, headline: "Not checked (untrusted pull request)" } });
       return job;
     }
     if (decision.trusted) {
-      job.checkRunId = await this.createCheckRun(job, CHECK_NAME, { status: "queued", output: this.presenceText(job.installationId, job.repo) });
+      job.checkRunId = await this.createCheckRun(job, this.cloud.checkNameFor(job.repo), { status: "queued", output: this.presenceText(job.installationId, job.repo) });
       this.events.emit("job");
     } else {
-      job.checkRunId = await this.createCheckRun(job, CHECK_NAME, {
+      job.checkRunId = await this.createCheckRun(job, this.cloud.checkNameFor(job.repo), {
         status: "completed",
         conclusion: "action_required",
         output: { title: "Approval needed before Crashpad runs this pull request", summary: `Crashpad runs a pull request's code and SQL on the owner's computer. This one is not run automatically: ${decision.reason}. A user with write access can approve a run with the button below.` },
@@ -426,7 +426,7 @@ export class CrashpadService {
           if (!(await this.hasWriteAccess(installationId, repo, login))) return { status: 403, body: { refused: `${login} does not have write access` } };
           if (id === "approve-run" && job.status === "awaiting-approval") {
             this.store.update(job, { status: "queued", requestedBy: login });
-            job.checkRunId = await this.createCheckRun(job, CHECK_NAME, { status: "queued", output: this.presenceText(job.installationId) });
+            job.checkRunId = await this.createCheckRun(job, this.cloud.checkNameFor(job.repo), { status: "queued", output: this.presenceText(job.installationId) });
             this.store.update(job, {});
             this.events.emit("job");
             return { status: 200, body: { approved: job.id } };

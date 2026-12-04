@@ -87,7 +87,16 @@ No Claude account is needed for checks, and nothing is installed on your compute
 4. **Add the workflow.** Click **Open setup pull request**, or **Add the workflow file yourself**, which opens GitHub with the file filled in. Each repository needs this once. Merge it.
 5. The first Crashpad run reports back, and the page shows the repository as **Ready for checks**, or **Ready for checks, partial coverage**.
 
-From then on, every pull request gets a **Crashpad** check. It fails when a change breaks something Crashpad tested, and it lists what it couldn't check.
+From then on, every pull request gets one result check, **Crashpad — Database compatibility**. It fails when a change breaks something Crashpad tested. Each broken query, migration effect, baseline failure and coverage gap is listed inside that check's report, not as a separate check.
+
+**Checks you'll see on a pull request:**
+- **Crashpad — Database compatibility**: the result. Repositories set up before this name was introduced keep the name **Crashpad**, so branch rules that require it keep working.
+- **Crashpad runner** (under the *Crashpad* workflow): the GitHub Actions job that runs the check. It passes when Crashpad could run and report. The verdict is the check above.
+- **Crashpad repair**: only after someone presses **Repair with Claude**.
+
+None of Crashpad's own development tests (its Node.js and PostgreSQL version matrix) run in your repository. GitHub may still show more than one row, because the runner job is a separate row.
+
+**Documentation-only pull requests.** When every changed file is Markdown, reStructuredText or AsciiDoc documentation, or a file such as LICENSE or CHANGELOG, the check completes as **neutral**: "No database-relevant changes; compatibility execution skipped." Nothing is built or run, and it isn't a compatibility result. Any other change runs the full check, including migrations, schemas, queries, application code, dependencies, configuration, MDX, images and plain text. So does a change whose file list GitHub can't give in full.
 
 **GitHub Actions usage.** Checks run on your repository's own GitHub Actions runners (`ubuntu-latest`, Node 22, a disposable PostgreSQL 16 container, at most 45 minutes per run). Actions minutes are billed by GitHub as for any workflow: free on public repositories, from your plan's minutes on private ones. Pull requests from forks aren't checked.
 
@@ -189,6 +198,19 @@ The full matrix, with limits and edge cases, is in [docs/support.md](docs/suppor
 - **Failures on synthetic data.** A migration that fails only on generated rows is reported as such. It shows the migration doesn't handle every state the schema allows, not that it fails on your data.
 - **Timing and locks.** These come from a small, idle database and don't predict production downtime.
 - **Not a full audit.** No query plans, performance, or production data. It can't promise to catch every bug.
+
+## Crashpad's own CI (for contributors)
+
+This repository's pull requests show many checks: Crashpad's development tests on Node.js 22 and 24, the database engine on PostgreSQL 13 to 18, and a self-test of the GitHub Action. They test Crashpad itself, and they never run in projects that install it.
+
+**CI — Overall** gives one overall result for all of them. It waits for every CI job, runs even when one fails, and passes only if every job succeeded. A failed, cancelled or unexpectedly skipped job fails it. The individual jobs stay visible for debugging, so this is one result, not one row. The rule is in [`.github/scripts/ci-overall.mjs`](.github/scripts/ci-overall.mjs); a new CI job must be added to the aggregate's `needs`.
+
+**Required checks.** `main` has no branch protection today, so nothing is required yet. To require CI safely:
+1. Confirm **CI — Overall** has run on several pull requests and failed when a job failed.
+2. Add **CI — Overall** to the required checks, alongside any existing ones.
+3. Only then remove the individual job checks from the required list.
+
+Never remove a requirement before its replacement has been verified on a real pull request.
 
 ## More
 
