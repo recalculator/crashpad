@@ -58,6 +58,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   crashpad:
+    # Runs the check. The result is the Crashpad check run that the service publishes.
+    name: Crashpad runner
     runs-on: ubuntu-latest
     timeout-minutes: 45
 ${pg}    steps:

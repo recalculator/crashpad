@@ -4,9 +4,11 @@ import { GitHubHttpError } from "../github/client.ts";
 import { OidcError, OidcVerifier, type ActionsClaims } from "../cloud/oidc.ts";
 import { fireRoutine, handoffPayload, HANDOFF_BRANCH_PREFIX, REPAIR_BRANCH_PREFIX, repairPayload, type FireResult } from "../cloud/routine.ts";
 import { SecretBox } from "../cloud/secrets.ts";
+import { changeRelevance, type ChangedFile, SKIPPED_TITLE, skippedSummary } from "../cloud/relevance.ts";
 import { gitBlobSha, SETUP_BRANCH, WORKFLOW_PATH, workflowYaml } from "../cloud/workflow.ts";
+import { CHECK_NAME, PRODUCT_CHECK_NAME } from "./check-names.ts";
 import { FIX_BRANCH_PREFIX } from "./policy.ts";
-import { hashToken, isActive, type Connection, type Job } from "./store.ts";
+import { hashToken, isActive, type CloudRepo, type Connection, type Job } from "./store.ts";
 import type { CrashpadService } from "./server.ts";
 
 /**
@@ -101,6 +103,17 @@ export class CloudCoordinator {
     return null;
   }
 
+  /** The check-run name for a repository (see PRODUCT_CHECK_NAME): what its setup recorded, else the original name. */
+  checkNameFor(repo: string): string {
+    const cloud = this.store.policy(repo)?.cloud;
+    return cloud?.checkName ?? CHECK_NAME;
+  }
+
+  /** The name a cloud setup records: kept if the repository was set up before, the product name if it's new. */
+  private setupCheckName(prev: CloudRepo | undefined): string {
+    return prev ? (prev.checkName ?? CHECK_NAME) : PRODUCT_CHECK_NAME;
+  }
+
   isCloud(repo: string): boolean {
     return !!this.store.policy(repo)?.cloud?.enabled;
   }
@@ -147,13 +160,19 @@ export class CloudCoordinator {
     return { kind: "none", message: `nothing to do for a ${c.event_name} event on ${c.ref}` };
   }
 
-  private async workflowTrusted(installationId: number, repo: string, pr: any): Promise<{ ok: boolean; reason: string }> {
-    const files: Array<{ filename: string }> = [];
+  /** The pull request's changed files (GitHub lists at most 3,000); `complete` is false when the list may be cut off. */
+  private async changedFiles(installationId: number, repo: string, pr: any): Promise<{ files: ChangedFile[]; complete: boolean }> {
+    const files: ChangedFile[] = [];
     for (let page = 1; page <= 30; page++) {
-      const batch = await this.svc.app.asInstallation<Array<{ filename: string }>>(installationId, "GET", `/repos/${repo}/pulls/${pr.number}/files?per_page=100&page=${page}`);
+      const batch = await this.svc.app.asInstallation<ChangedFile[]>(installationId, "GET", `/repos/${repo}/pulls/${pr.number}/files?per_page=100&page=${page}`);
       files.push(...batch);
-      if (batch.length < 100) break;
+      if (batch.length < 100) return { files, complete: true };
     }
+    return { files, complete: false };
+  }
+
+  private async workflowTrusted(installationId: number, repo: string, pr: any, listed?: ChangedFile[]): Promise<{ ok: boolean; reason: string }> {
+    const files = listed ?? (await this.changedFiles(installationId, repo, pr)).files;
     if (!files.some((f) => f.filename === WORKFLOW_PATH)) return { ok: true, reason: "the pull request does not change the Crashpad workflow" };
     const cloud = this.store.policy(repo)?.cloud;
     const setup = cloud?.setupPr;
@@ -183,11 +202,22 @@ export class CloudCoordinator {
     if (!job) job = (await this.svc.enqueueCheck({ installationId, repo, pr, rerun: true })) ?? undefined;
     if (!job) return { kind: "none", message: "no check is pending for this commit" };
     if (!job.trusted) return { kind: "none", message: `not run: ${job.policyReason}` };
-    const trust = await this.workflowTrusted(installationId, repo, pr);
+    const changed = await this.changedFiles(installationId, repo, pr);
+    const trust = await this.workflowTrusted(installationId, repo, pr, changed.files);
     if (!trust.ok) {
       this.store.update(job, { status: "failed", result: { exitCode: 2, headline: "Not trusted: the PR changes the Crashpad workflow" } });
       await this.svc.updateCheckRunFor(job, { status: "completed", conclusion: "failure", completed_at: new Date().toISOString(), output: { title: "Not checked: this pull request changes the Crashpad workflow", summary: `${trust.reason}. Nothing was verified. Changes to \`${WORKFLOW_PATH}\` should come from Crashpad's setup pull request.` } }).catch(() => {});
       return { kind: "none", message: trust.reason };
+    }
+    // Only when the repository's admin opted in: changes entirely inside the configured
+    // documentation paths complete without running anything. Neutral, never success,
+    // because nothing was verified. The paths come from the service's store, never the PR.
+    const docsSkip = this.store.policy(repo)?.cloud?.docsSkip;
+    const relevance = changeRelevance(changed.files, changed.complete, docsSkip?.paths ?? []);
+    if (!relevance.relevant) {
+      this.store.update(job, { status: "completed", result: { exitCode: 0, headline: SKIPPED_TITLE } });
+      await this.svc.updateCheckRunFor(job, { status: "completed", conclusion: "neutral", completed_at: new Date().toISOString(), details_url: this.runUrl(repo, c.run_id), output: { title: SKIPPED_TITLE, summary: skippedSummary(relevance.files, docsSkip!.paths, docsSkip!.setBy) } });
+      return { kind: "none", message: `${SKIPPED_TITLE} (${relevance.reason})` };
     }
     const { secret, hash } = newSecret();
     this.store.update(job, { status: "leased", leasedBy: `actions:${c.run_id}`, leaseExpires: Date.now() + RUN_TIMEOUT_MS, attempts: job.attempts + 1, cloud: { ...job.cloud, actionsRunId: c.run_id, runSecretHash: hash } });
@@ -417,7 +447,7 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     const content = workflowYaml({ serviceUrl: this.o.publicUrl, crashpadCommit: this.o.crashpadCommit, postgres: opts.postgres });
     const info = await this.svc.app.asInstallation<{ default_branch: string }>(installationId, "GET", `/repos/${repo}`);
     const prev = this.store.policy(repo);
-    const cloud = { enabled: true, connectionId: prev?.cloud?.connectionId ?? opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), manualWorkflow: { blobSha: gitBlobSha(content), at: new Date().toISOString(), normalizedSha256: normalizedHash(content) }, ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
+    const cloud = { enabled: true, checkName: this.setupCheckName(prev?.cloud), ...(prev?.cloud?.docsSkip ? { docsSkip: prev.cloud.docsSkip } : {}), connectionId: prev?.cloud?.connectionId ?? opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), manualWorkflow: { blobSha: gitBlobSha(content), at: new Date().toISOString(), normalizedSha256: normalizedHash(content) }, ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
     this.store.setCloud(repo, cloud, this.svc.repoPolicy(repo));
     const newFileUrl = `${opts.webUrl.replace(/\/$/, "")}/${repo}/new/${encodeURIComponent(info.default_branch)}?filename=${encodeURIComponent(WORKFLOW_PATH)}&value=${encodeURIComponent(content)}`;
     this.log(`manual workflow handed to ${by} for ${repo}`);
@@ -429,7 +459,7 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     if (installationId === null) throw new CloudHttpError(403, `${repo} is not in the Crashpad App's selection`);
     if (!this.o.publicUrl || !this.o.crashpadCommit) throw new CloudHttpError(503, "The service does not know its public URL or deployed commit (CRASHPAD_PUBLIC_URL, RENDER_GIT_COMMIT/CRASHPAD_BUILD_COMMIT), so it cannot write a workflow that pins them.");
     const prev = this.store.policy(repo);
-    const cloud = { enabled: true, connectionId: opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
+    const cloud = { enabled: true, checkName: this.setupCheckName(prev?.cloud), ...(prev?.cloud?.docsSkip ? { docsSkip: prev.cloud.docsSkip } : {}), connectionId: opts.connectionId, enabledBy: by, enabledAt: new Date().toISOString(), ...(prev?.cloud?.firstReport ? { firstReport: prev.cloud.firstReport } : {}), ...(prev?.cloud?.setupPr ? { setupPr: prev.cloud.setupPr } : {}) };
     const gh = <T>(m: string, p: string, b?: unknown) => this.svc.app.asInstallation<T>(installationId, m, p, b);
     if (prev?.cloud?.setupPr) {
       const existing = await gh<{ state: string; merged_at: string | null }>("GET", `/repos/${repo}/pulls/${prev.cloud.setupPr.number}`).catch(() => null);
@@ -457,7 +487,7 @@ This pull request is a draft. Review it before merging. Crashpad checks it, but 
     const body = `This adds one file, \`${WORKFLOW_PATH}\`, so Crashpad can check pull requests **without your computer running**.
 
 **What it does**
-- For each pull request, it runs Crashpad's checks on this repository's own GitHub Actions runners${opts.postgres ? ", with a disposable PostgreSQL 16 service container" : ""}, and reports the result to Crashpad (${this.o.publicUrl}), which shows it as the **Crashpad** check.
+- For each pull request, it runs Crashpad's checks on this repository's own GitHub Actions runners${opts.postgres ? ", with a disposable PostgreSQL 16 service container" : ""}, and reports the result to Crashpad (${this.o.publicUrl}), which shows it as the **${this.setupCheckName(prev?.cloud)}** check.
 - When you press **Repair with Claude** on a failing check, your connected Claude cloud task proposes a fix on a \`${REPAIR_BRANCH_PREFIX}…\` branch. This workflow verifies that proposal independently against the original expectations; only a verified fix becomes a draft pull request.
 
 **What it does not do**

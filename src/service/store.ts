@@ -144,6 +144,17 @@ export interface CloudRepo {
   manualWorkflow?: { blobSha: string; at: string; normalizedSha256?: string };
   /** The first report a workflow run delivered: repository execution is verified. */
   firstReport?: { at: string; actionsRunId: string; sha: string };
+  /**
+   * The name of the check run Crashpad publishes for this repository. Recorded when the
+   * repository is first set up, because branch rules require a check by name. Records from
+   * before this field existed have none and keep the original name ("Crashpad").
+   */
+  checkName?: string;
+  /**
+   * Documentation skipping, set by a repository admin on the setup page (never read from the
+   * repository, so a pull request can't turn on its own skip). Absent: every PR is checked.
+   */
+  docsSkip?: { paths: string[]; setBy: string; setAt: string };
 }
 
 export interface RepoPolicy {
