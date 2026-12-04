@@ -29,7 +29,7 @@ Released from `7fe3af0` (the merge of #20). The release evaluation's result is u
 Live acceptance, its PR #6 (closed after the test, not merged), with no Claude connection used:
 - **The intentional regression fails.** Commit `63260ef` renames `notes.title`. 5 of 31 checks broke, all from that column: the configured `create-note` check, the queries at `server.js:108` and `server.js:117` (`column "title" does not exist`), and two scenarios whose note creation returns 500. Run: [47221314917](https://github.com/recalculator/crashpad-cloud-acceptance/actions/runs/47221314917).
 - **The correction passes.** Commit `94456d3` makes the migration add `heading` and keep `title`: all 31 checks passed (database 13, API 12, config/startup 2, permissions 3, workflows 1). Check run: [144664896011](https://github.com/recalculator/crashpad-cloud-acceptance/runs/144664896011).
-- **No Claude activity.** Only Crashpad's own check runs: no repair check, no `claude/crashpad-repair-*` branch, no repair offer.
+- **No Claude activity.** Only Crashpad's own check runs: no repair check and no `claude/crashpad-repair-*` branch. The failing check did show the **Repair with Claude** button, because this repository has a connected task; it wasn't pressed, so no session started. (Corrected 2026-12-03: this line first said there was no repair offer.)
 
 ## Release candidate 0.6.0-beta.1: Prisma model calls (narrow beta), 2026-12-02
 
